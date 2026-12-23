@@ -1,16 +1,23 @@
 # Langit Priangan
 
 Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
-JavaScript modul biasa tanpa proses build, dengan tipe JSDoc yang diperiksa TypeScript.
+JavaScript modul dengan tipe JSDoc yang diperiksa TypeScript, dijalankan dan dibundel dengan [Bun](https://bun.sh).
 
 ## Menjalankan
 
+Perlu Bun 1.5 atau lebih baru (`brew install oven-sh/bun/bun`).
+
 ```bash
-npm install        # hanya untuk uji dan pemeriksaan tipe
-npm run dev        # buka http://localhost:5173
-npm test           # uji fisika terhadap angka POH, uji sistem, dan uji misi
-npm run typecheck
+bun install
+bun run dev         # server pengembangan dengan hot reload: http://localhost:5173
+bun test            # uji fisika terhadap angka POH, uji sistem, dan uji misi
+bun run typecheck
+bun run build       # situs statis siap rilis di dist/ (termasuk data/)
+bun run start       # server produksi dari kode sumber
 ```
+
+`server.ts` melayani halaman (dibundel Bun beserta JS dan CSS-nya) dan folder `data/` apa adanya,
+karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174 bun run dev`.
 
 ## Susunan kode
 
@@ -25,14 +32,14 @@ npm run typecheck
 | `src/ui` | Menu, panel instrumen, peta, dialog | `sim`, `world` |
 | `src/audio` | Suara Web Audio | `core` |
 | `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
-| `tests` | Berjalan di Node tanpa browser | |
+| `tests` | Berjalan di Bun (`node:test`) tanpa browser | |
 | `tools` | Pembuat data medan dari sumber terbuka | |
 
 `sim` tidak boleh mengimpor `render` atau `ui`. Itu yang membuat fisika bisa diuji tanpa layar.
 
 ## Mengubah sesuatu
 
-- **Pesawat baru:** salin objek di `src/config/aircraft.js`, lalu jalankan `npm test`.
+- **Pesawat baru:** salin objek di `src/config/aircraft.js`, lalu jalankan `bun test`.
 - **Misi baru:** tambah satu objek di `src/config/scenarios.js`.
 - **Bandara baru:** tambah di `src/config/airports.js` dan `AIRPORTS` pada `tools/build_terrain.py`, lalu bangun ulang data medan supaya sekitar landasannya rata.
 - **Tombol:** `src/input/bindings.js`.
