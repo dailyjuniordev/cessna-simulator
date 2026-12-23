@@ -2,7 +2,7 @@
 
 Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
 Seluruhnya TypeScript: antarmuka dengan React, pemandangan dengan Three.js, panel instrumen dan peta digambar di kanvas.
-Dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya (`noImplicitAny` menyala).
+Dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya dalam mode `strict`.
 
 ## Menjalankan
 

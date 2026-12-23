@@ -269,7 +269,7 @@ export class Game {
   /** Tampilkan langkah misi ke-`index`, atau sembunyikan kotak tugas. Kontrol yang dibutuhkan diberi tanda. */
   #setTask(index: number | null) {
     const step = index === null ? null : this.runner.step;
-    this.task = step ? { step, index, count: this.scenario.steps.length } : null;
+    this.task = step && index !== null ? { step, index, count: this.scenario.steps.length } : null;
     this.#refreshUi();
   }
 
@@ -335,7 +335,6 @@ export class Game {
   }
 
   #onOutcome(outcome: FlightOutcome) {
-    const { steps } = this.scenario;
     if (outcome === 'step') { this.#setTask(this.runner.index); return; }
     this.#setTask(null);
     if (outcome === 'finished') {
@@ -349,11 +348,12 @@ export class Game {
     if (!result) return;
     const isNewStamp = this.progress.landed(result);
     const target = this.scenario.target, isOnTarget = Boolean(target && result.isOnRunway && result.code === target.airport);
-    const stampName = isNewStamp ? this.world.airport(result.code)?.name : undefined;
-    if (this.scenario.id === DAILY_ID) {
-      const daily = isOnTarget ? this.progress.recordDaily(this.scenario.date, result.total) : null;
+    const stampName = isNewStamp && result.code ? this.world.airport(result.code)?.name : undefined;
+    const { date } = this.scenario;
+    if (this.scenario.id === DAILY_ID && date) {
+      const daily = isOnTarget ? this.progress.recordDaily(date, result.total) : null;
       this.setup.progressChanged();
-      const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(this.scenario.date)}.`;
+      const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(date)}.`;
       this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'grades', result }], canContinue: true });
       return;
     }
@@ -411,7 +411,7 @@ export class Game {
       const last = pointers.get(event.pointerId);
       if (!last) return;
       if (pointers.size === 2) {
-        const other = [...pointers.values()].find((p) => p.pointerId !== event.pointerId);
+        const other = [...pointers.values()].find((p) => p.pointerId !== event.pointerId)!;
         rig.zoom(Math.hypot(event.clientX - other.clientX, event.clientY - other.clientY) / Math.max(Math.hypot(last.clientX - other.clientX, last.clientY - other.clientY), 1));
       } else rig.drag(event.clientX - last.clientX, event.clientY - last.clientY);
       pointers.set(event.pointerId, event);

@@ -35,7 +35,8 @@ export interface Scenario {
   id: string;
   name: string;
   summary: string;
-  minutes: number;
+  /** Perkiraan lama misi; kosong untuk terbang bebas. */
+  minutes: number | null;
   recommended?: boolean;
   start: ScenarioStart;
   target?: { airport: string; runway: string };

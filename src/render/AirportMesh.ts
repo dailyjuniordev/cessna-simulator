@@ -9,7 +9,7 @@ import type { Airport, Runway, RunwayEnd } from '../world/World.ts';
 
 interface Papi { end: RunwayEnd; points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; cos: number; sin: number }
 
-const ASPHALT = '#3a3b3d', TAXI = '#4a4a4a', CONCRETE = '#8f8d86', PAINT = '#e9e9e4', YELLOW = '#d9a520', GRASS = '#66743c';
+const ASPHALT = '#3a3b3d', TAXI = '#4a4a4a', CONCRETE = '#8f8d86', PAINT = '#e9e9e4', GRASS = '#66743c';
 const PAPI_ANGLES = [3.5, 3.17, 2.83, 2.5];
 const PAPI_DISTANCE = 300;
 

@@ -1,6 +1,6 @@
 /** Dek bawah: panel instrumen, ditambah tuas gas, tombol, rudder, dan stik di layar sentuh. */
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { clamp } from '../core/math.ts';
 import { CanvasSlot } from './CanvasSlot.tsx';
 import { useGame, useUi } from './gameContext.ts';
@@ -31,6 +31,10 @@ function useDrag(onMove: (x: number, y: number) => void, onEnd?: () => void) {
 }
 
 const shape = (v: number) => Math.sign(v) * Math.abs(v) ** 1.4;
+
+/** Tangani tombol untuk kontrol ini saja, supaya tidak ikut diteruskan ke kemudi keyboard global. */
+const ownKey = (event: ReactKeyboardEvent, handled: boolean) => { if (handled) { event.preventDefault(); event.stopPropagation(); } };
+const percent = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 
 export function Deck() {
   const game = useGame();
@@ -72,9 +76,17 @@ export function Deck() {
 function Throttle({ className }: { className?: string }) {
   const { operate, ui } = useGame();
   const throttle = useUi((state) => state.throttle);
-  const drag = useDrag((_, y) => ui.get().mode === 'flying' && operate((sim) => { sim.controls.throttle = clamp((0.92 - y) / 0.84, 0, 1); }, { sound: false }));
+  const set = (value: number) => ui.get().mode === 'flying' && operate((sim) => { sim.controls.throttle = clamp(value, 0, 1); }, { sound: false });
+  const drag = useDrag((_, y) => set((0.92 - y) / 0.84));
+  /** Panah naik/turun 5%, Page Up/Down 25%, Home/End langsam/penuh. */
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    const step = ({ ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.25, PageDown: -0.25 } as Record<string, number>)[event.key];
+    const target = step !== undefined ? throttle + step : event.key === 'Home' ? 0 : event.key === 'End' ? 1 : null;
+    if (target !== null) set(target);
+    ownKey(event, target !== null);
+  };
   return (
-    <div id="throttle" role="slider" aria-label="Gas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(throttle * 100)} data-focus="throttle" className={className} {...drag}>
+    <div id="throttle" role="slider" tabIndex={0} aria-label="Gas" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(throttle * 100)} aria-valuetext={percent(throttle)} data-focus="throttle" className={className} onKeyDown={onKeyDown} {...drag}>
       <i style={{ bottom: `${8 + throttle * 84}%` }}>Gas</i>
     </div>
   );
@@ -83,8 +95,18 @@ function Throttle({ className }: { className?: string }) {
 function Brake({ className }: { className?: string }) {
   const { input } = useGame();
   const [isOn, setOn] = useState(false);
-  const drag = useDrag(() => { input.touch.brake = 1; setOn(true); }, () => { input.touch.brake = 0; setOn(false); });
-  return <button type="button" id="brake" data-focus="brakes" className={[className, isOn ? 'on' : ''].filter(Boolean).join(' ') || undefined} {...drag}>Rem</button>;
+  const hold = (isDown: boolean) => { input.touch.brake = isDown ? 1 : 0; setOn(isDown); };
+  const drag = useDrag(() => hold(true), () => hold(false));
+  /** Enter atau Spasi menahan rem selama ditekan. */
+  const key = (event: ReactKeyboardEvent, isDown: boolean) => {
+    const isOwn = event.key === 'Enter' || event.key === ' ';
+    if (isOwn) hold(isDown);
+    ownKey(event, isOwn);
+  };
+  return (
+    <button type="button" id="brake" aria-pressed={isOn} data-focus="brakes" className={[className, isOn ? 'on' : ''].filter(Boolean).join(' ') || undefined}
+      onKeyDown={(event) => key(event, true)} onKeyUp={(event) => key(event, false)} onBlur={() => hold(false)} {...drag}>Rem</button>
+  );
 }
 
 function Rudder({ className }: { className?: string }) {
@@ -92,8 +114,15 @@ function Rudder({ className }: { className?: string }) {
   const [yaw, setYaw] = useState(0);
   const move = (x: number) => { input.touch.yaw = clamp(x, -1, 1); setYaw(input.touch.yaw); };
   const drag = useDrag((x) => move((x - 0.5) * 2.5), () => move(0));
+  /** Panah kiri/kanan menekan pedal selama ditahan; kembali ke tengah saat dilepas. */
+  const push = (event: ReactKeyboardEvent, isDown: boolean) => {
+    const side = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    if (side) move(isDown ? clamp(yaw + side * 0.25, -1, 1) : 0);
+    ownKey(event, side !== 0);
+  };
+  const valueText = Math.abs(yaw) < 0.05 ? 'Tengah' : `${yaw < 0 ? 'Kiri' : 'Kanan'} ${percent(yaw)}`;
   return (
-    <div id="rudder" className={['touch-only', className].filter(Boolean).join(' ')} aria-label="Rudder" data-focus="rudder" {...drag}>
+    <div id="rudder" role="slider" tabIndex={0} className={['touch-only', className].filter(Boolean).join(' ')} aria-label="Rudder" aria-orientation="horizontal" aria-valuemin={-100} aria-valuemax={100} aria-valuenow={Math.round(yaw * 100)} aria-valuetext={valueText} data-focus="rudder" onKeyDown={(event) => push(event, true)} onKeyUp={(event) => push(event, false)} onBlur={() => move(0)} {...drag}>
       <i style={{ left: `${50 + yaw * 36}%` }} /><span>Rudder</span>
     </div>
   );
@@ -109,7 +138,7 @@ function Stick({ className }: { className?: string }) {
   };
   const drag = useDrag((x, y) => move((x - 0.5) * 2.6, (y - 0.5) * 2.6), () => move(0, 0));
   return (
-    <div id="stick" className={['touch-only', className].filter(Boolean).join(' ')} aria-label="Kemudi" data-focus="pitch roll" {...drag}>
+    <div id="stick" role="group" aria-roledescription="stik kemudi" aria-label="Kemudi: seret ke bawah untuk naik, ke atas untuk turun, ke samping untuk belok. Di keyboard pakai tombol panah." className={['touch-only', className].filter(Boolean).join(' ')} data-focus="pitch roll" {...drag}>
       <i style={{ transform: `translate(${knob.x * 62}%, ${knob.y * 62}%)` }} />
     </div>
   );

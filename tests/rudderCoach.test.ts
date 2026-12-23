@@ -17,7 +17,7 @@ test('Petunjuk rudder: muncul sekali saat pesawat menarik ke kiri di landasan', 
   const coach = new RudderCoach('keyboard');
   assert.equal(coach.update(fakeSim(0, { heading: 240 }), 0.1), null);
   assert.equal(coach.update(fakeSim(0, { heading: 238 }), 0.1), null);
-  assert.match(coach.update(fakeSim(0, { heading: 235 }), 0.1), /ke kiri.*Ketuk E/);
+  assert.match(coach.update(fakeSim(0, { heading: 235 }), 0.1) ?? '', /ke kiri.*Ketuk E/);
   assert.equal(coach.update(fakeSim(0, { heading: 230 }), 0.1), null);
 });
 
@@ -35,5 +35,5 @@ test('Petunjuk rudder: tergelincir saat memiringkan sayap tanpa rudder', () => {
   const slipping = fakeSim(0, { onGround: false, airborneTime: 30, roll: 0.6, beta: 6 * DEG });
   let tip = null;
   for (let i = 0; i < 10 && !tip; i++) tip = coach.update(slipping, 0.1);
-  assert.match(tip, /bilah Rudder searah/);
+  assert.match(tip ?? '', /bilah Rudder searah/);
 });

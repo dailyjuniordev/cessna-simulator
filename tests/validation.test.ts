@@ -11,8 +11,8 @@ import { Simulation } from '../src/sim/Simulation.ts';
 import type { StartState } from '../src/sim/Simulation.ts';
 import type { WeatherState } from '../src/sim/WindField.ts';
 import { WindField } from '../src/sim/WindField.ts';
-import { clamp, length } from '../src/core/math.ts';
-import { DEG, FT, KT, LB } from '../src/core/units.ts';
+import { clamp } from '../src/core/math.ts';
+import { DEG, FT, LB } from '../src/core/units.ts';
 
 const DT = 1 / 120;
 const CALM = { windFromDeg: 0, windKt: 0, gustKt: 0, turbulence: 0, thermals: 0, qnhHpa: 1013.25, tempOffsetC: 0 };
@@ -48,7 +48,7 @@ function pilot(sim: Simulation, { climbFpm = null, speedKt = null, bankDeg = 0 }
   memory.speed ??= calibratedKt(sim);
   const speed = calibratedKt(sim), trend = (speed - memory.speed) / DT;
   memory.speed = speed;
-  const error = climbFpm !== null ? (climbFpm - climb) * 0.00006 : (speed - speedKt) * 0.006 + trend * 0.02;
+  const error = climbFpm !== null ? (climbFpm - climb) * 0.00006 : (speed - (speedKt ?? speed)) * 0.006 + trend * 0.02;
   memory.pitch = clamp(memory.pitch + error * DT * 2, -25 * DEG, 32 * DEG);
   const pitchError = memory.pitch + (climbFpm !== null ? error * 2 : 0) - euler.pitch;
   memory.pull = clamp((memory.pull ?? 0) + pitchError * 4 * DT, -1, 1);
@@ -137,7 +137,7 @@ test('Lepas landas: 960 kaki lari darat, 1.630 kaki melewati 50 kaki', () => {
     }
     sim.step(DT);
   }
-  console.log(`  lepas landas pada ${memory.lift.toFixed(0)} KIAS`);
+  console.log(`  lepas landas pada ${memory.lift?.toFixed(0)} KIAS`);
   near(roll, 960, 96, 'lari darat (kaki)');
   near((sim.state.position.x - start) / FT, 1630, 163, 'melewati 50 kaki');
 });
@@ -180,7 +180,7 @@ test('Phugoid pada 100 KTAS: sekitar 27 detik dan mereda', () => {
     peak = Math.max(peak, Math.abs(climb)); previous = climb;
   }
   console.log(`  ${trimmed.toFixed(0)} KTAS, puncak ${peaks.map(Math.round)}`);
-  const period = (crossings.at(-1) - crossings[0]) / (crossings.length - 1);
+  const period = (crossings.at(-1)! - crossings[0]) / (crossings.length - 1);
   // Rumus Lanchester (π√2·V/g) dikoreksi redaman pitch: 1,19 kali lebih panjang untuk pesawat ini.
   near(period, 23.3 * 1.19 * (trimmed / 100), 5, 'periode phugoid (detik)');
   assert.ok(peaks[4] < peaks[1], `osilasi harus mereda: ${peaks.map(Math.round)}`);

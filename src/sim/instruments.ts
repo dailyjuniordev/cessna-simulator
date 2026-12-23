@@ -3,7 +3,7 @@
  * Pitot tersumbat, statis tersumbat, dan vakum hilang menghasilkan penunjukan yang salah.
  */
 import { approach, clamp, lookup, wrap180, wrap360 } from '../core/math.ts';
-import { DEG, FPM, FT, KT } from '../core/units.ts';
+import { DEG, FT, KT } from '../core/units.ts';
 import { RHO0, indicatedAltitude } from './atmosphere.ts';
 import type { AircraftConfig } from '../config/aircraft.ts';
 import type { Euler, Vec3 } from '../core/math.ts';
@@ -72,4 +72,3 @@ export function stepInstruments(inst: InstrumentState, truth: SensorTruth, syste
 
 /** Penyetelan ulang indikator arah terhadap kompas. */
 export const alignHeading = (inst: InstrumentState) => { inst.gyroDrift = 0; };
-export const feetPerMinute = (metersPerSecond: number) => metersPerSecond / FPM;

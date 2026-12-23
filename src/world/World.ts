@@ -1,6 +1,6 @@
 /** Medan, bandara, dan permukaan yang diinjak roda. Dipakai bersama oleh simulasi dan tampilan. */
 import { AIRPORTS, LANDMARKS, VORS } from '../config/airports.ts';
-import { DEG, FT } from '../core/units.ts';
+import { DEG } from '../core/units.ts';
 import { wrap360 } from '../core/math.ts';
 import type { TerrainData } from './TerrainData.ts';
 import type { GroundSample } from '../sim/landingGear.ts';
@@ -123,4 +123,3 @@ const FLAT = { x: 0, y: 0, z: -1 };
 /** Letak penghubung taxiway sepanjang landasan. */
 export const taxiLinks = (length: number) => [12, length * 0.3, length * 0.6, length - 12];
 export const AIRPORT_LAYOUT = { taxiwayOffset: TAXIWAY_OFFSET, taxiwayHalf: TAXIWAY_HALF, apronDepth: 190, apronHalf: 420, apronAt: 0.45 };
-export const feet = (meters: number) => meters / FT;

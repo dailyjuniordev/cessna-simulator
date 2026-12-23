@@ -1,6 +1,6 @@
 /** Menilai pendaratan dari data penerbangan: 100 poin menurut spesifikasi. */
 import { clamp, wrap180 } from '../core/math.ts';
-import { FT, NM } from '../core/units.ts';
+import { NM } from '../core/units.ts';
 import type { Simulation, SimEvent } from '../sim/Simulation.ts';
 import type { World } from '../world/World.ts';
 
@@ -85,4 +85,3 @@ export class LandingJudge {
     return best;
   }
 }
-export const metersToFeet = (m: number) => m / FT;
