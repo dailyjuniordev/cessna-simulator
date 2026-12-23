@@ -18,7 +18,8 @@ import { TerrainMesh } from './TerrainMesh.ts';
 import { headingToYaw, quatToScene, toScene } from './coordinates.ts';
 import { createLighting } from './lighting.ts';
 import type { Weather } from '../config/weather.ts';
-import type { SimState, Simulation } from '../sim/Simulation.ts';
+import type { Simulation } from '../sim/Simulation.ts';
+import type { Pose } from '../sim/pose.ts';
 import type { World } from '../world/World.ts';
 import type { Lighting } from './lighting.ts';
 
@@ -161,10 +162,11 @@ export class SceneRenderer {
     if (Math.abs(next - this.resolution) > 0.03) { this.resolution = next; this.resize(this.width, this.height); }
   }
 
-  render(sim: Simulation, dt: number) {
+  /** @param pose posisi dan arah yang digambar, bisa di antara dua langkah fisika */
+  render(sim: Simulation, dt: number, pose: Pose = sim.state) {
     const { state, controls } = sim, { rig, aircraft } = this, { camera } = rig;
-    toScene(state.position, aircraft.root.position);
-    quatToScene(state.attitude, aircraft.root.quaternion);
+    toScene(pose.position, aircraft.root.position);
+    quatToScene(pose.attitude, aircraft.root.quaternion);
     aircraft.update(state, controls, dt);
     this.cockpit.root.position.copy(aircraft.root.position); this.cockpit.root.quaternion.copy(aircraft.root.quaternion);
     this.cockpit.update(state);
@@ -174,7 +176,7 @@ export class SceneRenderer {
     this.cockpit.root.visible = isCockpit;
     const host = isRemote ? this.scene : this.nearScene;
     if (aircraft.root.parent !== host) host.add(aircraft.root);
-    this.#frameCamera(state);
+    this.#frameCamera(pose);
 
     const eye = camera.position;
     this.terrain.update(eye);
@@ -189,7 +191,7 @@ export class SceneRenderer {
     this.fog.density = density; this.terrain.material.uniforms.uFog.value = density;
     this.clouds.puffs.visible = inCloud < 0.97;
     for (const airport of this.airports) airport.update({ x: -eye.z, y: eye.x, z: -eye.y });
-    this.#placeShadow(sim);
+    this.#placeShadow(sim, pose);
 
     this.gl.clear();
     this.gl.render(this.scene, camera);
@@ -197,9 +199,9 @@ export class SceneRenderer {
     this.gl.render(this.nearScene, this.nearCamera);
   }
 
-  #frameCamera(state: SimState) {
+  #frameCamera({ position }: Pose) {
     const { camera } = this.rig;
-    const height = -state.position.z - this.world.terrain.heightAt(state.position.x, state.position.y);
+    const height = -position.z - this.world.terrain.heightAt(position.x, position.y);
     camera.aspect = this.width / this.height;
     // Layar tegak butuh sudut pandang vertikal lebih lebar agar sisi kiri-kanan tidak terlalu sempit.
     if (camera.aspect < 1) camera.fov = Math.min(camera.fov * lerp(1.35, 1, camera.aspect), 95);
@@ -212,10 +214,10 @@ export class SceneRenderer {
     this.nearCamera.updateMatrixWorld();
   }
 
-  #placeShadow(sim: Simulation) {
-    const { shadow } = this.aircraft, { state, derived } = sim, sun = this.light.sunDirection;
+  #placeShadow(sim: Simulation, { position }: Pose) {
+    const { shadow } = this.aircraft, { derived } = sim, sun = this.light.sunDirection;
     const height = Math.max(derived.heightFt * 0.3048, 0), reach = height / Math.max(sun.y, 0.2);
-    const x = state.position.y - sun.x * reach, z = -state.position.x - sun.z * reach;
+    const x = position.y - sun.x * reach, z = -position.x - sun.z * reach;
     shadow.position.set(x, this.world.terrain.heightAt(-z, x) + 0.12, z);
     shadow.rotation.y = headingToYaw(derived.euler.yaw / DEG);
     shadow.visible = height < 500 && sun.y > 0.03 && this.rig.view !== 'cockpit';

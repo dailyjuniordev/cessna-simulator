@@ -11,6 +11,7 @@ import type { Scenario } from '../config/scenarios.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
+import { blendPose, copyPose } from '../sim/pose.ts';
 import { Store } from '../core/Store.ts';
 import { readUiState } from './uiState.ts';
 import { FlightSetup } from './FlightSetup.ts';
@@ -28,6 +29,7 @@ import { isTouchDevice } from '../core/device.ts';
 import { DialogController } from './DialogController.ts';
 import { toggleAutopilot } from './systems.ts';
 import type { DialogPart } from './DialogController.ts';
+import type { Pose } from '../sim/pose.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.ts';
 import { MiniMap } from '../ui/MiniMap.ts';
 import { $ } from '../core/dom.ts';
@@ -73,6 +75,8 @@ export class Game {
   scenario: Scenario;
   weather: Weather;
   sim: Simulation;
+  /** Pose sebelum langkah fisika terakhir, untuk menghaluskan gambar. */
+  previousPose: Pose | null = null;
   runner: ScenarioRunner;
   rudderCoach: RudderCoach;
   showInstruments: boolean;
@@ -103,7 +107,7 @@ export class Game {
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.prepare(this.setup.scenario);
-    this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt) => this.#render(dt) });
+    this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt, blend) => this.#render(dt, blend) });
     this.loop.isPaused = true;
     this.showInstruments = load('instruments', true);
     this.isLandscapeTouch = this.#isLandscapeTouch();
@@ -117,6 +121,7 @@ export class Game {
     this.scenario = scenario;
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
+    this.previousPose = null;
     this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.setup.settings.realism], start: resolveStart(this.world, scenario) });
     this.sim.controls.throttle = scenario.start.throttle ?? 0;
     for (let i = 0; i < 40; i++) if (this.sim.state.onGround) this.sim.step(1 / PHYSICS_HZ); // suspensi mengendap
@@ -309,6 +314,7 @@ export class Game {
 
   #step(dt: number) {
     if (this.mode !== 'flying') return;
+    this.previousPose = copyPose(this.sim.state);
     this.sim.step(dt);
     if (!this.sim.state.onGround) this.progress.addAirborne(dt);
     this.judge.track(this.sim);
@@ -377,11 +383,11 @@ export class Game {
     this.dialog.open({ title, text, body, buttons });
   }
 
-  #render(dt: number) {
+  #render(dt: number, blend: number) {
     const isFlying = this.mode === 'flying' && !this.loop.isPaused;
     if (isFlying) this.input.apply(this.sim, dt);
     if (this.mode === 'menu' && !reducedMotion) this.view.rig.look.yaw += dt * 0.06;
-    this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt);
+    this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt, blendPose(this.previousPose, this.sim.state, blend));
     this.audio.update(this.sim, { isInside: this.view.rig.view === 'cockpit', isPaused: !isFlying, rain: this.weather.rain });
     if (this.mode === 'flying') {
       if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
