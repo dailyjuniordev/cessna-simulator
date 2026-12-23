@@ -16,7 +16,7 @@ const DRAWERS: readonly string[] = ['map', 'systems', 'checklist'] satisfies Dra
 
 /** Lapisan penerbangan di atas pemandangan; tersembunyi di menu. */
 export function Flight() {
-  const isHidden = useUi((state) => state.mode === 'menu');
+  const isHidden = useUi((state) => state.mode === 'menu' || state.mode === 'replay');
   return (
     <main id="flight" hidden={isHidden}>
       <Topbar /><Chips /><Task /><Alert />
