@@ -19,6 +19,7 @@ import { headingToYaw, quatToScene, toScene } from './coordinates.ts';
 import { createLighting } from './lighting.ts';
 import type { Weather } from '../config/weather.ts';
 import type { Simulation } from '../sim/Simulation.ts';
+import type { Vec3 } from '../core/math.ts';
 import type { Pose } from '../sim/pose.ts';
 import type { World } from '../world/World.ts';
 import type { Lighting } from './lighting.ts';
@@ -62,6 +63,8 @@ export class SceneRenderer {
   weather: Weather;
   clouds: Clouds;
   rain: Rain;
+  /** Garis jalur pesawat saat siaran ulang. */
+  private trail: THREE.Line | null = null;
 
   constructor(canvas: HTMLCanvasElement, world: World, qualityName: QualityName) {
     const quality = QUALITY[qualityName];
@@ -139,6 +142,16 @@ export class SceneRenderer {
     this.scenery = new Scenery(this.world, this.quality);
     this.scene.add(this.scenery.group);
     this.resize(this.width, this.height);
+  }
+
+  /** Tampilkan jalur terbang (koordinat simulasi), atau hapus dengan `null`. */
+  setTrail(points: Vec3[] | null) {
+    if (this.trail) { this.scene.remove(this.trail); this.trail.geometry.dispose(); (this.trail.material as THREE.Material).dispose(); this.trail = null; }
+    if (!points || points.length < 2) return;
+    const geometry = new THREE.BufferGeometry().setFromPoints(points.map((point) => toScene(point)));
+    this.trail = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#ffc531', transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
+    this.trail.frustumCulled = false;
+    this.scene.add(this.trail);
   }
 
   /** Siapkan medan di sekitar pesawat sebelum layar pemuatan ditutup. */

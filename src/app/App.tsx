@@ -2,7 +2,8 @@
 import { Dialog } from './Dialog.tsx';
 import { Flight } from './Flight.tsx';
 import { Menu } from './Menu.tsx';
+import { ReplayBar } from './Replay.tsx';
 
 export function App() {
-  return <><Menu /><Flight /><Dialog /></>;
+  return <><Menu /><Flight /><ReplayBar /><Dialog /></>;
 }

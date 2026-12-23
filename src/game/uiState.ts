@@ -2,6 +2,7 @@
 import { TASK_HINTS } from '../input/bindings.ts';
 import { isTouchDevice } from '../core/device.ts';
 import type { ViewId } from '../render/CameraRig.ts';
+import type { ReplayMark, ReplaySpeed } from './Replay.ts';
 import type { QualityName } from '../render/SceneRenderer.ts';
 import type { Game } from './Game.ts';
 import { checklistView, flightChips, isCompactScreen, windDisplay } from './hud.ts';
@@ -14,6 +15,20 @@ export interface FlightReadout { speedKt: number; altitudeFt: number; headingDeg
 export type DrawerName = 'map' | 'systems' | 'checklist';
 
 export interface TaskView { text: string; count: string; keys: string | null; action: string | null }
+
+/** Bilah siaran ulang: posisi waktu, tombol, dan angka pesawat pada saat itu. */
+export interface ReplayView {
+  time: number;
+  start: number;
+  end: number;
+  isPlaying: boolean;
+  speed: ReplaySpeed;
+  /** Rujukan tetap selama satu siaran ulang. */
+  marks: ReplayMark[];
+  speedKt: number;
+  heightFt: number;
+  climbFpm: number;
+}
 
 export interface UiState {
   mode: Game['mode'];
@@ -41,10 +56,12 @@ export interface UiState {
   quality: QualityName;
   /** Resolusi gambar dalam persen dari resolusi penuh. */
   resolution: number;
+  /** Hanya diisi saat siaran ulang. */
+  replay: ReplayView | null;
 }
 
 export function readUiState(game: Game): UiState {
-  const { sim } = game, inst = sim.state.instruments, isFlying = game.mode !== 'menu', isCompact = isCompactScreen();
+  const { sim } = game, inst = sim.state.instruments, isFlying = game.mode === 'flying' || game.mode === 'over', isCompact = isCompactScreen();
   const { task } = game, step = task?.step;
   const hints: Record<string, { keyboard: string; touch: string }> = TASK_HINTS;
   return {
@@ -74,5 +91,14 @@ export function readUiState(game: Game): UiState {
     systems: isFlying && game.drawer === 'systems' ? systemsView(sim) : null,
     quality: game.view.qualityName,
     resolution: Math.round(game.governor.resolution * 100),
+    replay: game.replay ? readReplay(game) : null,
+  };
+}
+
+function readReplay(game: Game): ReplayView {
+  const { player } = game.replay!, { sim } = game;
+  return {
+    time: player.time, start: player.span.start, end: player.span.end, isPlaying: player.isPlaying, speed: player.speed, marks: game.recorder.marks,
+    speedKt: Math.round(sim.state.instruments.airspeedKt), heightFt: Math.max(Math.round(sim.derived.heightFt), 0), climbFpm: Math.round(sim.derived.climbFpm / 10) * 10,
   };
 }

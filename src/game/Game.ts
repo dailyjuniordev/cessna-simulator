@@ -30,7 +30,9 @@ import { load, save } from '../core/storage.ts';
 import { isTouchDevice } from '../core/device.ts';
 import { DialogController } from './DialogController.ts';
 import { toggleAutopilot } from './systems.ts';
-import type { DialogPart } from './DialogController.ts';
+import type { DialogButton, DialogContent, DialogPart } from './DialogController.ts';
+import { FlightRecorder, ReplayPlayer } from './Replay.ts';
+import type { ReplaySpeed } from './Replay.ts';
 import type { Pose } from '../sim/pose.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.ts';
 import { MiniMap } from '../ui/MiniMap.ts';
@@ -66,7 +68,7 @@ type FlightOutcome = 'step' | 'finished' | 'stopped';
 
 export class Game {
   readonly world: World;
-  mode: 'menu' | 'flying' | 'over' = 'menu';
+  mode: 'menu' | 'flying' | 'over' | 'replay' = 'menu';
   readonly input: InputManager;
   readonly progress: Progress;
   readonly setup: FlightSetup;
@@ -85,6 +87,9 @@ export class Game {
   sim: Simulation;
   /** Pose sebelum langkah fisika terakhir, untuk menghaluskan gambar. */
   previousPose: Pose | null = null;
+  readonly recorder = new FlightRecorder();
+  /** Siaran ulang yang sedang diputar, keadaan saat penerbangan berakhir, dan dialog untuk kembali. */
+  replay: { player: ReplayPlayer; saved: SimSnapshot; returnTo: DialogContent; view: ViewId } | null = null;
   runner: ScenarioRunner;
   rudderCoach: RudderCoach;
   showInstruments: boolean;
@@ -132,6 +137,9 @@ export class Game {
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
     this.previousPose = null;
+    this.replay = null;
+    this.recorder.clear();
+    this.view.setTrail(null);
     this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.setup.settings.realism], start: resolveStart(this.world, scenario) });
     this.sim.controls.throttle = scenario.start.throttle ?? 0;
     for (let i = 0; i < 40; i++) if (this.sim.state.onGround) this.sim.step(1 / PHYSICS_HZ); // suspensi mengendap
@@ -334,6 +342,7 @@ export class Game {
     if (this.mode !== 'flying') return;
     this.previousPose = copyPose(this.sim.state);
     this.sim.step(dt);
+    this.recorder.record(this.sim);
     if (!this.sim.state.onGround) this.progress.addAirborne(dt);
     this.judge.track(this.sim);
     this.navigation.update(this.sim);
@@ -347,10 +356,13 @@ export class Game {
   #onEvent(event: SimEvent) {
     if (event.type === 'touchdown') {
       this.judge.touchdown(this.sim, event);
+      this.recorder.touchdown(this.sim.state.time, event.fpm);
+      this.recorder.record(this.sim, true);
       this.audio.play('chirp', 0.8); this.audio.play('thump', Math.min(event.fpm / 400, 1.5));
       this.showAlert(`Menyentuh pada ${Math.round(event.fpm)} kaki/menit`);
       this.sim.state.autopilot.engaged = false;
     } else if (event.type === 'crash') {
+      this.recorder.record(this.sim, true);
       this.audio.play('crash');
       this.progress.crash();
       const outcome = this.#isMission && !this.runner.isFinished ? { stars: 0, gained: 0, unlocked: null as string | null } : null;
@@ -396,12 +408,58 @@ export class Game {
     this.mode = 'over';
     this.input.isEnabled = false;
     if (!canContinue) this.view.rig.setView('chase');
-    const buttons: Array<[string, () => void]> = [['Ulangi', () => this.fly({ brief: false })], ['Menu utama', () => this.toMenu()]];
-    if (canContinue) buttons.splice(1, 0, ['Terus terbang', () => { this.mode = 'flying'; this.input.isEnabled = true; this.loop.isPaused = false; }]);
-    this.dialog.open({ title, text, body, buttons });
+    const buttons: DialogButton[] = [['Ulangi', () => this.fly({ brief: false })]];
+    if (canContinue) buttons.push(['Terus terbang', () => { this.mode = 'flying'; this.input.isEnabled = true; this.loop.isPaused = false; }]);
+    const content: DialogContent = { title, text, body, buttons };
+    if (this.recorder.span()) buttons.push(['Tonton ulang', () => this.#startReplay(content)]);
+    buttons.push(['Menu utama', () => this.toMenu()]);
+    this.dialog.open(content);
   }
 
+  /** Putar ulang detik-detik menjelang akhir penerbangan; tombol Selesai kembali ke dialog hasil. */
+  #startReplay(returnTo: DialogContent) {
+    const span = this.recorder.span();
+    if (!span) { this.dialog.open(returnTo); return; }
+    this.replay = { player: new ReplayPlayer(span), saved: this.sim.serialize(), returnTo, view: this.view.rig.view };
+    this.mode = 'replay';
+    this.view.setTrail(this.recorder.path(span));
+    this.view.rig.setView(this.recorder.marks.length ? 'tower' : 'chase');
+    this.#refreshUi();
+    this.layout();
+  }
+
+  /** Kembalikan pesawat ke keadaan saat penerbangan berakhir, lalu buka lagi dialog hasil. */
+  endReplay() {
+    const { replay } = this;
+    if (!replay) return;
+    this.replay = null;
+    this.sim.restore(replay.saved);
+    this.view.setTrail(null);
+    this.view.rig.setView(replay.view);
+    this.mode = 'over';
+    this.dialog.open(replay.returnTo);
+    this.#refreshUi();
+    this.layout();
+  }
+
+  /** Tombol siaran ulang dari antarmuka. */
+  readonly replayControls = {
+    toggle: () => { this.replay?.player.toggle(); },
+    seek: (time: number) => { this.replay?.player.seek(time); },
+    skip: (seconds: number) => { if (this.replay) this.replay.player.seek(this.replay.player.time + seconds); },
+    speed: (speed: ReplaySpeed) => { if (this.replay) this.replay.player.speed = speed; },
+    view: (id: ViewId) => { this.view.rig.setView(id); this.#refreshUi(); },
+    end: () => this.endReplay(),
+  };
+
   #render(dt: number, blend: number) {
+    if (this.replay) this.#playReplay(this.replay.player, this.replay.saved, dt);
+    else this.#renderFlight(dt, blend);
+    this.#publish(dt);
+    this.#measureFrames(dt);
+  }
+
+  #renderFlight(dt: number, blend: number) {
     const isFlying = this.mode === 'flying' && !this.loop.isPaused;
     if (isFlying) this.input.apply(this.sim, dt);
     if (this.mode === 'menu' && !reducedMotion) this.view.rig.look.yaw += dt * 0.06;
@@ -411,8 +469,16 @@ export class Game {
       if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
       if (this.drawer === 'map') this.map.update(this.sim, this.navigation.reading);
     }
-    this.#publish(dt);
-    this.#measureFrames(dt);
+  }
+
+  /** Tampilkan rekaman pada waktu siaran ulang; simulasi hanya dipakai sebagai wadah keadaan, tidak dijalankan. */
+  #playReplay(player: ReplayPlayer, saved: SimSnapshot, dt: number) {
+    const previous = player.advance(dt);
+    if (this.recorder.marks.some((mark) => mark.time > previous && mark.time <= player.time)) this.audio.play('chirp', 0.8);
+    const { before, after, blend } = this.recorder.at(player.time);
+    this.sim.restore({ ...saved, state: before.state, controls: before.controls });
+    this.view.render(this.sim, player.isPlaying ? dt * player.speed : 0, blendPose(before.state, after.state, blend));
+    this.audio.update(this.sim, { isInside: false, isPaused: !player.isPlaying, rain: this.weather.rain });
   }
 
   #measureFrames(dt: number) {
@@ -442,7 +508,7 @@ export class Game {
     this.sincePublish += dt;
     if (this.alert && performance.now() > this.alertUntil) { this.alert = null; this.sincePublish = UI_INTERVAL; }
     const shown = this.ui.get();
-    if (this.sincePublish < UI_INTERVAL && shown.mode === this.mode && shown.isPaused === this.loop.isPaused && shown.view === this.view.rig.view) return;
+    if (!this.replay && this.sincePublish < UI_INTERVAL && shown.mode === this.mode && shown.isPaused === this.loop.isPaused && shown.view === this.view.rig.view) return;
     this.sincePublish = 0;
     this.ui.set(readUiState(this));
   }
@@ -490,6 +556,7 @@ export class Game {
     if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
     if (this.mode !== 'menu' && isTouch) covered.top = topbarBottom + TASK_ROOM;
+    if (this.mode === 'replay') { covered.top = 0; covered.bottom = document.getElementById('replay')?.offsetHeight ?? 0; }
     this.view.resize(innerWidth, innerHeight);
   }
 
