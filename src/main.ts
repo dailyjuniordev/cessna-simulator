@@ -4,6 +4,7 @@ import { TerrainData } from './world/TerrainData.ts';
 import { World } from './world/World.ts';
 import { $ } from './core/dom.ts';
 import { mountUi } from './app/mount.tsx';
+import { setupPwa } from './core/pwa.ts';
 import type { GameSnapshot } from './game/Game.ts';
 
 /** Penyimpan keadaan saat halaman dimuat ulang, bila tersedia di lingkungan pratinjau. */
@@ -15,6 +16,7 @@ interface HotReload {
 const hot = (window as Window & { claude?: { hot?: HotReload } }).claude?.hot;
 
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+setupPwa();
 
 async function boot(saved: GameSnapshot | null | undefined) {
   try {

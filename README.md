@@ -31,6 +31,17 @@ bun run start       # production server from source
 `server.ts` serves the page (bundled by Bun together with its JS and CSS) and the `data/` folder as is,
 because the game loads terrain data at runtime. Change the port with `PORT=5174 bun run dev`.
 
+### Install and offline play
+
+The game is a PWA. `public/` holds the manifest, the service worker (`sw.js`) and the icons; they are served
+as is and copied to the root of `dist/`. Over HTTPS (or on localhost), Chrome shows a **Pasang** button in the menu.
+The installed app opens full screen.
+
+- **First visit:** the service worker stores the page, the code, the terrain data (about 4 MB) and the fonts, so the next visit works without internet.
+- **Updates:** pages come from the network first, so a new deploy is picked up on the next online visit.
+- **Development:** the dev server (`bun run dev`) never registers the service worker.
+- **New cached files:** after changing which files must be cached, bump `CACHE` in `public/sw.js`.
+
 ## Code layout
 
 | Folder | Contents | May depend on |

@@ -1,11 +1,12 @@
 /** Menu utama: pilih penerbangan, tingkat realisme, dan kualitas grafis. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import { REALISM } from '../config/assists.ts';
 import { SCENARIOS, START_PLACES } from '../config/scenarios.ts';
 import type { Scenario } from '../config/scenarios.ts';
 import { WEATHER } from '../config/weather.ts';
 import { clock } from '../core/format.ts';
+import { install, installState } from '../core/pwa.ts';
 import { load, save } from '../core/storage.ts';
 import { DAILY_ID } from '../game/daily.ts';
 import type { FreeFlight } from '../game/FlightSetup.ts';
@@ -34,6 +35,7 @@ export function Menu() {
   const { settings } = useSetup();
   const root = useRef<HTMLElement>(null), intro = useRef<HTMLDetailsElement>(null);
   const [isBriefing, setBriefing] = useState(() => load('briefing', true));
+  const { canInstall } = useSyncExternalStore(installState.subscribe, installState.get);
 
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => game.layout());
@@ -55,9 +57,16 @@ export function Menu() {
       <header>
         <div className="menu-top">
           <p className="brand"><span className="brand-mark"><PlaneIcon /></span>Langit Priangan</p>
-          <button type="button" className="logbook-button" onClick={() => game.showLogbook()}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h2V6zm5 2v2h5V8zm0 4v2h5v-2z" /></svg>Buku log
-          </button>
+          <div className="menu-actions">
+            {canInstall && (
+              <button type="button" className="logbook-button" onClick={() => void install()}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z" /></svg>Pasang
+              </button>
+            )}
+            <button type="button" className="logbook-button" onClick={() => game.showLogbook()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h2V6zm5 2v2h5V8zm0 4v2h5v-2z" /></svg>Buku log
+            </button>
+          </div>
         </div>
         <h1 className="hero">
           Terbangkan <mark><span className="glyph"><PlaneIcon /></span>pesawat latih</mark> di atas{' '}

@@ -76,6 +76,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 }
 
 .menu-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.menu-actions { display: flex; gap: 8px; }
 .logbook-button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px 0 11px; font-size: 13.5px; }
 .logbook-button svg { width: 18px; height: 18px; fill: currentColor; }
 
