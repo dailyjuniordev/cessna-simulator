@@ -7,6 +7,7 @@ import type { SystemsView, ToggleSwitch } from '../game/systems.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { useGame, useUi } from './gameContext.ts';
+import { GraphicsPicker, useGraphicsSummary } from './Graphics.tsx';
 import { Segments } from './Segments.tsx';
 
 const MAGNETOS = ['Magneto OFF', 'R', 'L', 'R+L'];
@@ -30,6 +31,7 @@ function Systems({ view }: { view: SystemsView }) {
   );
   const set = (change: (sim: Simulation) => void) => operate(change);
   const quiet = (change: (sim: Simulation) => void) => operate(change, { sound: false });
+  const graphics = useGraphicsSummary();
   return (
     <>
       <Section title="Autopilot" status={ap.engaged ? `${ap.lateral} · ${ap.vertical === 'ALT' ? `${ap.targetAltitudeFt} kaki` : `${ap.targetFpm} fpm`}` : 'OFF'}>
@@ -71,6 +73,9 @@ function Systems({ view }: { view: SystemsView }) {
         {toggle('Statis cadangan', 'alternateStatic')}
         <div className="row">Indikator arah<button type="button" onClick={() => set((sim) => alignHeading(sim.state.instruments))}>Cocokkan</button></div>
         {toggle('Rem parkir', 'parkingBrake')}
+      </Section>
+      <Section title="Grafis" status={graphics}>
+        <GraphicsPicker />
       </Section>
     </>
   );
