@@ -1,4 +1,6 @@
-/** Akar antarmuka React. Komponen menu, dialog, dan HUD pindah ke sini satu per satu. */
+/** Akar antarmuka React. Dialog dan HUD menyusul pindah ke sini. */
+import { Menu } from './Menu.tsx';
+
 export function App() {
-  return null;
+  return <Menu />;
 }

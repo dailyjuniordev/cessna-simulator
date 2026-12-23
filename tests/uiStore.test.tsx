@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToString } from 'react-dom/server';
 import { GameContext, useUi } from '../src/app/gameContext.ts';
+import type { GameApi } from '../src/app/gameContext.ts';
 import { Store } from '../src/core/Store.ts';
 import type { UiState } from '../src/game/uiState.ts';
 
@@ -33,6 +34,6 @@ test('Store: pendengar hanya dipanggil saat isi berubah, objek yang sama diperta
 test('useUi membaca keadaan permainan untuk komponen React', () => {
   const ui = new Store(state(77));
   const Speed = () => <b>{useUi((s) => s.flight?.speedKt)}</b>;
-  const html = renderToString(<GameContext.Provider value={{ ui, act: () => {} }}><Speed /></GameContext.Provider>);
+  const html = renderToString(<GameContext.Provider value={{ ui } as unknown as GameApi}><Speed /></GameContext.Provider>);
   assert.equal(html, '<b>77</b>');
 });

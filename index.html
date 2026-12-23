@@ -22,55 +22,7 @@
   <progress id="loading-bar" max="1" value="0"></progress>
 </section>
 
-<section id="menu" class="paper" hidden>
-  <header>
-    <div class="menu-top">
-      <p class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>Langit Priangan</p>
-      <button id="logbook-button" type="button" class="logbook-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h2V6zm5 2v2h5V8zm0 4v2h5v-2z"/></svg>Buku log</button>
-    </div>
-    <h1 class="hero">Terbangkan <mark><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>pesawat latih</mark> di atas <mark><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 6 2-3 7 10z"/></svg></span>Jawa Barat</mark> yang sebenarnya.</h1>
-  </header>
-  <div class="scroll-area">
-    <details id="intro">
-      <summary><h2>Cara bermain</h2></summary>
-      <ol>
-        <li>Pilih penerbangan. Baru pertama kali? Mulai dari <b>Terbang perdana</b>.</li>
-        <li>Pilih realisme. <b>Santai</b> paling mudah untuk pemula.</li>
-        <li>Tekan <b>Terbang</b>, lalu ikuti kotak tugas di atas layar. Kotak itu juga menyebut tombol yang dipakai.</li>
-      </ol>
-      <div class="intro-actions">
-        <button id="show-controls" type="button">Lihat kontrol</button>
-        <label><input id="brief-toggle" type="checkbox"> Briefing sebelum terbang</label>
-      </div>
-    </details>
-    <button id="daily" type="button" role="radio" class="daily-card"></button>
-    <div class="path-head">
-      <h2 class="menu-label">Jalur belajar</h2>
-      <p class="path-meta"><span id="path-count"></span><span id="path-stars"></span></p>
-      <div id="path-bar" class="path-bar" aria-hidden="true"></div>
-    </div>
-    <div id="scenarios" role="radiogroup" aria-label="Pilih penerbangan"></div>
-    <button id="unlock-all" type="button" class="link-button">Sudah mahir? Buka semua misi</button>
-    <div id="free" class="fields" hidden>
-      <label for="free-runway">Landasan<select id="free-runway"></select></label>
-      <label for="free-place">Mulai<select id="free-place"></select></label>
-      <label for="free-weather">Cuaca<select id="free-weather"></select></label>
-      <label for="free-hour">Jam <output id="free-hour-text"></output><input id="free-hour" type="range" min="5" max="22" step="0.5"></label>
-      <label for="free-fuel">Bahan bakar <output id="free-fuel-text"></output><input id="free-fuel" type="range" min="5" max="53" step="1"></label>
-      <label for="free-passengers">Penumpang <output id="free-passengers-text"></output><input id="free-passengers" type="range" min="0" max="3" step="1"></label>
-    </div>
-    <fieldset id="realism"><legend>Realisme</legend><div class="segments"></div><p class="note"></p></fieldset>
-    <fieldset id="keys" class="keyboard-only"><legend>Kepekaan keyboard</legend><div class="segments"></div><p class="note"></p></fieldset>
-    <fieldset id="quality"><legend>Grafis</legend><div class="segments"></div></fieldset>
-    <details id="credits">
-      <summary>Sumber data</summary>
-      <p>Medan: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Organisasi pengelola program Copernicus tidak bertanggung jawab atas penggunaan data ini.</p>
-      <p>Tutupan lahan: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <p>Bandara dan navaid: <a href="https://ourairports.com/data/">OurAirports</a>. Posisi gedung, rumah, dan pohon dibuat acak. Bukan untuk navigasi atau pelatihan sungguhan.</p>
-    </details>
-  </div>
-  <footer><button id="fly" class="primary"><span>Terbang</span><small id="fly-sub"></small></button></footer>
-</section>
+<div id="ui-root"></div>
 
 <main id="flight" hidden>
   <div id="topbar">
@@ -130,7 +82,6 @@
   </div>
 </section>
 
-<div id="ui-root"></div>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>

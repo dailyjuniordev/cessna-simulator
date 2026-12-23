@@ -2,6 +2,7 @@
 import { WEATHER } from '../config/weather.ts';
 import { createRandom } from '../core/random.ts';
 import { DEG } from '../core/units.ts';
+import { clock } from '../core/format.ts';
 import type { Scenario } from '../config/scenarios.ts';
 import type { Weather, WeatherKey } from '../config/weather.ts';
 import type { Airport } from '../world/World.ts';
@@ -38,7 +39,6 @@ function endIntoWind(airport: Pick<Airport, 'runways'>, windFromDeg: number) {
   return ends.reduce((best, end) => (Math.cos((end.headingDeg - windFromDeg) * DEG) > Math.cos((best.headingDeg - windFromDeg) * DEG) ? end : best));
 }
 
-const clock = (hour: number) => `${String(Math.floor(hour)).padStart(2, '0')}.${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
 
 /** Misi harian: cuacanya sudah berupa objek, dan selalu punya tanggal, kondisi, serta tujuan. */
 export type DailyScenario = Scenario & { weather: Weather; date: string; conditions: string[]; target: { airport: string; runway: string } };

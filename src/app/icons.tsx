@@ -1,0 +1,29 @@
+/** Ikon SVG 24×24 untuk menu. */
+export const PLANE_PATH = 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z';
+
+export const PlaneIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PLANE_PATH} /></svg>;
+
+/** Isi ikon tiap misi dan dua warna gradasi kotaknya. */
+const MISSION_ICONS: Record<string, { colors: [string, string]; art: React.ReactNode }> = {
+  perdana: { colors: ['#ffb341', '#ff6a3d'], art: <><path d="M3 21h18" className="line" /><path d={PLANE_PATH} transform="rotate(50 12 12) scale(.82) translate(2.6 1)" /></> },
+  mendarat: { colors: ['#5ec8ff', '#2f6bff'], art: <><path d="M3 21h18" className="line" /><path d={PLANE_PATH} transform="rotate(130 12 12) scale(.82) translate(2.6 2)" /></> },
+  'angin-samping': { colors: ['#7ee3b5', '#14a37f'], art: <path className="line" d="M3 8h10.5a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" /> },
+  'mesin-mati': { colors: ['#ff8a80', '#d6293b'], art: <path className="line" d="M12 3v8M6.4 6.6a8 8 0 1 0 11.2 0" /> },
+  lintas: { colors: ['#c79bff', '#6a3df0'], art: <><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="6" r="2.2" /><path className="line dash" d="M6.5 16.5C10 14 8 10 12 10s4-2 5.5-2.5" /></> },
+  malam: { colors: ['#4b5a9c', '#141a3d'], art: <><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z" /><path d="M17 3l.6 1.6L19 5l-1.4.5L17 7l-.6-1.5L15 5l1.4-.4z" /></> },
+  bebas: { colors: ['#d8f06a', '#5bb83a'], art: <><circle className="line" cx="12" cy="12" r="9" /><path d="M15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6z" /></> },
+};
+
+export function MissionIcon({ id }: { id: string }) {
+  const { colors, art } = MISSION_ICONS[id] ?? MISSION_ICONS.bebas;
+  return (
+    <span className="mission-icon" aria-hidden="true" style={{ '--from': colors[0], '--to': colors[1] } as React.CSSProperties}>
+      <svg viewBox="0 0 24 24">{art}</svg>
+      <span className="lock-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" /></svg></span>
+    </span>
+  );
+}
+
+export const ScribbleArrow = () => (
+  <svg className="scribble-arrow" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 6c14-4 34 2 42 22" /><path d="M38 24l8 5 2-9" /></svg>
+);

@@ -8,12 +8,13 @@ import { REALISM } from '../config/assists.ts';
 import { WEATHER } from '../config/weather.ts';
 import type { Weather } from '../config/weather.ts';
 import type { Scenario } from '../config/scenarios.ts';
-import type { KeySensitivity } from '../input/bindings.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
 import { Store } from '../core/Store.ts';
 import { readUiState } from './uiState.ts';
+import { FlightSetup } from './FlightSetup.ts';
+import type { Settings } from './FlightSetup.ts';
 import type { UiState } from './uiState.ts';
 import { RudderCoach } from './RudderCoach.ts';
 import { InputManager } from '../input/InputManager.ts';
@@ -26,7 +27,6 @@ import { load, save } from '../core/storage.ts';
 import { Dialog, briefing, controlGuide, essentialList, gradeList, isTouchDevice } from '../ui/Dialog.js';
 import { Hud } from '../ui/Hud.js';
 import { InstrumentPanel } from '../ui/InstrumentPanel.js';
-import { Menu } from '../ui/Menu.js';
 import { MiniMap } from '../ui/MiniMap.js';
 import { SystemsPanel } from '../ui/SystemsPanel.js';
 import { logbookBody, missionRewards } from '../ui/badges.js';
@@ -42,12 +42,14 @@ import type { World } from '../world/World.ts';
 const PHYSICS_HZ = 120, TIME_SCALES = [1, 2, 4];
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
+/** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
+const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
 const UI_INTERVAL = 0.1;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Data polos untuk melanjutkan penerbangan setelah halaman diperbarui. */
-export interface GameSnapshot { settings: Menu['settings']; sim: SimSnapshot; step: number; elapsed: number; view: ViewId }
+export interface GameSnapshot { settings: Settings; sim: SimSnapshot; step: number; elapsed: number; view: ViewId }
 
 type FlightOutcome = 'step' | 'finished' | 'stopped';
 
@@ -56,7 +58,7 @@ export class Game {
   mode: 'menu' | 'flying' | 'over' = 'menu';
   readonly input: InputManager;
   readonly progress: Progress;
-  readonly menu: Menu;
+  readonly setup: FlightSetup;
   readonly view: SceneRenderer;
   readonly audio: AudioEngine;
   readonly navigation: Navigation;
@@ -81,13 +83,14 @@ export class Game {
   sinceAdapt = 0;
   readonly ui: Store<UiState>;
   private sincePublish = 0;
+  private previewTimer = 0;
 
   constructor(world: World) {
     this.world = world;
     this.input = new InputManager((action) => this.act(action));
     this.progress = new Progress();
-    this.menu = new Menu(world, this.progress, { onPreview: (scenario) => this.prepare(scenario), onQuality: (name) => { this.view.setQuality(name); this.prepare(this.menu.scenario); }, onFly: () => this.fly(), onHelp: () => this.showControls(), onLogbook: () => this.showLogbook() });
-    this.view = new SceneRenderer($('#view'), world, this.menu.settings.quality);
+    this.setup = new FlightSetup(world, this.progress);
+    this.view = new SceneRenderer($('#view'), world, this.setup.settings.quality);
     this.audio = new AudioEngine();
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
@@ -96,7 +99,7 @@ export class Game {
     this.panel = new InstrumentPanel($('#panel'), WALET_180);
     this.map = new MiniMap($('#map-canvas'), world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.hud.alert(`Tujuan: ${code}`, 1.8); });
     this.touch = new TouchControls($('#deck'), this.input, () => (this.mode === 'flying' ? this.sim : null));
-    this.prepare(this.menu.scenario);
+    this.prepare(this.setup.scenario);
     this.systems = new SystemsPanel(() => this.sim, (kind) => this.audio.play(kind));
     this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt) => this.#render(dt) });
     this.loop.isPaused = true;
@@ -104,7 +107,7 @@ export class Game {
     this.isLandscapeTouch = this.#isLandscapeTouch();
     this.ui = new Store(readUiState(this));
     this.#bindView();
-    this.#layout();
+    this.layout();
   }
 
   /** Susun simulasi dan pemandangan untuk satu misi; dipakai menu dan awal penerbangan. */
@@ -112,7 +115,7 @@ export class Game {
     this.scenario = scenario;
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
-    this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.menu.settings.realism], start: resolveStart(this.world, scenario) });
+    this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.setup.settings.realism], start: resolveStart(this.world, scenario) });
     this.sim.controls.throttle = scenario.start.throttle ?? 0;
     for (let i = 0; i < 40; i++) if (this.sim.state.onGround) this.sim.step(1 / PHYSICS_HZ); // suspensi mengendap
     this.sim.takeEvents();
@@ -129,15 +132,16 @@ export class Game {
 
   /** `brief` menampilkan briefing misi bila pemain belum mematikannya. */
   fly({ brief = true }: { brief?: boolean } = {}) {
-    this.prepare(this.menu.scenario);
+    clearTimeout(this.previewTimer);
+    this.prepare(this.setup.scenario);
     save('flown', true);
     this.progress.startFlight();
     this.audio.start();
     this.input.reset();
-    this.input.sensitivity = this.menu.settings.keys as KeySensitivity;
+    this.input.sensitivity = this.setup.settings.keys;
     this.mode = 'flying';
     this.input.isEnabled = true;
-    this.menu.show(false); this.hud.show(true);
+    this.hud.show(true);
     this.loop.timeScale = 1; this.loop.isPaused = false;
     this.#setView(this.#startView());
     this.hud.setTask(this.runner.step, 0, this.scenario.steps.length);
@@ -183,15 +187,36 @@ export class Game {
 
   toMenu() {
     this.progress.save();
-    this.menu.refresh();
+    this.setup.progressChanged();
     this.mode = 'menu';
     this.dialog.close();
     this.input.isEnabled = false;
     this.loop.isPaused = true;
-    this.hud.show(false); this.menu.show(true);
-    this.prepare(this.menu.scenario);
-    this.#layout();
+    this.hud.show(false);
+    this.prepare(this.setup.scenario);
+    this.layout();
   }
+
+  /** Ubah pilihan menu. Grafis langsung dibangun ulang; isian terbang bebas menunggu sampai berhenti digeser. */
+  configure(patch: Partial<Settings>) {
+    const before = this.setup.settings;
+    this.setup.update(patch);
+    if (patch.quality && patch.quality !== before.quality) { this.view.setQuality(patch.quality); this.prepare(this.setup.scenario); return; }
+    if (patch.free) {
+      clearTimeout(this.previewTimer);
+      this.previewTimer = window.setTimeout(() => { if (this.mode === 'menu') this.prepare(this.setup.scenario); }, PREVIEW_DELAY);
+    }
+  }
+
+  /** Pilih misi di menu. Mengembalikan false bila misi masih terkunci. */
+  pick(id: string) {
+    if (!this.setup.isOpen(id)) return false;
+    this.setup.update({ scenario: id });
+    this.prepare(this.setup.scenario);
+    return true;
+  }
+
+  unlockAll() { this.progress.unlockAll(); this.setup.progressChanged(); }
 
   /** Perintah dari tombol, keyboard, atau gamepad. */
   act(action: string) {
@@ -222,8 +247,8 @@ export class Game {
 
   #setView(id: ViewId) {
     this.view.rig.setView(id);
-    this.hud.setView(id, this.menu.settings.realism === 'realistis', this.#instrumentsOn);
-    this.#layout();
+    this.hud.setView(id, this.setup.settings.realism === 'realistis', this.#instrumentsOn);
+    this.layout();
   }
 
   #pause() {
@@ -277,7 +302,7 @@ export class Game {
     if (outcome === 'finished') {
       this.loop.isPaused = true;
       const done = this.progress.complete(this.scenario.id, { stars: 3 });
-      this.menu.refresh();
+      this.setup.progressChanged();
       this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: missionRewards(done, { unlockedName: this.#name(done.unlocked) }), buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
       return;
     }
@@ -288,13 +313,13 @@ export class Game {
     const stampName = isNewStamp ? this.world.airport(result.code)?.name : undefined;
     if (this.scenario.id === DAILY_ID) {
       const daily = isOnTarget ? this.progress.recordDaily(this.scenario.date, result.total) : null;
-      this.menu.refresh();
+      this.setup.progressChanged();
       const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(this.scenario.date)}.`;
       this.#finish({ title: result.verdict, text, body: [...missionRewards(null, { stampName, streak: daily?.isNewDay ? daily.streak : 0 }), ...gradeList(result)], canContinue: true });
       return;
     }
     const done = this.progress.complete(this.scenario.id, { stars: this.#isMission && isOnTarget ? starsFor(result.total) : 0, score: result.total });
-    this.menu.refresh();
+    this.setup.progressChanged();
     const rewards = missionRewards(this.#isMission && target ? done : null, { unlockedName: this.#name(done.unlocked), stampName });
     this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [...rewards, ...gradeList(result)], canContinue: true });
   }
@@ -357,18 +382,18 @@ export class Game {
     for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (event) => { pointers.delete((event as PointerEvent).pointerId); rig.isLooking = pointers.size > 0; });
     canvas.addEventListener('wheel', (event) => { event.preventDefault(); rig.zoom(Math.exp(-event.deltaY * 0.0012)); }, { passive: false });
     for (const button of document.querySelectorAll('[data-zoom]')) button.addEventListener('click', () => this.map.zoom(Number((button as HTMLElement).dataset.zoom)));
-    new ResizeObserver(() => this.#layout()).observe(document.body);
-    new ResizeObserver(() => this.#layout()).observe($('#deck'));
-    new ResizeObserver(() => this.#layout()).observe($('#topbar'));
+    new ResizeObserver(() => this.layout()).observe(document.body);
+    new ResizeObserver(() => this.layout()).observe($('#deck'));
+    new ResizeObserver(() => this.layout()).observe($('#topbar'));
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
   }
 
-  /** Beri tahu kamera bagian layar mana yang tertutup menu atau panel. */
   #isLandscapeTouch() { return document.body.classList.contains('touch') && innerWidth > innerHeight; }
 
   get #instrumentsOn() { return this.isLandscapeTouch ? this.showInstrumentsLandscape : this.showInstruments; }
 
-  #layout() {
+  /** Beri tahu kamera bagian layar mana yang tertutup menu atau panel. */
+  layout() {
     const isLandscapeTouch = this.#isLandscapeTouch();
     if (isLandscapeTouch !== this.isLandscapeTouch) {
       this.isLandscapeTouch = isLandscapeTouch;
@@ -380,7 +405,8 @@ export class Game {
     document.body.style.setProperty('--deck-top', `${Math.round($('#deck').getBoundingClientRect().top)}px`);
     covered.left = 0; covered.bottom = 0; covered.top = 0;
     const isOverlay = $('#deck').classList.contains('compact') && !isTouch;
-    if (this.mode === 'menu') { if (isPortrait) covered.bottom = $('#menu').offsetHeight; else covered.left = $('#menu').offsetWidth; } else if (!isOverlay) covered.bottom = $('#deck').offsetHeight;
+    const menu = document.getElementById('menu');
+    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu?.offsetHeight ?? 0; else covered.left = menu?.offsetWidth ?? 0; } else if (!isOverlay) covered.bottom = $('#deck').offsetHeight;
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
     if (this.mode !== 'menu' && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test($('#deck').className)) covered.bottom = innerHeight - $('#panel').getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
@@ -390,7 +416,7 @@ export class Game {
 
   snapshot(): GameSnapshot | null {
     if (this.mode !== 'flying') return null;
-    return { settings: this.menu.settings, sim: this.sim.serialize(), step: this.runner.index, elapsed: this.runner.elapsed, view: this.view.rig.view };
+    return { settings: this.setup.settings, sim: this.sim.serialize(), step: this.runner.index, elapsed: this.runner.elapsed, view: this.view.rig.view };
   }
   restore(saved: GameSnapshot | null) {
     if (!saved?.sim) return;
@@ -402,5 +428,5 @@ export class Game {
     this.#pause();
   }
 
-  start() { this.menu.show(true); this.#layout(); this.loop.start(); }
+  start() { this.layout(); this.loop.start(); }
 }
