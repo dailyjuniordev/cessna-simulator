@@ -82,6 +82,10 @@ test('Start dingin mengikuti checklist', () => {
   assert.ok(sim.state.engine.running);
   console.log(`  langsam ${sim.state.engine.rpm.toFixed(0)} RPM, ${sim.state.electrical.volts.toFixed(1)} V, oli ${sim.state.engine.oilPressure.toFixed(0)} PSI`);
   assert.ok(sim.state.engine.rpm > 600 && sim.state.engine.rpm < 900);
+  assert.ok(sim.state.electrical.volts >= 24.5, 'baterai sehat tidak memicu Volt rendah saat langsam');
+  Object.assign(switches, { avionics: true, navLights: true, landingLight: true }); run(sim, 60);
+  console.log(`  langsam dengan lampu dan avionik ${sim.state.electrical.volts.toFixed(2)} V, ${sim.state.electrical.amps.toFixed(1)} A`);
+  assert.ok(sim.state.electrical.volts >= 24.5, 'beban taksi saat langsam hanya menguras sedikit');
 });
 
 test('Uji magneto: RPM turun tidak lebih dari 150', () => {
@@ -110,6 +114,7 @@ test('Alternator mati menguras baterai; pitot tersumbat membuat kecepatan salah 
   sim.controls.throttle = 1;
   sim.failures.alternator = true; sim.failures.pitot = true;
   run(sim, 10);
+  console.log(`  alternator mati ${sim.state.electrical.volts.toFixed(2)} V`);
   assert.ok(sim.state.electrical.volts < 24.5);
   const before = sim.state.instruments.airspeedKt;
   run(sim, 60, () => { sim.controls.stick.pitch = 0.1; });
