@@ -19,7 +19,7 @@ const flat = { sample: () => ({ height: 0, normal: { x: 0, y: 0, z: -1 }, surfac
 function fly(speedKt: number, trim: number) {
   const fuelGallons = 40, load = 2550 * LB - WALET_180.mass.emptyKg - fuelGallons * 6 * LB;
   const start = { position: { x: 0, y: 0 }, headingDeg: 0, fuelGallons, payloadKg: { front: load * 0.62, rear: load * 0.38 }, altitudeM: 1500, speedKt, trim } as StartState;
-  const sim = new Simulation({ aircraft: WALET_180, terrain: flat as never, wind: new WindField(CALM), assists: { ...REALISM.standar, damage: false }, start });
+  const sim = new Simulation({ aircraft: WALET_180, terrain: flat as never, wind: new WindField(CALM), assists: { ...REALISM.standar, damage: false, autoTrim: false }, start });
   sim.controls.throttle = 0.62;
   return sim;
 }

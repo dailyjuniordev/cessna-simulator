@@ -16,7 +16,8 @@ import type { Progress } from './Progress.ts';
 
 export interface FreeFlight { runway: string; place: StartPlace; weather: WeatherKey; hour: number; fuel: number; passengers: number }
 
-export interface Settings { scenario: string; realism: RealismLevel; keys: KeySensitivity; quality: QualityChoice; free: FreeFlight }
+/** `autoTrim` hanya berlaku di realisme Standar. */
+export interface Settings { scenario: string; realism: RealismLevel; autoTrim: boolean; keys: KeySensitivity; quality: QualityChoice; free: FreeFlight }
 
 export interface SetupState {
   settings: Settings;
@@ -26,7 +27,7 @@ export interface SetupState {
 
 const isPhone = matchMedia('(pointer: coarse)').matches;
 const DEFAULTS: Settings = {
-  scenario: 'perdana', realism: isPhone ? 'santai' : 'standar', keys: 'normal', quality: 'auto',
+  scenario: 'perdana', realism: isPhone ? 'santai' : 'standar', autoTrim: true, keys: 'normal', quality: 'auto',
   free: { runway: 'WIHH 24', place: 'runway', weather: 'cerah', hour: 9, fuel: 40, passengers: 0 },
 };
 

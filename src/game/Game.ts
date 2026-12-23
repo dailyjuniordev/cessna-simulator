@@ -140,7 +140,7 @@ export class Game {
     this.replay = null;
     this.recorder.clear();
     this.view.setTrail(null);
-    this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.setup.settings.realism], start: resolveStart(this.world, scenario) });
+    this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: this.#assists(), start: resolveStart(this.world, scenario) });
     this.sim.controls.throttle = scenario.start.throttle ?? 0;
     for (let i = 0; i < 40; i++) if (this.sim.state.onGround) this.sim.step(1 / PHYSICS_HZ); // suspensi mengendap
     this.sim.takeEvents();
@@ -400,6 +400,11 @@ export class Game {
   }
 
   /** Misi jalur belajar (bukan terbang bebas) yang memberi bintang. */
+  #assists() {
+    const { realism, autoTrim } = this.setup.settings, assists = REALISM[realism];
+    return { ...assists, autoTrim: assists.autoTrim && autoTrim };
+  }
+
   get #isMission() { return PATH.includes(this.scenario.id); }
   #name(id: string | null) { return SCENARIOS.find((item) => item.id === id)?.name; }
 
