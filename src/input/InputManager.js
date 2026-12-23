@@ -1,0 +1,111 @@
+/** Menggabungkan keyboard, mouse, gamepad, dan layar sentuh menjadi satu keadaan kemudi. */
+import { clamp, slew } from '../core/math.js';
+import { BROWSER_KEYS, HELD, KEY_SENSITIVITY, PRESSED } from './bindings.js';
+
+const DEAD_ZONE = 0.08;
+/** Lama tombol ditahan sampai kemudi mencapai batasnya (detik), dan bentuk kurvanya: ketukan singkat hanya koreksi halus. */
+/** Lama tombol ditahan sampai kemudi mencapai batasnya (detik), per sumbu; Santai sedikit lebih cepat karena sudah meredam sendiri. */
+const RAMP = { roll: 0.45, pitch: 0.7 }, RAMP_HOLD = { roll: 0.4, pitch: 0.5 }, RAMP_SHAPE = 1.5;
+const curve = (v) => { const a = Math.abs(v); return a < DEAD_ZONE ? 0 : Math.sign(v) * ((a - DEAD_ZONE) / (1 - DEAD_ZONE)) ** 1.5; };
+const GAMEPAD_ACTIONS = { 0: 'flapsDown', 2: 'flapsUp', 3: 'nextView', 9: 'pause', 8: 'map', 5: 'autopilot', 4: 'parkingBrake' };
+
+export class InputManager {
+  /** @param {(action:string)=>void} onAction */
+  constructor(onAction) {
+    this.onAction = onAction;
+    this.keys = new Set();
+    this.isEnabled = false;
+    this.keyboard = { pitch: 0, roll: 0, yaw: 0 };
+    this.heldTime = { pitch: 0, roll: 0, yaw: 0 };
+    /** Kepekaan keyboard, kunci dari KEY_SENSITIVITY. */
+    this.sensitivity = 'normal';
+    /** Diisi oleh TouchControls. */
+    this.touch = { pitch: 0, roll: 0, yaw: 0, brake: 0, isActive: false };
+    this.mouse = { isOn: false, pitch: 0, roll: 0 };
+    this.padButtons = [];
+    window.addEventListener('keydown', (event) => this.#onKey(event));
+    window.addEventListener('keyup', (event) => this.keys.delete(event.code));
+    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('pointermove', (event) => {
+      if (!this.mouse.isOn || event.pointerType !== 'mouse') return;
+      this.mouse.roll = curve(clamp((event.clientX / innerWidth - 0.5) * 2.6, -1, 1));
+      this.mouse.pitch = curve(clamp((event.clientY / innerHeight - 0.42) * 2.6, -1, 1));
+    });
+  }
+
+  #onKey(event) {
+    if (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && event.code !== 'Escape') return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!this.isEnabled && event.code !== 'Escape') return;
+    if (BROWSER_KEYS.test(event.code)) event.preventDefault();
+    if (!event.repeat && PRESSED[event.code]) this.onAction(PRESSED[event.code]);
+    this.keys.add(event.code);
+  }
+
+  #held(name) { return HELD[name].some((code) => this.keys.has(code)) ? 1 : 0; }
+
+  /** Terapkan input ke kemudi. Dipanggil sekali per gambar. @param {import('../sim/Simulation.js').Simulation} sim */
+  apply(sim, dt) {
+    const { controls } = sim, { stick } = controls;
+    // Tombol tidak langsung mentok, dan defleksinya mengecil saat pesawat cepat.
+    const speed = sim.state.instruments.airspeedKt, isHold = sim.assists.attitudeHold;
+    const feel = KEY_SENSITIVITY[this.sensitivity] ?? KEY_SENSITIVITY.normal, scaled = (limit) => Math.min(limit * feel.limit, 1);
+    const ramp = isHold ? RAMP_HOLD : RAMP;
+    // Batas naik-turun menjaga beban sekitar 2 g saat jelajah; batas miring memberi laju guling sekitar 35°/detik seperti pesawat latih.
+    this.#rampAxis('pitch', this.#held('pitchUp') - this.#held('pitchDown'), scaled(isHold ? 1 : clamp(1.45 - speed / 80, 0.3, 0.75)), ramp.pitch * feel.ramp, dt);
+    this.#rampAxis('roll', this.#held('rollRight') - this.#held('rollLeft'), scaled(isHold ? 1 : clamp(1.3 - speed / 200, 0.6, 1) * 0.85), ramp.roll * feel.ramp, dt);
+    const yawDirection = this.#held('yawRight') - this.#held('yawLeft');
+    // Di darat rudder juga roda depan, jadi tetap cepat; di udara bertahap dan lebih kecil saat cepat.
+    if (sim.state.onGround) { this.heldTime.yaw = 0; this.keyboard.yaw = slew(this.keyboard.yaw, yawDirection, yawDirection === 0 ? 3.6 : 1.9, dt); }
+    else this.#rampAxis('yaw', yawDirection, scaled(clamp(1.5 - speed / 70, 0.35, 1)), ramp.roll * feel.ramp, dt);
+
+    const pad = this.#readGamepad(controls, dt);
+    const mouse = this.mouse.isOn ? this.mouse : { pitch: 0, roll: 0 };
+    const merge = (name) => clamp(this.keyboard[name] + this.touch[name] + pad[name] + (mouse[name] ?? 0), -1, 1);
+    stick.pitch = merge('pitch'); stick.roll = merge('roll'); stick.yaw = merge('yaw');
+
+    controls.throttle = clamp(controls.throttle + (this.#held('throttleUp') - this.#held('throttleDown')) * 0.55 * dt, 0, 1);
+    controls.mixture = clamp(controls.mixture + (this.#held('mixtureUp') - this.#held('mixtureDown')) * 0.4 * dt, 0, 1);
+    controls.trim = clamp(controls.trim + (this.#held('trimUp') - this.#held('trimDown')) * 0.22 * dt, -1, 1);
+    const both = Math.max(this.#held('brake'), this.touch.brake, pad.brake);
+    controls.brakeLeft = slew(controls.brakeLeft, Math.max(both, this.#held('brakeLeft')), 2.5, dt);
+    controls.brakeRight = slew(controls.brakeRight, Math.max(both, this.#held('brakeRight')), 2.5, dt);
+  }
+
+  /**
+   * Kemudi keyboard bertambah menurut lama tombol ditahan (pelan di awal), lalu kembali cepat ke tengah saat dilepas.
+   * @param {'pitch'|'roll'|'yaw'} name @param {number} direction -1, 0, atau 1 @param {number} limit defleksi maksimum @param {number} seconds lama sampai batas
+   */
+  #rampAxis(name, direction, limit, seconds, dt) {
+    const value = this.keyboard[name];
+    if (!direction) { this.heldTime[name] = 0; this.keyboard[name] = slew(value, 0, 3.6, dt); return; }
+    // Menekan lagi saat kemudi belum kembali ke tengah: lanjutkan dari posisinya sekarang.
+    if (this.heldTime[name] === 0 && Math.sign(value) === direction) this.heldTime[name] = seconds * Math.min(Math.abs(value) / limit, 1) ** (1 / RAMP_SHAPE);
+    this.heldTime[name] += dt;
+    const goal = direction * limit * Math.min(this.heldTime[name] / seconds, 1) ** RAMP_SHAPE;
+    this.keyboard[name] = slew(value, goal, 3.6, dt);
+  }
+
+  #readGamepad(controls, dt) {
+    const result = { pitch: 0, roll: 0, yaw: 0, brake: 0 };
+    const pad = navigator.getGamepads?.().find((p) => p?.connected && p.axes.length >= 2);
+    if (!pad) return result;
+    result.roll = curve(pad.axes[0]); result.pitch = curve(pad.axes[1]); result.yaw = curve(pad.axes[2] ?? 0);
+    const value = (i) => pad.buttons[i]?.value ?? 0;
+    result.brake = value(1);
+    controls.throttle = clamp(controls.throttle + (value(7) - value(6)) * 0.6 * dt, 0, 1);
+    controls.trim = clamp(controls.trim + (value(12) - value(13)) * -0.22 * dt, -1, 1);
+    pad.buttons.forEach((button, i) => {
+      if (button.pressed && !this.padButtons[i] && GAMEPAD_ACTIONS[i]) this.onAction(GAMEPAD_ACTIONS[i]);
+      this.padButtons[i] = button.pressed;
+    });
+    return result;
+  }
+
+  reset() {
+    this.keys.clear();
+    this.keyboard = { pitch: 0, roll: 0, yaw: 0 };
+    this.heldTime = { pitch: 0, roll: 0, yaw: 0 };
+    Object.assign(this.touch, { pitch: 0, roll: 0, yaw: 0, brake: 0 });
+  }
+}

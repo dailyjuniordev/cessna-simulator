@@ -1,0 +1,48 @@
+# Langit Priangan
+
+Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
+JavaScript modul biasa tanpa proses build, dengan tipe JSDoc yang diperiksa TypeScript.
+
+## Menjalankan
+
+```bash
+npm install        # hanya untuk uji dan pemeriksaan tipe
+npm run dev        # buka http://localhost:5173
+npm test           # uji fisika terhadap angka POH, uji sistem, dan uji misi
+npm run typecheck
+```
+
+## Susunan kode
+
+| Folder | Isi | Boleh bergantung pada |
+| --- | --- | --- |
+| `src/config` | Data: pesawat, bandara, cuaca, misi, checklist | `core` |
+| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG | tidak ada |
+| `src/sim` | Fisika dan sistem pesawat. Tidak mengenal layar | `config`, `core` |
+| `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
+| `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
+| `src/input` | Keyboard, mouse, gamepad, layar sentuh | `core` |
+| `src/ui` | Menu, panel instrumen, peta, dialog | `sim`, `world` |
+| `src/audio` | Suara Web Audio | `core` |
+| `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
+| `tests` | Berjalan di Node tanpa browser | |
+| `tools` | Pembuat data medan dari sumber terbuka | |
+
+`sim` tidak boleh mengimpor `render` atau `ui`. Itu yang membuat fisika bisa diuji tanpa layar.
+
+## Mengubah sesuatu
+
+- **Pesawat baru:** salin objek di `src/config/aircraft.js`, lalu jalankan `npm test`.
+- **Misi baru:** tambah satu objek di `src/config/scenarios.js`.
+- **Bandara baru:** tambah di `src/config/airports.js` dan `AIRPORTS` pada `tools/build_terrain.py`, lalu bangun ulang data medan supaya sekitar landasannya rata.
+- **Tombol:** `src/input/bindings.js`.
+
+## Sumbu dan satuan
+
+Simulasi memakai SI dengan sumbu NED (x utara, y timur, z bawah). Three.js memakai y ke atas.
+Pertemuannya hanya di `src/render/coordinates.js`.
+
+## Data
+
+Copernicus DEM GLO-30, ESA WorldCover 2021 (CC BY 4.0), dan OurAirports (domain publik).
+Atribusi lengkap ada di menu "Sumber data". Bukan untuk navigasi atau pelatihan sungguhan.

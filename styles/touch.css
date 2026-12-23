@@ -1,0 +1,91 @@
+/* Aktif bila perangkat memakai sentuhan (kelas .touch pada <body>). */
+.touch .touch-only { display: flex; }
+.touch .keyboard-only { display: none; }
+.touch #flight { user-select: none; -webkit-user-select: none; }
+#throttle, #stick, #rudder, #brake { touch-action: none; }
+
+#left-controls { gap: 8px; }
+#throttle { position: relative; width: 58px; border-radius: 8px; background: #0a2f33d9; border: 1px solid var(--line); }
+#throttle::before { content: ""; position: absolute; left: 50%; top: 9%; bottom: 9%; width: 6px; margin-left: -3px; border-radius: 3px; background: #ffffff30; }
+#throttle i { position: absolute; left: 6px; right: 6px; height: 30px; margin-bottom: -15px; border-radius: 6px; background: var(--ink); color: var(--teal-deep); font: 700 14px/30px var(--body); text-align: center; }
+.pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pad button { padding: 0 4px; font-size: 14px; min-height: 0; background: #0a2f33d9; }
+#brake.on { background: var(--coral); color: var(--coral-ink); }
+
+#stick { position: relative; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#1b6a6f, #0a2f33d9 72%); border: 1px solid var(--line); align-items: center; justify-content: center; }
+#stick::before, #stick::after { content: ""; position: absolute; background: #ffffff22; }
+#stick::before { width: 76%; height: 1px; } #stick::after { width: 1px; height: 76%; }
+#stick i { width: 42%; height: 42%; border-radius: 50%; background: var(--ink); box-shadow: 0 3px 10px #0007; z-index: 1; }
+#rudder { position: relative; height: 38px; border-radius: 19px; background: #0a2f33d9; border: 1px solid var(--line); align-items: center; justify-content: center; }
+#rudder i { position: absolute; left: 50%; width: 46px; height: 28px; margin-left: -23px; border-radius: 14px; background: var(--ink); }
+#rudder span { position: absolute; right: 12px; font-size: 13px; color: var(--soft); pointer-events: none; }
+
+/* Tegak: panel di atas, kemudi di bawah. */
+.touch #deck { display: grid; grid-template-columns: minmax(0, 1fr) 146px; grid-template-areas: "panel panel" "left stick" "rudder rudder"; gap: 8px 12px; padding: 8px 10px max(10px, var(--safe-bottom)); }
+.touch #panel { grid-area: panel; width: 100%; height: min(31vh, 62vw); }
+.touch #left-controls { grid-area: left; height: 146px; }
+.touch .pad { flex: 1; }
+.touch #stick { grid-area: stick; }
+.touch #rudder { grid-area: rudder; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .touch #topbar { flex-direction: column; align-items: stretch; }
+  .touch #readout { justify-content: space-between; }
+  .touch #toolbar button { flex: 1 1 auto; padding: 0 4px; font-size: 13px; }
+  .drawer { top: calc(var(--hud-bottom, 116px) + 6px); right: 10px; left: 10px; width: auto; max-height: calc(var(--deck-top, 100vh) - var(--hud-bottom, 116px) - 12px); }
+  #map-canvas { height: min(38vh, calc(var(--deck-top, 100vh) - var(--hud-bottom, 116px) - 12px)); }
+}
+/* Mendatar: kemudi di kiri dan kanan panel. */
+@media (orientation: landscape) {
+  .touch #deck { grid-template-columns: 216px minmax(0, 1fr) 146px; grid-template-areas: "left panel stick" "left rudder stick"; align-items: end; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right)); }
+  .touch #panel { height: min(100px, 26vh); align-self: end; }
+}
+@media (orientation: landscape) and (min-height: 600px) { .touch #panel { height: 30vh; } }
+/* Kokpit mendatar: hanya strip instrumen yang berlatar; tombol melayang di atas pemandangan seperti kamera luar. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .touch { --deck-room: calc(150px + var(--safe-bottom)); }
+  .touch #deck { grid-template-columns: 172px minmax(0, 1fr) 112px; gap: 6px 10px; padding-block: 6px max(8px, var(--safe-bottom)); }
+  .touch #left-controls { height: 112px; gap: 6px; }
+  .touch #throttle { width: 46px; }
+  .touch #throttle i { height: 26px; margin-bottom: -13px; font-size: 12px; line-height: 26px; }
+  .touch .pad { gap: 5px; }
+  .touch .pad button { font-size: 12.5px; border-radius: 12px; }
+  .touch #panel { height: min(88px, 23vh); }
+  .touch #rudder { height: 32px; }
+  .touch #rudder i { width: 40px; height: 24px; margin-left: -20px; border-radius: 12px; }
+  .touch #rudder span { font-size: 12px; }
+  .touch .drawer { top: calc(var(--hud-bottom, 68px) + 6px); width: 300px; max-height: calc(100% - var(--hud-bottom, 68px) - 6px - var(--deck-room)); }
+  .touch #map-canvas { height: calc(100vh - var(--hud-bottom, 68px) - 6px - var(--deck-room)); }
+  .touch #systems, .touch #checklist { width: 330px; padding: 12px 14px; }
+  .touch #checklist h3 { font-size: 17px; margin-bottom: 4px; }
+  .touch #checklist li { padding: 4px 0; font-size: 14px; }
+  .touch #systems details + details { margin-top: 8px; padding-top: 8px; }
+  .touch #deck.has-panel, .touch #deck.compact { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .touch #deck.has-panel #panel, .touch #deck.compact #panel { border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass); box-shadow: 0 10px 30px #0007; -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+}
+.touch #deck.compact { align-self: stretch; margin-bottom: 0; border-width: 1px 0 0; border-radius: 14px 14px 0 0; }
+.touch #deck.compact #panel { width: 100%; height: min(80px, 20vw, 14vh); }
+@media (max-width: 760px) and (orientation: portrait) {
+  .touch #toolbar { display: flex; flex-wrap: wrap; border-radius: 22px; }
+  .touch #toolbar button { flex: 1 1 0; }
+  .touch #toolbar .secondary { display: none; }
+  .touch #toolbar .more { display: block; flex: 0 0 44px; font-size: 18px; letter-spacing: 1px; }
+  .touch #toolbar.expanded { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .touch #toolbar.expanded .secondary { display: block; order: 2; }
+  .touch #toolbar.expanded .more { order: 1; }
+  .touch #toolbar.expanded .more { background: #ffffff1f; }
+  .touch #toolbar .more.holds-open { background: var(--marker); color: var(--paper-ink); }
+  .touch #task { font-size: 14.5px; padding: 8px 12px; }
+  .touch #toolbar button { min-height: 38px; }
+}
+@media (orientation: landscape) { .touch #deck.compact #panel { height: min(76px, 22vh); } }
+.pad button { border-radius: 14px; font: 700 14px var(--ui); background: #0a1a22cc; border-color: #96dcff29; }
+#throttle, #rudder { border-radius: 18px; background: #0a1a22cc; }
+#throttle i { border-radius: 10px; font-family: var(--ui); font-weight: 800; }
+#brake.on { background: var(--marker); color: var(--paper-ink); }
+
+#toolbar .more { display: none; }
+.touch #task { pointer-events: auto; cursor: pointer; }
+.touch #task.collapsed { gap: 8px; padding-block: 6px; }
+.touch #task.collapsed #task-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.touch #task.collapsed > div { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.touch #task.collapsed #task-keys { white-space: nowrap; }

@@ -1,0 +1,17 @@
+{
+  "name": "langit-priangan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulator terbang Jakarta–Bandung di browser",
+  "scripts": {
+    "dev": "python3 -m http.server 5173",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "typecheck": "tsc -p jsconfig.json"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "three": "0.187.0",
+    "typescript": "^6.0.3"
+  }
+}

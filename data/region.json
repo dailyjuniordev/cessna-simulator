@@ -1,0 +1,19 @@
+{
+  "lat0": -6.2666,
+  "lon0": 106.891,
+  "metersPerLat": 110582.0,
+  "metersPerLon": 111020.0,
+  "latNorth": -5.9,
+  "lonWest": 106.36,
+  "cell": 100.0,
+  "width": 1798,
+  "height": 1614,
+  "heightStep": 0.2,
+  "airportElevation": {
+    "WICB": 41.6,
+    "WICC": 741.8,
+    "WIHH": 25.4,
+    "WIHP": 61.2,
+    "WIII": 6.2
+  }
+}

@@ -1,0 +1,107 @@
+/** Medan bertingkat detail: quadtree petak 32×32 yang makin halus di dekat kamera. */
+import * as THREE from 'three';
+import { createTerrainMaterial } from './terrainMaterial.js';
+
+const SEGMENTS = 32, ROOT = 204_800, SMALLEST = 1600, BUILD_PER_FRAME = 5, CACHE_LIMIT = 520;
+
+export class TerrainMesh {
+  /** @param {import('../world/TerrainData.js').TerrainData} terrain @param {{detail:number}} quality */
+  constructor(terrain, quality) {
+    this.terrain = terrain;
+    this.detail = quality.detail;
+    this.material = createTerrainMaterial(terrain);
+    this.group = new THREE.Group();
+    this.index = createIndex();
+    /** @type {Map<string, THREE.Mesh>} */
+    this.tiles = new Map();
+    this.origin = { x: (terrain.west + terrain.east - ROOT) / 2, z: (-terrain.north - terrain.south - ROOT) / 2 };
+    this.frame = 0;
+  }
+
+  /** @param {THREE.Vector3} eye @param {number} [budget] petak baru yang boleh dibuat pada gambar ini */
+  update(eye, budget = BUILD_PER_FRAME) {
+    this.frame++;
+    this.budget = budget;
+    for (const tile of this.tiles.values()) tile.visible = false;
+    this.#visit(this.origin.x, this.origin.z, ROOT, eye);
+    this.material.uniforms.uEye.value.copy(eye);
+    if (this.tiles.size > CACHE_LIMIT) this.#evict();
+  }
+
+  /** Bangun semua petak yang dibutuhkan sekaligus, dipakai saat memuat. */
+  prepare(eye) { for (let i = 0; i < 9; i++) this.update(eye, 400); }
+
+  #visit(x, z, size, eye) {
+    const dx = Math.max(x - eye.x, 0, eye.x - x - size), dz = Math.max(z - eye.z, 0, eye.z - z - size);
+    const distance = Math.hypot(dx, dz, eye.y * 0.8);
+    const tile = this.#tile(x, z, size, true);
+    if (size > SMALLEST && distance < size * this.detail) {
+      const half = size / 2;
+      const children = [[x, z], [x + half, z], [x, z + half], [x + half, z + half]];
+      // Induk tetap tampil sampai keempat anaknya siap, supaya tidak ada lubang.
+      const ready = children.map(([cx, cz]) => this.#tile(cx, cz, half, false)).every(Boolean);
+      if (ready) { for (const [cx, cz] of children) this.#visit(cx, cz, half, eye); return; }
+    }
+    if (tile) tile.visible = true;
+  }
+
+  #tile(x, z, size, isRequired) {
+    const key = `${x}|${z}|${size}`;
+    let tile = this.tiles.get(key);
+    if (!tile) {
+      if (!isRequired && this.budget <= 0) return null;
+      this.budget--;
+      tile = this.#build(x, z, size);
+      this.tiles.set(key, tile);
+    }
+    tile.userData.frame = this.frame;
+    return tile;
+  }
+
+  #build(x, z, size) {
+    const row = SEGMENTS + 3, step = size / SEGMENTS;
+    const positions = new Float32Array(row * row * 3), normals = new Float32Array(row * row * 3);
+    const cx = x + size / 2, cz = z + size / 2;
+    let low = Infinity, high = -Infinity;
+    for (let j = 0, at = 0; j < row; j++) {
+      for (let i = 0; i < row; i++, at += 3) {
+        // Baris terluar adalah rok yang menutup celah antar tingkat detail.
+        const isSkirt = i === 0 || j === 0 || i === row - 1 || j === row - 1;
+        const px = x + Math.min(Math.max(i - 1, 0), SEGMENTS) * step, pz = z + Math.min(Math.max(j - 1, 0), SEGMENTS) * step;
+        const height = this.terrain.heightAt(-pz, px), normal = this.terrain.normalAt(-pz, px, Math.max(step, 60));
+        low = Math.min(low, height); high = Math.max(high, height);
+        positions[at] = px - cx; positions[at + 1] = height - (isSkirt ? size * 0.03 + 5 : 0); positions[at + 2] = pz - cz;
+        normals[at] = normal.y; normals[at + 1] = -normal.z; normals[at + 2] = -normal.x;
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    geometry.setIndex(this.index);
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (low + high) / 2, 0), Math.hypot(size * 0.71, (high - low) / 2 + size * 0.03));
+    const mesh = new THREE.Mesh(geometry, this.material);
+    mesh.position.set(cx, 0, cz);
+    mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  #evict() {
+    const old = [...this.tiles].sort((a, b) => a[1].userData.frame - b[1].userData.frame).slice(0, 80);
+    for (const [key, tile] of old) {
+      if (tile.userData.frame === this.frame) continue;
+      this.group.remove(tile); tile.geometry.dispose(); this.tiles.delete(key);
+    }
+  }
+}
+
+function createIndex() {
+  const row = SEGMENTS + 3, list = [];
+  for (let j = 0; j < row - 1; j++) {
+    for (let i = 0; i < row - 1; i++) {
+      const a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+      list.push(a, c, b, b, c, d);
+    }
+  }
+  return new THREE.BufferAttribute(new Uint16Array(list), 1);
+}
