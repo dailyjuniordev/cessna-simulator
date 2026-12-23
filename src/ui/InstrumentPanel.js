@@ -1,5 +1,5 @@
 /** Papan instrumen di bagian bawah layar. Susunannya menyesuaikan ukuran wadah. */
-import { windReport } from '../sim/windReport.js';
+import { windReport } from '../sim/windReport.ts';
 import { GAUGES } from './gauges.js';
 
 const SIX = ['airspeed', 'attitude', 'altimeter', 'turn', 'heading', 'vertical'];
@@ -8,7 +8,7 @@ const STRIP = ['tachometer', ...SIX, 'engine', 'levers'];
 const REFRESH = 1 / 30;
 
 export class InstrumentPanel {
-  /** @param {HTMLCanvasElement} canvas @param {import('../config/aircraft.js').AircraftConfig} aircraft */
+  /** @param {HTMLCanvasElement} canvas @param {import('../config/aircraft.ts').AircraftConfig} aircraft */
   constructor(canvas, aircraft) {
     this.canvas = canvas;
     this.aircraft = aircraft;

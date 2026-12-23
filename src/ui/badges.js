@@ -1,5 +1,5 @@
 /** Bintang, stempel bandara, dan isi buku log. Semua teks dari data dimasukkan sebagai teks. */
-import { MAX_STARS, PATH } from '../game/Progress.js';
+import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { el } from './dom.js';
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
@@ -45,7 +45,7 @@ function stampCard(airport, stamp, index) {
 
 /**
  * Buku log pilot: statistik, jalur belajar, dan paspor bandara.
- * @param {import('../game/Progress.js').Progress} progress @param {Array<{code:string, name:string, city:string}>} airports
+ * @param {import('../game/Progress.ts').Progress} progress @param {Array<{code:string, name:string, city:string}>} airports
  */
 export function logbookBody(progress, airports) {
   const { log } = progress, stamped = airports.filter((airport) => progress.stamp(airport.code)).length;

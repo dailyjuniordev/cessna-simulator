@@ -1,0 +1,132 @@
+/** Uji sistem pesawat, bantuan pilot, dan autopilot. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WALET_180 } from '../src/config/aircraft.ts';
+import { REALISM } from '../src/config/assists.ts';
+import type { RealismLevel } from '../src/config/assists.ts';
+import { Simulation } from '../src/sim/Simulation.ts';
+import type { StartState } from '../src/sim/Simulation.ts';
+import type { WeatherState } from '../src/sim/WindField.ts';
+import { engageAutopilot } from '../src/sim/autopilot.ts';
+import { WindField } from '../src/sim/WindField.ts';
+import { DEG } from '../src/core/units.ts';
+
+const DT = 1 / 120;
+const ROUGH = { windFromDeg: 60, windKt: 14, gustKt: 6, turbulence: 0.5, thermals: 0.6, qnhHpa: 1010, tempOffsetC: 14 };
+const CALM = { windFromDeg: 0, windKt: 0, gustKt: 0, turbulence: 0, thermals: 0, qnhHpa: 1013, tempOffsetC: 0 };
+const flat = { sample: () => ({ height: 0, normal: { x: 0, y: 0, z: -1 }, surface: 'asphalt' }) };
+const make = (start: Partial<StartState>, realism: RealismLevel = 'realistis', weather: WeatherState = CALM) => new Simulation({
+  aircraft: WALET_180, terrain: flat, wind: new WindField(weather), assists: REALISM[realism],
+  start: { position: { x: 0, y: 0 }, headingDeg: 0, ...start },
+});
+const run = (sim: Simulation, seconds: number, each?: (t: number) => void) => { for (let i = 0; i < seconds / DT; i++) { each?.(i * DT); sim.step(DT); } };
+
+test('Autopilot menahan ketinggian dan arah dalam cuaca bergolak', () => {
+  const sim = make({ altitudeM: 900, speedKt: 105 }, 'standar', ROUGH);
+  sim.controls.throttle = 0.75;
+  run(sim, 2);
+  const ap = sim.state.autopilot;
+  ap.headingBug = 120; ap.targetAltitudeFt = Math.round(sim.state.instruments.altitudeFt / 100) * 100 + 500;
+  engageAutopilot(ap, sim.state.instruments, 0);
+  run(sim, 180);
+  let worst = 0;
+  run(sim, 60, () => { worst = Math.max(worst, Math.abs(sim.state.instruments.altitudeFt - ap.targetAltitudeFt)); });
+  console.log(`  simpangan ketinggian ${worst.toFixed(0)} kaki, arah ${sim.state.instruments.headingDeg.toFixed(0)}°`);
+  assert.ok(worst < 150);
+  assert.ok(Math.abs(sim.state.instruments.headingDeg - 120) < 8);
+});
+
+test('Mode Santai: miring dan hidung ditahan saat stik dilepas, miring kecil didatarkan, tidak bisa dipaksa stall', () => {
+  const sim = make({ altitudeM: 900, speedKt: 95 }, 'santai', ROUGH);
+  sim.controls.throttle = 0.7;
+  sim.controls.stick.roll = 1; run(sim, 6);
+  assert.ok(sim.derived.euler.roll > 32 * DEG && sim.derived.euler.roll < 46 * DEG, `miring ${sim.derived.euler.roll / DEG}`);
+  sim.controls.stick.roll = 0; run(sim, 6);
+  assert.ok(sim.derived.euler.roll > 32 * DEG, `miring tertahan ${sim.derived.euler.roll / DEG}`);
+  let guard = 0;
+  while (sim.derived.euler.roll > 3 * DEG && guard++ < 600) { sim.controls.stick.roll = -0.5; run(sim, 1 / 60); }
+  sim.controls.stick.roll = 0; run(sim, 6);
+  assert.ok(Math.abs(sim.derived.euler.roll) < 6 * DEG, `datar ${sim.derived.euler.roll / DEG}`);
+  sim.controls.stick.pitch = 1; run(sim, 1);
+  const atRelease = sim.derived.euler.pitch;
+  sim.controls.stick.pitch = 0; run(sim, 3);
+  assert.ok(atRelease > 5 * DEG, `hidung saat dilepas ${atRelease / DEG}`);
+  assert.ok(Math.abs(sim.derived.euler.pitch - atRelease) < 3 * DEG, `hidung bergeser ${(sim.derived.euler.pitch - atRelease) / DEG}° setelah dilepas`);
+  sim.controls.throttle = 0; sim.controls.stick.pitch = 1;
+  let worst = 0; run(sim, 40, () => { worst = Math.max(worst, sim.state.stalled); });
+  assert.ok(worst < 0.25, `stall ${worst}`);
+});
+
+test('Mode Santai: rudder otomatis tidak melawan rudder pemain di udara', () => {
+  const sim = make({ altitudeM: 900, speedKt: 90 }, 'santai');
+  sim.controls.throttle = 0.6; run(sim, 3);
+  const start = sim.state.instruments.headingDeg;
+  let opposed = false;
+  sim.controls.stick.yaw = 0.4; run(sim, 2, (t) => { if (t > 0.3 && sim.state.surfaces.rudder > 0) opposed = true; });
+  sim.controls.stick.yaw = 0; run(sim, 4);
+  const turned = ((sim.state.instruments.headingDeg - start + 540) % 360) - 180;
+  assert.equal(opposed, false, 'rudder berbalik arah saat masih ditekan');
+  assert.ok(turned > 2, `arah berubah ${turned.toFixed(1)}°`);
+});
+
+test('Start dingin mengikuti checklist', () => {
+  const sim = make({ engineRunning: false });
+  const { switches } = sim.controls;
+  run(sim, 2);
+  assert.equal(sim.state.engine.rpm, 0);
+  switches.starter = true; run(sim, 2);
+  assert.equal(sim.state.engine.running, false, 'starter tidak bekerja tanpa master');
+  Object.assign(switches, { master: true, alternator: true, magnetos: 3 });
+  sim.controls.mixture = 1; sim.controls.throttle = 0.12; run(sim, 2.5);
+  switches.starter = false; sim.controls.throttle = 0; run(sim, 15);
+  assert.ok(sim.state.engine.running);
+  console.log(`  langsam ${sim.state.engine.rpm.toFixed(0)} RPM, ${sim.state.electrical.volts.toFixed(1)} V, oli ${sim.state.engine.oilPressure.toFixed(0)} PSI`);
+  assert.ok(sim.state.engine.rpm > 600 && sim.state.engine.rpm < 900);
+});
+
+test('Uji magneto: RPM turun tidak lebih dari 150', () => {
+  const sim = make({});
+  sim.controls.throttle = 0.42; run(sim, 12);
+  const both = sim.state.engine.rpm;
+  sim.controls.switches.magnetos = 1; run(sim, 6);
+  const drop = both - sim.state.engine.rpm;
+  console.log(`  ${both.toFixed(0)} RPM, turun ${drop.toFixed(0)}`);
+  assert.ok(drop > 20 && drop <= 150);
+});
+
+test('Mesin mati: melayang pada 68 KIAS sekitar 9 banding 1', () => {
+  const sim = make({ altitudeM: 1200, speedKt: 72 }, 'santai');
+  sim.failures.engine = true;
+  run(sim, 100, () => { sim.controls.stick.pitch = Math.max(-1, Math.min(1, (sim.state.instruments.airspeedKt - 68) * 0.03 )); });
+  const h = sim.derived.altitudeFt, d = sim.state.distanceM;
+  run(sim, 60, () => { sim.controls.stick.pitch = Math.max(-1, Math.min(1, (sim.state.instruments.airspeedKt - 68) * 0.03 )); });
+  const ratio = (sim.state.distanceM - d) / 0.3048 / (h - sim.derived.altitudeFt);
+  console.log(`  rasio layang ${ratio.toFixed(1)}, ${sim.state.instruments.airspeedKt.toFixed(0)} KIAS, propeller ${sim.state.engine.rpm.toFixed(0)} RPM`);
+  assert.ok(ratio > 7 && ratio < 11);
+});
+
+test('Alternator mati menguras baterai; pitot tersumbat membuat kecepatan salah saat menanjak', () => {
+  const sim = make({ altitudeM: 600, speedKt: 90 }, 'santai');
+  sim.controls.throttle = 1;
+  sim.failures.alternator = true; sim.failures.pitot = true;
+  run(sim, 10);
+  assert.ok(sim.state.electrical.volts < 24.5);
+  const before = sim.state.instruments.airspeedKt;
+  run(sim, 60, () => { sim.controls.stick.pitch = 0.1; });
+  assert.ok(sim.state.instruments.airspeedKt > before + 5);
+});
+
+test('Simpan dan pulihkan menghasilkan penerbangan yang sama', () => {
+  const a = make({ altitudeM: 900, speedKt: 100 }); a.controls.throttle = 0.7; run(a, 5);
+  const b = make({ altitudeM: 100, speedKt: 60 }); b.restore(a.serialize());
+  run(a, 10); run(b, 10);
+  assert.ok(Math.abs(a.state.position.x - b.state.position.x) < 1e-6);
+});
+
+test('Satu langkah fisika jauh di bawah anggaran 2 ms', () => {
+  const sim = make({ altitudeM: 900, speedKt: 100 }, 'realistis', ROUGH);
+  const start = performance.now(); run(sim, 60);
+  const perStep = (performance.now() - start) / (60 / DT);
+  console.log(`  ${perStep.toFixed(3)} ms per langkah`);
+  assert.ok(perStep < 2);
+});

@@ -1,12 +1,12 @@
 /** Menu utama: pilih penerbangan, tingkat realisme, dan kualitas grafis. */
-import { REALISM } from '../config/assists.js';
-import { SCENARIOS, START_PLACES } from '../config/scenarios.js';
-import { WEATHER } from '../config/weather.js';
-import { load, save } from '../core/storage.js';
-import { DAILY_ID, dailyChallenge, dateKey } from '../game/daily.js';
-import { MAX_STARS, PATH } from '../game/Progress.js';
-import { QUALITY } from '../render/SceneRenderer.js';
-import { KEY_SENSITIVITY } from '../input/bindings.js';
+import { REALISM } from '../config/assists.ts';
+import { SCENARIOS, START_PLACES } from '../config/scenarios.ts';
+import { WEATHER } from '../config/weather.ts';
+import { load, save } from '../core/storage.ts';
+import { DAILY_ID, dailyChallenge, dateKey } from '../game/daily.ts';
+import { MAX_STARS, PATH } from '../game/Progress.ts';
+import { QUALITY } from '../render/SceneRenderer.ts';
+import { KEY_SENSITIVITY } from '../input/bindings.ts';
 import { starIcons } from './badges.js';
 import { $, el, segments } from './dom.js';
 
@@ -38,11 +38,11 @@ function missionIcon(id) {
 export const clock = (hour) => `${String(Math.floor(hour)).padStart(2, '0')}.${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
 
 export class Menu {
-  /** @type {{scenario:string, realism:string, keys:string, quality:'low'|'medium'|'high', free:any}} */
+  /** @type {{scenario:string, realism:import('../config/assists.ts').RealismLevel, keys:import('../input/bindings.ts').KeySensitivity, quality:'low'|'medium'|'high', free:any}} */
   settings;
 
   /**
-   * @param {import('../world/World.js').World} world @param {import('../game/Progress.js').Progress} progress
+   * @param {import('../world/World.ts').World} world @param {import('../game/Progress.ts').Progress} progress
    * @param {{onPreview:(scenario:any)=>void, onQuality:(name:'low'|'medium'|'high')=>void, onFly:()=>void, onHelp:()=>void, onLogbook:()=>void}} events
    */
   constructor(world, progress, events) {
@@ -50,7 +50,7 @@ export class Menu {
     this.events = events;
     this.progress = progress;
     this.world = world;
-    const saved = load('settings', {});
+    const saved = load('settings', /** @type {any} */ ({}));
     this.settings = { ...DEFAULTS, ...saved, free: { ...DEFAULTS.free, ...saved.free } };
     if (!this.#isOpen(this.settings.scenario)) this.settings.scenario = progress.next ?? 'perdana';
     $('#daily').addEventListener('click', () => this.#pick(DAILY_ID, $('#daily')));

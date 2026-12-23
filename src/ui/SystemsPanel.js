@@ -1,7 +1,7 @@
 /** Saklar kokpit dan autopilot dalam satu laci. */
-import { wrap360 } from '../core/math.js';
-import { engageAutopilot } from '../sim/autopilot.js';
-import { alignHeading } from '../sim/instruments.js';
+import { wrap360 } from '../core/math.ts';
+import { engageAutopilot } from '../sim/autopilot.ts';
+import { alignHeading } from '../sim/instruments.ts';
 import { $, el, segments } from './dom.js';
 
 const MAGNETOS = ['Magneto OFF', 'R', 'L', 'R+L'];
@@ -9,7 +9,7 @@ const TANKS = { left: 'Kiri', both: 'Ki+Ka', right: 'Kanan', off: 'BBM OFF' };
 const pad = (n) => String(Math.round(n)).padStart(3, '0');
 
 export class SystemsPanel {
-  /** @param {()=>import('../sim/Simulation.js').Simulation} getSim @param {(kind:string)=>void} onClick */
+  /** @param {()=>import('../sim/Simulation.ts').Simulation} getSim @param {(kind:import('../audio/AudioEngine.ts').SoundKind)=>void} onClick */
   constructor(getSim, onClick) {
     this.getSim = getSim;
     this.onClick = onClick;

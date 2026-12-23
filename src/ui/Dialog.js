@@ -1,5 +1,5 @@
 /** Lembar dialog untuk jeda, hasil pendaratan, dan kecelakaan. */
-import { CONTROL_GUIDE, ESSENTIALS } from '../input/bindings.js';
+import { CONTROL_GUIDE, ESSENTIALS } from '../input/bindings.ts';
 import { $, el } from './dom.js';
 
 export class Dialog {

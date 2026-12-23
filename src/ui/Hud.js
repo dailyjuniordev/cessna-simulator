@@ -1,8 +1,8 @@
 /** Angka utama, lampu peringatan, tugas berjalan, checklist, dan laci di atas pemandangan. */
-import { CHECKLISTS } from '../config/checklists.js';
-import { TASK_HINTS } from '../input/bindings.js';
-import { VIEWS } from '../render/CameraRig.js';
-import { windReport, windText } from '../sim/windReport.js';
+import { CHECKLISTS } from '../config/checklists.ts';
+import { TASK_HINTS } from '../input/bindings.ts';
+import { VIEWS } from '../render/CameraRig.ts';
+import { windReport, windText } from '../sim/windReport.ts';
 import { $, el } from './dom.js';
 
 /** Lama kotak tugas tampil penuh sebelum mengecil di layar sentuh. */
@@ -159,7 +159,7 @@ export class Hud {
   }
 
   #updateChecklist(sim, nav) {
-    const list = CHECKLISTS.find((item) => item.phase({ sim, nav })) ?? CHECKLISTS[0];
+    const list = CHECKLISTS.find((item) => item.phase({ sim })) ?? CHECKLISTS[0];
     const states = list.items.map((item) => item.ok(sim));
     const key = list.name + states.join();
     if (key === this.checklistKey) return;

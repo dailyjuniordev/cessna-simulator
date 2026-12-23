@@ -1,5 +1,5 @@
 /** Instrumen analog. Tiap fungsi menggambar pada lingkaran satuan berjari-jari 100. */
-import { clamp, lookup, wrap360 } from '../core/math.js';
+import { clamp, lookup, wrap360 } from '../core/math.ts';
 
 const INK = '#f4f4ee', DIM = '#a9aeaa', FACE = '#141616', RED = '#ff4b3a', GREEN = '#35b86b', AMBER = '#f0b429', SKY = '#3f86c6', EARTH = '#7b5636';
 const FONT = 'B612, "Helvetica Neue", Arial, sans-serif';

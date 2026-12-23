@@ -1,10 +1,10 @@
 /** Peta bergerak. Ketuk bandara untuk menjadikannya tujuan. */
-import { DEG, NM } from '../core/units.js';
+import { DEG, NM } from '../core/units.ts';
 
 const SKIP = 3;
 
 export class MiniMap {
-  /** @param {HTMLCanvasElement} canvas @param {import('../world/World.js').World} world @param {(code:string)=>void} onSelect */
+  /** @param {HTMLCanvasElement} canvas @param {import('../world/World.ts').World} world @param {(code:string)=>void} onSelect */
   constructor(canvas, world, onSelect) {
     this.canvas = canvas;
     this.world = world;

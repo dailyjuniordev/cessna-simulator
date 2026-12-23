@@ -1,7 +1,7 @@
 # Langit Priangan
 
 Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
-JavaScript modul dengan tipe JSDoc yang diperiksa TypeScript, dijalankan dan dibundel dengan [Bun](https://bun.sh).
+TypeScript untuk logika dan simulasi (UI masih JavaScript dengan tipe JSDoc, akan dipindah ke React), dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya.
 
 ## Menjalankan
 
@@ -39,15 +39,15 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 
 ## Mengubah sesuatu
 
-- **Pesawat baru:** salin objek di `src/config/aircraft.js`, lalu jalankan `bun test`.
-- **Misi baru:** tambah satu objek di `src/config/scenarios.js`.
-- **Bandara baru:** tambah di `src/config/airports.js` dan `AIRPORTS` pada `tools/build_terrain.py`, lalu bangun ulang data medan supaya sekitar landasannya rata.
-- **Tombol:** `src/input/bindings.js`.
+- **Pesawat baru:** salin objek di `src/config/aircraft.ts`, lalu jalankan `bun test`.
+- **Misi baru:** tambah satu objek di `src/config/scenarios.ts`.
+- **Bandara baru:** tambah di `src/config/airports.ts` dan `AIRPORTS` pada `tools/build_terrain.py`, lalu bangun ulang data medan supaya sekitar landasannya rata.
+- **Tombol:** `src/input/bindings.ts`.
 
 ## Sumbu dan satuan
 
 Simulasi memakai SI dengan sumbu NED (x utara, y timur, z bawah). Three.js memakai y ke atas.
-Pertemuannya hanya di `src/render/coordinates.js`.
+Pertemuannya hanya di `src/render/coordinates.ts`.
 
 ## Data
 
