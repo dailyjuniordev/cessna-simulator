@@ -1,65 +1,66 @@
 # Langit Priangan
 
-Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
-Seluruhnya TypeScript: antarmuka dengan React, pemandangan dengan Three.js, panel instrumen dan peta digambar di kanvas.
-Dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya dalam mode `strict`.
+A flight simulator in the browser: a single-engine trainer over West Java, from Halim to Bandung.
+Written entirely in TypeScript: the interface in React, the scenery in Three.js, and the instrument panel and map drawn on canvas.
+Run and bundled with [Bun](https://bun.sh). `bun run typecheck` checks everything in `strict` mode.
+The in-game interface is in Indonesian.
 
-## Menjalankan
+## Running
 
-Perlu Bun 1.5 atau lebih baru (`brew install oven-sh/bun/bun`).
+Requires Bun 1.5 or newer (`brew install oven-sh/bun/bun`).
 
 ```bash
 git clone https://github.com/dailyjuniordev/cessna-simulator.git
 cd cessna-simulator
 bun install
-bun run dev         # server pengembangan dengan hot reload: http://localhost:5173
-bun test            # uji fisika terhadap angka POH, uji sistem, dan uji misi
+bun run dev         # development server with hot reload: http://localhost:5173
+bun test            # physics checks against POH figures, systems tests and mission tests
 bun run typecheck
-bun run build       # situs statis siap rilis di dist/ (termasuk data/)
-bun run start       # server produksi dari kode sumber
+bun run build       # static site ready to deploy in dist/ (data/ included)
+bun run start       # production server from source
 ```
 
-`server.ts` melayani halaman (dibundel Bun beserta JS dan CSS-nya) dan folder `data/` apa adanya,
-karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174 bun run dev`.
+`server.ts` serves the page (bundled by Bun together with its JS and CSS) and the `data/` folder as is,
+because the game loads terrain data at runtime. Change the port with `PORT=5174 bun run dev`.
 
-## Susunan kode
+## Code layout
 
-| Folder | Isi | Boleh bergantung pada |
+| Folder | Contents | May depend on |
 | --- | --- | --- |
-| `src/config` | Data: pesawat, bandara, cuaca, misi, checklist | `core` |
-| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG, `Store`, pembantu DOM kecil | tidak ada |
-| `src/sim` | Fisika dan sistem pesawat. Tidak mengenal layar | `config`, `core` |
-| `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
-| `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
-| `src/input` | Keyboard, mouse, gamepad; nilai kontrol sentuh diisi dek React | `core` |
-| `src/ui` | Gambar kanvas: panel instrumen dan peta | `sim`, `world` |
-| `src/app` | Antarmuka React: menu, dialog, HUD, laci, dan kontrol sentuh. Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
-| `src/audio` | Suara Web Audio | `core` |
-| `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
-| `tests` | Berjalan di Bun (`node:test`) tanpa browser | |
-| `tools` | Pembuat data medan dari sumber terbuka | |
+| `src/config` | Data: aircraft, airports, weather, missions, checklists | `core` |
+| `src/core` | Vectors, units, fixed-step loop, PNG reader, `Store`, small DOM helper | nothing |
+| `src/sim` | Aircraft physics and systems. Knows nothing about the screen | `config`, `core` |
+| `src/world` | Terrain, runways, ground surface | `config`, `core` |
+| `src/render` | Three.js: terrain, sky, aircraft, camera | `sim` (read only), `world` |
+| `src/input` | Keyboard, mouse, gamepad; touch control values are set by the React deck | `core` |
+| `src/ui` | Canvas drawing: instrument panel and map | `sim`, `world` |
+| `src/app` | React interface: menu, dialogs, HUD, drawers and touch controls. Reads `game.ui` with `useUi`, sends commands through `game.act` | `game/uiState`, `core` |
+| `src/audio` | Web Audio sound | `core` |
+| `src/game` | Coordinator: wires everything together, missions, scoring | everything |
+| `tests` | Run in Bun (`node:test`) without a browser | |
+| `tools` | Terrain data builder from open sources | |
 
-`sim` tidak boleh mengimpor `render` atau `ui`. Itu yang membuat fisika bisa diuji tanpa layar.
+`sim` must not import `render` or `ui`. That is what keeps the physics testable without a screen.
 
-## Game dan React
+## Game and React
 
-`Game` menjalankan simulasi dan menerbitkan ringkasan keadaan ke `game.ui` (sebuah `Store`) sekitar sepuluh kali per detik.
-Komponen di `src/app` membacanya dengan `useUi(pilih)` dan hanya digambar ulang bila bagian yang dipilih berubah.
-Perintah kembali lewat `game.act(nama)` atau `game.operate(ubah)`. Kanvas panel dan peta dibuat `Game`, lalu ditempelkan React lewat `CanvasSlot`.
+`Game` runs the simulation and publishes a summary of its state to `game.ui` (a `Store`) about ten times per second.
+Components in `src/app` read it with `useUi(select)` and re-render only when the selected part changes.
+Commands go back through `game.act(name)` or `game.operate(change)`. The panel and map canvases are created by `Game` and attached by React through `CanvasSlot`.
 
-## Mengubah sesuatu
+## Changing things
 
-- **Pesawat baru:** salin objek di `src/config/aircraft.ts`, lalu jalankan `bun test`.
-- **Misi baru:** tambah satu objek di `src/config/scenarios.ts`.
-- **Bandara baru:** tambah di `src/config/airports.ts` dan `AIRPORTS` pada `tools/build_terrain.py`, lalu bangun ulang data medan supaya sekitar landasannya rata.
-- **Tombol:** `src/input/bindings.ts`.
+- **New aircraft:** copy the object in `src/config/aircraft.ts`, then run `bun test`.
+- **New mission:** add one object to `src/config/scenarios.ts`.
+- **New airport:** add it to `src/config/airports.ts` and to `AIRPORTS` in `tools/build_terrain.py`, then rebuild the terrain data so the ground around the runway is flat.
+- **Key bindings:** `src/input/bindings.ts`.
 
-## Sumbu dan satuan
+## Axes and units
 
-Simulasi memakai SI dengan sumbu NED (x utara, y timur, z bawah). Three.js memakai y ke atas.
-Pertemuannya hanya di `src/render/coordinates.ts`.
+The simulation uses SI units with NED axes (x north, y east, z down). Three.js uses y up.
+The two meet only in `src/render/coordinates.ts`.
 
 ## Data
 
-Copernicus DEM GLO-30, ESA WorldCover 2021 (CC BY 4.0), dan OurAirports (domain publik).
-Atribusi lengkap ada di menu "Sumber data". Bukan untuk navigasi atau pelatihan sungguhan.
+Copernicus DEM GLO-30, ESA WorldCover 2021 (CC BY 4.0) and OurAirports (public domain).
+Full attribution is in the "Sumber data" (data sources) menu. Not for real-world navigation or flight training.
