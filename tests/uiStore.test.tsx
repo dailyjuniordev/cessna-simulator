@@ -8,7 +8,8 @@ import { Store } from '../src/core/Store.ts';
 import type { UiState } from '../src/game/uiState.ts';
 
 const state = (speedKt: number, mode: UiState['mode'] = 'flying'): UiState => ({
-  mode, isPaused: false, timeScale: 1, view: 'chase', scenarioId: 'mendarat',
+  mode, isPaused: false, timeScale: 1, view: 'chase', scenarioId: 'mendarat', showInstruments: true, isRealistic: false,
+  drawer: null, task: null, alert: null, wind: null, chips: [], checklist: null,
   flight: mode === 'menu' ? null : { speedKt, altitudeFt: 3000, headingDeg: 240, climbFpm: 0 },
 });
 

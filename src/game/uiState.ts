@@ -1,8 +1,16 @@
 /** Ringkasan keadaan permainan untuk antarmuka React, dibulatkan seperti yang tampil di layar. */
+import { TASK_HINTS } from '../input/bindings.ts';
+import { isTouchDevice } from '../core/device.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { Game } from './Game.ts';
+import { checklistView, flightChips, isCompactScreen, windDisplay } from './hud.ts';
+import type { ChecklistView, Chip, WindDisplay } from './hud.ts';
 
 export interface FlightReadout { speedKt: number; altitudeFt: number; headingDeg: number; climbFpm: number }
+
+export type DrawerName = 'map' | 'systems' | 'checklist';
+
+export interface TaskView { text: string; count: string; keys: string | null; action: string | null }
 
 export interface UiState {
   mode: Game['mode'];
@@ -10,23 +18,46 @@ export interface UiState {
   timeScale: number;
   view: ViewId;
   scenarioId: string;
+  /** Panel instrumen ringkas di kamera luar. */
+  showInstruments: boolean;
+  isRealistic: boolean;
+  drawer: DrawerName | null;
+  task: TaskView | null;
+  alert: { text: string; id: number } | null;
   /** Kosong di menu. */
   flight: FlightReadout | null;
+  wind: WindDisplay | null;
+  chips: Chip[];
+  /** Hanya diisi saat laci checklist terbuka. */
+  checklist: ChecklistView | null;
 }
 
 export function readUiState(game: Game): UiState {
-  const inst = game.sim.state.instruments;
+  const { sim } = game, inst = sim.state.instruments, isFlying = game.mode !== 'menu', isCompact = isCompactScreen();
+  const { task } = game, step = task?.step;
+  const hints: Record<string, { keyboard: string; touch: string }> = TASK_HINTS;
   return {
     mode: game.mode,
     isPaused: game.loop.isPaused,
     timeScale: game.loop.timeScale,
     view: game.view.rig.view,
     scenarioId: game.scenario.id,
-    flight: game.mode === 'menu' ? null : {
+    showInstruments: game.instrumentsOn,
+    isRealistic: game.setup.settings.realism === 'realistis',
+    drawer: isFlying ? game.drawer : null,
+    task: isFlying && step ? {
+      text: step.text, count: `${task.index + 1} dari ${task.count}`,
+      keys: (step.action && hints[step.action]?.[isTouchDevice() ? 'touch' : 'keyboard']) || null, action: step.action ?? null,
+    } : null,
+    alert: isFlying ? game.alert : null,
+    flight: isFlying ? {
       speedKt: Math.round(inst.airspeedKt),
       altitudeFt: Math.round(inst.altitudeFt / 10) * 10,
       headingDeg: Math.round(inst.headingDeg) % 360,
       climbFpm: Math.round(inst.verticalSpeedFpm / 50) * 50,
-    },
+    } : null,
+    wind: isFlying ? windDisplay(sim, isCompact) : null,
+    chips: isFlying ? flightChips(sim, game.navigation.reading, game.loop.timeScale, isCompact) : [],
+    checklist: isFlying && game.drawer === 'checklist' ? checklistView(sim) : null,
   };
 }

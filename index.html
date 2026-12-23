@@ -25,35 +25,13 @@
 <div id="ui-root"></div>
 
 <main id="flight" hidden>
-  <div id="topbar">
-    <dl id="readout">
-      <div><dt>Knot</dt><dd id="r-speed">0</dd></div>
-      <div><dt>Kaki</dt><dd id="r-altitude">0</dd></div>
-      <div><dt>Arah</dt><dd id="r-heading">000</dd></div>
-      <div><dt>Naik/mnt</dt><dd id="r-climb">0</dd></div>
-      <div id="r-wind-box" title="Angin: arah datang/kecepatan. Panah menunjuk ke mana angin bertiup, relatif terhadap hidung pesawat"><dt id="r-wind-label">Angin</dt><dd><span id="r-wind-arrow" class="wind-arrow" aria-hidden="true">↑</span><span id="r-wind">Tenang</span></dd></div>
-    </dl>
-    <nav id="toolbar" aria-label="Alat penerbangan">
-      <button data-action="nextView" id="view-button" title="Ganti kamera (V)">Kokpit</button>
-      <button data-action="instruments" id="instruments-button" aria-pressed="true" title="Instrumen di kamera luar (I)" hidden>Instrumen</button>
-      <button data-action="map" aria-pressed="false">Peta</button>
-      <button data-action="systems" class="secondary" aria-pressed="false">Sistem</button>
-      <button data-action="checklist" class="secondary" aria-pressed="false">Checklist</button>
-      <button data-action="help" class="secondary" title="Kontrol (?)">Kontrol</button>
-      <button data-action="pause" title="Jeda (Esc)">Jeda</button>
-      <button data-action="more" id="more-button" class="more" aria-expanded="false" aria-label="Tombol lainnya">⋯</button>
-    </nav>
-  </div>
-  <div id="chips" aria-live="polite"></div>
-  <div id="task" hidden><span id="task-count"></span><div><p id="task-text"></p><p id="task-keys" hidden></p></div></div>
-  <div id="alert" role="alert" hidden></div>
+  <div id="hud-root"></div>
 
   <aside id="map" class="drawer" hidden>
     <canvas id="map-canvas" aria-label="Peta bergerak"></canvas>
     <div class="map-tools"><button data-zoom="0.6" aria-label="Perbesar peta">+</button><button data-zoom="1.6" aria-label="Perkecil peta">−</button></div>
   </aside>
   <aside id="systems" class="drawer" hidden></aside>
-  <aside id="checklist" class="drawer" hidden></aside>
 
   <div id="deck">
     <div id="left-controls" class="touch-only">
