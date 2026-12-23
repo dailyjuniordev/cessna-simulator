@@ -1,32 +1,44 @@
 /** Peta bergerak. Ketuk bandara untuk menjadikannya tujuan. */
 import { DEG, NM } from '../core/units.ts';
+import type { NavReading } from '../game/Navigation.ts';
+import type { Simulation } from '../sim/Simulation.ts';
+import type { TerrainData } from '../world/TerrainData.ts';
+import type { World } from '../world/World.ts';
 
 const SKIP = 3;
 
 export class MiniMap {
-  /** @param {HTMLCanvasElement} canvas @param {import('../world/World.ts').World} world @param {(code:string)=>void} onSelect */
-  constructor(canvas, world, onSelect) {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly world: World;
+  private readonly g: CanvasRenderingContext2D;
+  private readonly base: HTMLCanvasElement;
+  /** Jarak dari tengah ke tepi peta (NM). */
+  private rangeNm = 12;
+  /** Jejak terbang (m, sumbu NED). */
+  trail: Array<{ x: number; y: number }> = [];
+  /** Posisi bandara di layar pada gambar terakhir, untuk ketukan. */
+  private airports: Array<{ code: string; sx: number; sy: number }> = [];
+
+  constructor(canvas: HTMLCanvasElement, world: World, onSelect: (code: string) => void) {
     this.canvas = canvas;
     this.world = world;
-    this.g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+    this.g = canvas.getContext('2d')!;
     this.base = drawRelief(world.terrain);
-    this.rangeNm = 12;
-    this.trail = [];
     canvas.addEventListener('click', (event) => {
-      const box = canvas.getBoundingClientRect(), hit = this.airports?.find((a) => Math.hypot(a.sx - (event.clientX - box.left), a.sy - (event.clientY - box.top)) < 26);
+      const box = canvas.getBoundingClientRect(), hit = this.airports.find((a) => Math.hypot(a.sx - (event.clientX - box.left), a.sy - (event.clientY - box.top)) < 26);
       if (hit) onSelect(hit.code);
     });
   }
 
-  zoom(factor) { this.rangeNm = Math.min(Math.max(this.rangeNm * factor, 3), 50); }
+  zoom(factor: number) { this.rangeNm = Math.min(Math.max(this.rangeNm * factor, 3), 50); }
 
-  update(sim, nav) {
+  update(sim: Simulation, nav: NavReading) {
     const { canvas, g, world } = this, { terrain } = world, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w) return;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
     const { x, y } = sim.state.position, scale = Math.min(w, h) / 2 / (this.rangeNm * NM);
-    const X = (east) => w / 2 + (east - y) * scale, Y = (north) => h / 2 - (north - x) * scale;
+    const X = (east: number) => w / 2 + (east - y) * scale, Y = (north: number) => h / 2 - (north - x) * scale;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = '#1d4a58'; g.fillRect(0, 0, w, h);
     g.imageSmoothingEnabled = true;
@@ -36,7 +48,7 @@ export class MiniMap {
     if (!last || Math.hypot(last.x - x, last.y - y) > 150) this.trail.push({ x, y });
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); this.trail.forEach((p, i) => (i ? g.lineTo(X(p.y), Y(p.x)) : g.moveTo(X(p.y), Y(p.x)))); g.stroke();
 
-    const write = (value, sx, sy, color = '#fff', weight = 400) => { g.font = `${weight} 12px B612, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,30,34,.75)'; g.strokeText(value, sx, sy); g.fillStyle = color; g.fillText(value, sx, sy); };
+    const write = (value: string, sx: number, sy: number, color = '#fff', weight = 400) => { g.font = `${weight} 12px B612, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,30,34,.75)'; g.strokeText(value, sx, sy); g.fillStyle = color; g.fillText(value, sx, sy); };
     for (const mark of world.landmarks) write(mark.name, X(mark.y), Y(mark.x), '#d6e4d4');
     for (const vor of world.vors) { const sx = X(vor.y), sy = Y(vor.x); g.strokeStyle = '#9fd3ff'; g.lineWidth = 1.5; g.strokeRect(sx - 4, sy - 4, 8, 8); }
     this.airports = world.airports.map((airport) => ({ code: airport.code, sx: X(airport.y), sy: Y(airport.x) }));
@@ -56,10 +68,10 @@ export class MiniMap {
 }
 
 /** Peta relief berbayang dari data ketinggian dan tutupan lahan. */
-function drawRelief(terrain) {
+function drawRelief(terrain: TerrainData) {
   const w = Math.floor(terrain.width / SKIP), h = Math.floor(terrain.height / SKIP), canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), image = g.createImageData(w, h), { heights, cover } = terrain;
+  const g = canvas.getContext('2d')!, image = g.createImageData(w, h), { heights, cover } = terrain;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * SKIP * terrain.width + x * SKIP, o = (y * w + x) * 4, height = heights[i] * terrain.region.heightStep;
     const right = heights[Math.min(i + SKIP, heights.length - 1)] * terrain.region.heightStep, below = heights[Math.min(i + SKIP * terrain.width, heights.length - 1)] * terrain.region.heightStep;

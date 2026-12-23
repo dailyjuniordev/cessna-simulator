@@ -1,32 +1,59 @@
 /** Instrumen analog. Tiap fungsi menggambar pada lingkaran satuan berjari-jari 100. */
+import type { AircraftConfig } from '../config/aircraft.ts';
 import { clamp, lookup, wrap360 } from '../core/math.ts';
+import type { NavReading } from '../game/Navigation.ts';
+import type { SimState } from '../sim/Simulation.ts';
+import type { Controls } from '../sim/controls.ts';
+import type { WindReport } from '../sim/windReport.ts';
+
+type G = CanvasRenderingContext2D;
+
+/** Semua yang dibaca instrumen pada satu gambar. */
+export interface GaugeData {
+  inst: SimState['instruments'];
+  engine: SimState['engine'];
+  fuel: SimState['fuel'];
+  electrical: SimState['electrical'];
+  autopilot: SimState['autopilot'];
+  nav: NavReading & { headingDeg: number };
+  speeds: AircraftConfig['speeds'];
+  controls: Controls;
+  flaps: number;
+  wind: WindReport;
+  /** Instrumen kecil: teks tambahan disembunyikan. */
+  isSmall: boolean;
+}
+
+/** `face` digambar sekali dan disimpan; `draw` digambar ulang tiap pembaruan. */
+interface Gauge { title: string; face: (g: G, data: GaugeData) => void; draw: (g: G, data: GaugeData) => void }
 
 const INK = '#f4f4ee', DIM = '#a9aeaa', FACE = '#141616', RED = '#ff4b3a', GREEN = '#35b86b', AMBER = '#f0b429', SKY = '#3f86c6', EARTH = '#7b5636';
 const FONT = 'B612, "Helvetica Neue", Arial, sans-serif';
-const rad = (deg) => ((deg - 90) * Math.PI) / 180;
+const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
 
-/** @param {CanvasRenderingContext2D} g */
-function face(g) {
+function face(g: G) {
   const rim = g.createLinearGradient(-70, -100, 70, 100);
   rim.addColorStop(0, '#5b6062'); rim.addColorStop(0.5, '#2a2d2e'); rim.addColorStop(1, '#17191a');
   disc(g, 100, rim); disc(g, 93, '#0a0b0b'); disc(g, 91, FACE);
 }
-function disc(g, r, color) { g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
-function tick(g, deg, from, to, width = 2, color = INK) { const a = rad(deg), c = Math.cos(a), s = Math.sin(a); g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(c * from, s * from); g.lineTo(c * to, s * to); g.stroke(); }
-function arc(g, from, to, r, width, color) { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(0, 0, r, rad(from), rad(to)); g.stroke(); }
-function text(g, value, x, y, size = 16, color = INK, weight = 400) { g.fillStyle = color; g.font = `${weight} ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(value, x, y); }
-function label(g, value, deg, r, size) { const a = rad(deg); text(g, value, Math.cos(a) * r, Math.sin(a) * r, size); }
-function needle(g, deg, length, width = 5, color = INK, tail = 18) {
+function disc(g: G, r: number, color: string | CanvasGradient) { g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+function tick(g: G, deg: number, from: number, to: number, width = 2, color = INK) { const a = rad(deg), c = Math.cos(a), s = Math.sin(a); g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(c * from, s * from); g.lineTo(c * to, s * to); g.stroke(); }
+function arc(g: G, from: number, to: number, r: number, width: number, color: string) { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(0, 0, r, rad(from), rad(to)); g.stroke(); }
+function text(g: G, value: string, x: number, y: number, size = 16, color = INK, weight = 400) { g.fillStyle = color; g.font = `${weight} ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(value, x, y); }
+function label(g: G, value: string, deg: number, r: number, size: number) { const a = rad(deg); text(g, value, Math.cos(a) * r, Math.sin(a) * r, size); }
+function needle(g: G, deg: number, length: number, width = 5, color = INK, tail = 18) {
   g.save(); g.rotate((deg * Math.PI) / 180); g.fillStyle = color; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   g.beginPath(); g.moveTo(-width / 2, tail); g.lineTo(-width / 2, -length * 0.72); g.lineTo(0, -length); g.lineTo(width / 2, -length * 0.72); g.lineTo(width / 2, tail); g.fill(); g.restore();
 }
-const hub = (g) => disc(g, 8, '#2f3333');
+const hub = (g: G) => disc(g, 8, '#2f3333');
 
 /** Skala ASI tidak linear: rentang rendah lebih lebar. */
 const SPEED_SCALE = [[0, 0], [40, 32], [60, 74], [80, 120], [100, 166], [120, 208], [140, 246], [160, 282], [180, 314], [200, 342]];
-const speedAngle = (kt) => lookup(SPEED_SCALE, kt);
+const speedAngle = (kt: number) => lookup(SPEED_SCALE, kt);
 
-export const GAUGES = {
+export type GaugeName = 'airspeed' | 'attitude' | 'altimeter' | 'turn' | 'heading' | 'vertical' | 'tachometer' | 'navigation' | 'levers' | 'engine';
+
+export const GAUGES: Record<GaugeName, Gauge> = {
   airspeed: {
     title: 'Kecepatan',
     face(g, { speeds }) {
@@ -99,7 +126,7 @@ export const GAUGES = {
       // Panah angin di piringan: berpangkal di arah datang angin, menunjuk ke tengah.
       if (wind && wind.kt >= 0.5) { g.save(); g.rotate((wind.fromDeg * Math.PI) / 180); g.strokeStyle = g.fillStyle = '#8fd3ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -54); g.lineTo(0, -40); g.stroke(); g.beginPath(); g.moveTo(0, -36); g.lineTo(-6, -45); g.lineTo(6, -45); g.fill(); g.restore(); }
       for (let d = 0; d < 360; d += 5) tick(g, d, d % 10 ? 84 : 78, 90, d % 30 ? 1.4 : 2.8);
-      for (let d = 0; d < 360; d += 30) { g.save(); g.rotate((d * Math.PI) / 180); text(g, { 0: 'U', 90: 'T', 180: 'S', 270: 'B' }[d] ?? String(d / 10), 0, -63, 18, d % 90 ? INK : '#ffb48f', 700); g.restore(); }
+      for (let d = 0; d < 360; d += 30) { g.save(); g.rotate((d * Math.PI) / 180); text(g, ({ 0: 'U', 90: 'T', 180: 'S', 270: 'B' } as Record<number, string>)[d] ?? String(d / 10), 0, -63, 18, d % 90 ? INK : '#ffb48f', 700); g.restore(); }
       if (autopilot.engaged || autopilot.headingBug) { g.save(); g.rotate((autopilot.headingBug * Math.PI) / 180); g.fillStyle = '#ff8a3c'; g.fillRect(-9, -91, 18, 7); g.restore(); }
       if (nav.name) { g.save(); g.rotate((nav.bearingDeg * Math.PI) / 180); g.fillStyle = '#5fd0c5'; g.beginPath(); g.moveTo(0, -90); g.lineTo(-7, -76); g.lineTo(7, -76); g.fill(); g.restore(); }
       g.restore();
@@ -123,7 +150,7 @@ export const GAUGES = {
     title: 'RPM',
     face(g) {
       face(g);
-      const at = (rpm) => -130 + (rpm / 3500) * 260;
+      const at = (rpm: number) => -130 + (rpm / 3500) * 260;
       arc(g, at(2100), at(2700), 85, 9, GREEN); tick(g, at(2700), 72, 91, 5, RED);
       for (let r = 0; r <= 35; r++) { const isMajor = r % 5 === 0; tick(g, at(r * 100), isMajor ? 74 : 82, 90, isMajor ? 3 : 1.4); if (isMajor) label(g, String(r), at(r * 100), 58, 17); }
       text(g, 'RPM × 100', 0, 34, 10, DIM);
@@ -147,7 +174,7 @@ export const GAUGES = {
     title: 'Tuas',
     face(g) { face(g); ['GAS', 'CAMP', 'FLAP', 'TRIM'].forEach((name, i) => { const x = -45 + i * 30; g.fillStyle = '#2b3030'; g.fillRect(x - 5, -52, 10, 92); text(g, name, x, 53, 10.5, DIM); }); },
     draw(g, { controls, flaps }) {
-      const bar = (i, value, color) => { const x = -45 + i * 30, h = 92 * value; g.fillStyle = color; g.fillRect(x - 5, 40 - h, 10, h); };
+      const bar = (i: number, value: number, color: string) => { const x = -45 + i * 30, h = 92 * value; g.fillStyle = color; g.fillRect(x - 5, 40 - h, 10, h); };
       bar(0, controls.throttle, INK); bar(1, controls.mixture, '#e2564a'); bar(2, flaps / 30, '#5fd0c5');
       g.fillStyle = INK; g.fillRect(35, -8 - controls.trim * 42, 20, 5);
     },
@@ -157,7 +184,7 @@ export const GAUGES = {
     title: 'Mesin',
     face(g) { face(g); },
     draw(g, { engine, fuel, electrical, inst }) {
-      const row = (y, name, value, shown, low, high) => {
+      const row = (y: number, name: string, value: number, shown: string, low: number, high: number) => {
         const isBad = value < low || value > high;
         text(g, name, -34, y, 11, DIM); text(g, shown, 32, y, 14, isBad ? RED : INK, 700);
       };

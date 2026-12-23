@@ -2,7 +2,7 @@
 import { Game } from './game/Game.ts';
 import { TerrainData } from './world/TerrainData.ts';
 import { World } from './world/World.ts';
-import { $ } from './ui/dom.js';
+import { $ } from './core/dom.ts';
 import { mountUi } from './app/mount.tsx';
 import type { GameSnapshot } from './game/Game.ts';
 
@@ -18,7 +18,7 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 
 async function boot(saved: GameSnapshot | null | undefined) {
   try {
-    const terrain = await TerrainData.load((fraction) => { $('#loading-bar').value = fraction; });
+    const terrain = await TerrainData.load((fraction) => { $<HTMLProgressElement>('#loading-bar').value = fraction; });
     $('#loading-text').textContent = 'Menyusun gunung dan kota';
     await Promise.race([document.fonts.load('700 40px "Barlow Semi Condensed"'), new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
     await new Promise((done) => setTimeout(done, 30)); // beri layar kesempatan memperbarui teks

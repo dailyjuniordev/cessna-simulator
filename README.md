@@ -1,7 +1,8 @@
 # Langit Priangan
 
 Simulator terbang di browser: pesawat latih mesin tunggal di atas Jawa Barat, dari Halim ke Bandung.
-TypeScript untuk logika dan simulasi (UI masih JavaScript dengan tipe JSDoc, akan dipindah ke React), dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya.
+Seluruhnya TypeScript: antarmuka dengan React, pemandangan dengan Three.js, panel instrumen dan peta digambar di kanvas.
+Dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeriksa semuanya (`noImplicitAny` menyala).
 
 ## Menjalankan
 
@@ -24,12 +25,12 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 | Folder | Isi | Boleh bergantung pada |
 | --- | --- | --- |
 | `src/config` | Data: pesawat, bandara, cuaca, misi, checklist | `core` |
-| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG, `Store` | tidak ada |
+| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG, `Store`, pembantu DOM kecil | tidak ada |
 | `src/sim` | Fisika dan sistem pesawat. Tidak mengenal layar | `config`, `core` |
 | `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
 | `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
 | `src/input` | Keyboard, mouse, gamepad; nilai kontrol sentuh diisi dek React | `core` |
-| `src/ui` | Gambar kanvas: panel instrumen dan peta (JavaScript) | `sim`, `world` |
+| `src/ui` | Gambar kanvas: panel instrumen dan peta | `sim`, `world` |
 | `src/app` | Antarmuka React: menu, dialog, HUD, laci, dan kontrol sentuh. Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
 | `src/audio` | Suara Web Audio | `core` |
 | `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
@@ -37,6 +38,12 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 | `tools` | Pembuat data medan dari sumber terbuka | |
 
 `sim` tidak boleh mengimpor `render` atau `ui`. Itu yang membuat fisika bisa diuji tanpa layar.
+
+## Game dan React
+
+`Game` menjalankan simulasi dan menerbitkan ringkasan keadaan ke `game.ui` (sebuah `Store`) sekitar sepuluh kali per detik.
+Komponen di `src/app` membacanya dengan `useUi(pilih)` dan hanya digambar ulang bila bagian yang dipilih berubah.
+Perintah kembali lewat `game.act(nama)` atau `game.operate(ubah)`. Kanvas panel dan peta dibuat `Game`, lalu ditempelkan React lewat `CanvasSlot`.
 
 ## Mengubah sesuatu
 
