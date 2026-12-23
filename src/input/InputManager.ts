@@ -9,6 +9,15 @@ const DEAD_ZONE = 0.08;
 /** Lama tombol ditahan sampai kemudi mencapai batasnya (detik), per sumbu; Santai sedikit lebih cepat karena sudah meredam sendiri. */
 const RAMP = { roll: 0.45, pitch: 0.7 }, RAMP_HOLD = { roll: 0.4, pitch: 0.5 }, RAMP_SHAPE = 1.5;
 const curve = (v: number) => { const a = Math.abs(v); return a < DEAD_ZONE ? 0 : Math.sign(v) * ((a - DEAD_ZONE) / (1 - DEAD_ZONE)) ** 1.5; };
+/** Laju trim saat tombol ditahan (per detik): sekitar 15 knot per detik pada kecepatan jelajah. */
+const TRIM_RATE = 0.12;
+/** Di bawah kecepatan ini (knot) stik memakai elevator penuh; di atasnya dikecilkan seperti stik yang makin berat. */
+const FEEL_SPEED = 65, FEEL_MIN = 0.25;
+/**
+ * Pengali naik-turun stik menurut kecepatan. Tanpa gaya pegas, elevator makin kuat sebanding kuadrat kecepatan;
+ * pengali ini membuat defleksi yang sama memberi beban g yang mirip di semua kecepatan.
+ */
+export const pitchFeel = (airspeedKt: number) => Math.max(FEEL_MIN, Math.min(1, (FEEL_SPEED / Math.max(airspeedKt, 1)) ** 2));
 const GAMEPAD_ACTIONS: Record<number, string> = { 0: 'flapsDown', 2: 'flapsUp', 3: 'nextView', 9: 'pause', 8: 'map', 5: 'autopilot', 4: 'parkingBrake' };
 
 export class InputManager {
@@ -53,8 +62,8 @@ export class InputManager {
     const speed = sim.state.instruments.airspeedKt, isHold = sim.assists.attitudeHold;
     const feel = KEY_SENSITIVITY[this.sensitivity] ?? KEY_SENSITIVITY.normal, scaled = (limit: number) => Math.min(limit * feel.limit, 1);
     const ramp = isHold ? RAMP_HOLD : RAMP;
-    // Batas naik-turun menjaga beban sekitar 2 g saat jelajah; batas miring memberi laju guling sekitar 35°/detik seperti pesawat latih.
-    this.#rampAxis('pitch', this.#held('pitchUp') - this.#held('pitchDown'), scaled(isHold ? 1 : clamp(1.45 - speed / 80, 0.3, 0.75)), ramp.pitch * feel.ramp, dt);
+    // Batas naik-turun (bersama `pitchFeel`) menjaga beban sekitar 2,5 g saat jelajah; batas miring memberi laju guling sekitar 35°/detik seperti pesawat latih.
+    this.#rampAxis('pitch', this.#held('pitchUp') - this.#held('pitchDown'), scaled(isHold ? 1 : 0.75), ramp.pitch * feel.ramp, dt);
     this.#rampAxis('roll', this.#held('rollRight') - this.#held('rollLeft'), scaled(isHold ? 1 : clamp(1.3 - speed / 200, 0.6, 1) * 0.85), ramp.roll * feel.ramp, dt);
     const yawDirection = this.#held('yawRight') - this.#held('yawLeft');
     // Di darat rudder juga roda depan, jadi tetap cepat; di udara bertahap dan lebih kecil saat cepat.
@@ -64,11 +73,12 @@ export class InputManager {
     const pad = this.#readGamepad(controls, dt);
     const mouse = this.mouse.isOn ? { ...this.mouse, yaw: 0 } : { pitch: 0, roll: 0, yaw: 0 };
     const merge = (name: 'pitch' | 'roll' | 'yaw') => clamp(this.keyboard[name] + this.touch[name] + pad[name] + mouse[name], -1, 1);
-    stick.pitch = merge('pitch'); stick.roll = merge('roll'); stick.yaw = merge('yaw');
+    // Santai sudah membatasi sendiri lewat penahan sikap.
+    stick.pitch = merge('pitch') * (isHold ? 1 : pitchFeel(speed)); stick.roll = merge('roll'); stick.yaw = merge('yaw');
 
     controls.throttle = clamp(controls.throttle + (this.#held('throttleUp') - this.#held('throttleDown')) * 0.55 * dt, 0, 1);
     controls.mixture = clamp(controls.mixture + (this.#held('mixtureUp') - this.#held('mixtureDown')) * 0.4 * dt, 0, 1);
-    controls.trim = clamp(controls.trim + (this.#held('trimUp') - this.#held('trimDown')) * 0.22 * dt, -1, 1);
+    controls.trim = clamp(controls.trim + (this.#held('trimUp') - this.#held('trimDown')) * TRIM_RATE * dt, -1, 1);
     const both = Math.max(this.#held('brake'), this.touch.brake, pad.brake);
     controls.brakeLeft = slew(controls.brakeLeft, Math.max(both, this.#held('brakeLeft')), 2.5, dt);
     controls.brakeRight = slew(controls.brakeRight, Math.max(both, this.#held('brakeRight')), 2.5, dt);
@@ -98,7 +108,7 @@ export class InputManager {
     const value = (i: number) => pad.buttons[i]?.value ?? 0;
     result.brake = value(1);
     controls.throttle = clamp(controls.throttle + (value(7) - value(6)) * 0.6 * dt, 0, 1);
-    controls.trim = clamp(controls.trim + (value(12) - value(13)) * -0.22 * dt, -1, 1);
+    controls.trim = clamp(controls.trim + (value(13) - value(12)) * TRIM_RATE * dt, -1, 1);
     pad.buttons.forEach((button, i) => {
       if (button.pressed && !this.padButtons[i] && GAMEPAD_ACTIONS[i]) this.onAction(GAMEPAD_ACTIONS[i]);
       this.padButtons[i] = button.pressed;

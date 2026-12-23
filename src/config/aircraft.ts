@@ -64,7 +64,7 @@ export const WALET_180 = {
   surfaces: {
     elevatorUp: 28 * DEG, elevatorDown: 23 * DEG,
     aileron: 17.5 * DEG, rudder: 16 * DEG,
-    trimRange: 13 * DEG,
+    trimRange: 6.5 * DEG,
     slewPerSecond: 5,
   },
 

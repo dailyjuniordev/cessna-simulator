@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.window ??= { addEventListener() {} } as unknown as Window & typeof globalThis;
-const { InputManager } = await import('../src/input/InputManager.ts');
+const { InputManager, pitchFeel } = await import('../src/input/InputManager.ts');
 const { HELD } = await import('../src/input/bindings.ts');
 const { REALISM } = await import('../src/config/assists.ts');
 import type { RealismLevel } from '../src/config/assists.ts';
@@ -38,9 +38,28 @@ test('Keyboard: kiri-kanan mencapai simpangan penuh dalam setengah detik, sepert
 });
 
 test('Keyboard: ditahan 1 detik mencapai batas, dan batas naik-turun mengecil saat cepat', () => {
-  const cruise = press('standar', 'pitchUp', 1.05).held.pitch, slow = press('standar', 'pitchUp', 1.05, 0, 55).held.pitch;
-  assert.ok(cruise > 0.3 && cruise < 0.4, `jelajah ${cruise}`);
-  assert.ok(slow > 0.7, `lambat ${slow}`);
+  const at = (airspeedKt: number) => press('standar', 'pitchUp', 1.05, 0, airspeedKt).held.pitch;
+  assert.ok(at(55) > 0.7, `lambat ${at(55)}`);
+  assert.ok(at(85) > 0.35 && at(85) < 0.5, `jelajah ${at(85)}`);
+  assert.ok(at(120) < at(85) && at(120) > 0.15, `cepat ${at(120)}`);
+});
+
+test('Sentuh dan stik game: naik-turun dikecilkan saat cepat, kecuali di Santai', () => {
+  const pull = (realism: RealismLevel, airspeedKt: number) => {
+    const input = new InputManager(() => {}), sim = fakeSim(realism, airspeedKt);
+    input.isEnabled = true; input.touch.pitch = 1; input.apply(sim, 1 / 60);
+    return sim.controls.stick.pitch;
+  };
+  assert.equal(pull('standar', 60), 1);
+  assert.ok(Math.abs(pull('standar', 120) - pitchFeel(120)) < 1e-9 && pitchFeel(120) < 0.35, `120 knot ${pull('standar', 120)}`);
+  assert.equal(pull('santai', 120), 1);
+});
+
+test('Trim: ditahan 1 detik bergeser 0,12', () => {
+  const input = new InputManager(() => {}), sim = fakeSim('standar', 100), dt = 1 / 60;
+  input.isEnabled = true;
+  for (let t = 0; t < 1 - dt / 2; t += dt) { input.keys.add(HELD.trimUp[0]); input.apply(sim, dt); }
+  assert.ok(Math.abs(sim.controls.trim - 0.12) < 0.005, `trim ${sim.controls.trim}`);
 });
 
 test('Keyboard: dilepas, kemudi cepat kembali ke tengah', () => {
