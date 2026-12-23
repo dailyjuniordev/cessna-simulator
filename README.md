@@ -9,6 +9,8 @@ Dijalankan dan dibundel dengan [Bun](https://bun.sh). `bun run typecheck` memeri
 Perlu Bun 1.5 atau lebih baru (`brew install oven-sh/bun/bun`).
 
 ```bash
+git clone https://github.com/dailyjuniordev/cessna-simulator.git
+cd cessna-simulator
 bun install
 bun run dev         # server pengembangan dengan hot reload: http://localhost:5173
 bun test            # uji fisika terhadap angka POH, uji sistem, dan uji misi
