@@ -3,6 +3,7 @@ import { Game } from './game/Game.ts';
 import { TerrainData } from './world/TerrainData.ts';
 import { World } from './world/World.ts';
 import { $ } from './ui/dom.js';
+import { mountUi } from './app/mount.tsx';
 import type { GameSnapshot } from './game/Game.ts';
 
 /** Penyimpan keadaan saat halaman dimuat ulang, bila tersedia di lingkungan pratinjau. */
@@ -23,6 +24,7 @@ async function boot(saved: GameSnapshot | null | undefined) {
     await new Promise((done) => setTimeout(done, 30)); // beri layar kesempatan memperbarui teks
     const game = new Game(new World(terrain));
     game.start();
+    mountUi(game, $('#ui-root'));
     $('#loading').hidden = true;
     if (location.hostname === 'localhost') Object.assign(window, { game });
     hot?.snapshot?.(() => game.snapshot());

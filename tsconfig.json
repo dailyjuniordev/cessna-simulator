@@ -8,6 +8,7 @@
     "checkJs": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
+    "jsx": "react-jsx",
     "strict": false,
     "skipLibCheck": true,
     "types": ["bun"]

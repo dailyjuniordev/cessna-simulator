@@ -12,6 +12,9 @@ import type { KeySensitivity } from '../input/bindings.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
+import { Store } from '../core/Store.ts';
+import { readUiState } from './uiState.ts';
+import type { UiState } from './uiState.ts';
 import { RudderCoach } from './RudderCoach.ts';
 import { InputManager } from '../input/InputManager.ts';
 import { TouchControls } from '../input/TouchControls.ts';
@@ -39,6 +42,8 @@ import type { World } from '../world/World.ts';
 const PHYSICS_HZ = 120, TIME_SCALES = [1, 2, 4];
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
+/** Jeda antar kiriman keadaan ke antarmuka React (detik). */
+const UI_INTERVAL = 0.1;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Data polos untuk melanjutkan penerbangan setelah halaman diperbarui. */
@@ -74,6 +79,8 @@ export class Game {
   isLandscapeTouch: boolean;
   fps = 60;
   sinceAdapt = 0;
+  readonly ui: Store<UiState>;
+  private sincePublish = 0;
 
   constructor(world: World) {
     this.world = world;
@@ -95,6 +102,7 @@ export class Game {
     this.loop.isPaused = true;
     this.showInstruments = load('instruments', true);
     this.isLandscapeTouch = this.#isLandscapeTouch();
+    this.ui = new Store(readUiState(this));
     this.#bindView();
     this.#layout();
   }
@@ -320,7 +328,17 @@ export class Game {
     }
     this.fps += (1 / Math.max(dt, 0.004) - this.fps) * 0.03;
     this.sinceAdapt += dt;
+    this.#publish(dt);
     if (this.sinceAdapt > 1.5) { this.sinceAdapt = 0; this.view.adaptResolution(this.fps); }
+  }
+
+  /** Kirim keadaan ke React kira-kira 10 kali per detik, atau segera bila mode, jeda, atau kamera berganti. */
+  #publish(dt: number) {
+    this.sincePublish += dt;
+    const shown = this.ui.get();
+    if (this.sincePublish < UI_INTERVAL && shown.mode === this.mode && shown.isPaused === this.loop.isPaused && shown.view === this.view.rig.view) return;
+    this.sincePublish = 0;
+    this.ui.set(readUiState(this));
   }
 
   /** Seret untuk melihat sekeliling, cubit atau gulir untuk memperbesar. */

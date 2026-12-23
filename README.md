@@ -24,12 +24,13 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 | Folder | Isi | Boleh bergantung pada |
 | --- | --- | --- |
 | `src/config` | Data: pesawat, bandara, cuaca, misi, checklist | `core` |
-| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG | tidak ada |
+| `src/core` | Vektor, satuan, loop waktu tetap, pembaca PNG, `Store` | tidak ada |
 | `src/sim` | Fisika dan sistem pesawat. Tidak mengenal layar | `config`, `core` |
 | `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
 | `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
 | `src/input` | Keyboard, mouse, gamepad, layar sentuh | `core` |
-| `src/ui` | Menu, panel instrumen, peta, dialog | `sim`, `world` |
+| `src/ui` | Menu, panel instrumen, peta, dialog (lama, sedang dipindah ke `app`) | `sim`, `world` |
+| `src/app` | Antarmuka React: membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
 | `src/audio` | Suara Web Audio | `core` |
 | `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
 | `tests` | Berjalan di Bun (`node:test`) tanpa browser | |
