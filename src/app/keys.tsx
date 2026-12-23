@@ -1,0 +1,48 @@
+/** Daftar tombol dan panduan kontrol. */
+import { Fragment } from 'react';
+import { isTouchDevice } from '../core/device.ts';
+import { CONTROL_GUIDE, ESSENTIALS } from '../input/bindings.ts';
+import type { GuideGroup } from '../input/bindings.ts';
+
+/** Pecah label seperti "A D / ← →" menjadi tombol terpisah; label kata seperti "Num 2" atau "Seret mouse" tetap utuh. */
+function KeyCaps({ label }: { label: string }) {
+  return label.split(' / ').map((choice, index) => {
+    const parts = choice.split(' '), caps = parts.every((part) => part.length <= 2) ? parts : [choice];
+    return (
+      <Fragment key={index}>
+        {index > 0 && <span className="key-or">/</span>}
+        {caps.map((cap, i) => <kbd key={i}>{cap}</kbd>)}
+      </Fragment>
+    );
+  });
+}
+
+export function KeyRows({ rows, className = 'keys' }: { rows: Array<[string, string]>; className?: string }) {
+  return (
+    <dl className={className}>
+      {rows.map(([key, use]) => <div key={key}><dt><KeyCaps label={key} /></dt><dd>{use}</dd></div>)}
+    </dl>
+  );
+}
+
+function Guide({ groups }: { groups: GuideGroup[] }) {
+  return (
+    <div className="guide">
+      {groups.map(({ title, rows }) => <section key={title} className="key-group"><h3>{title}</h3><KeyRows rows={rows} /></section>)}
+    </div>
+  );
+}
+
+/** Kontrol terpenting untuk perangkat yang sedang dipakai. */
+export const Essentials = () => <KeyRows rows={ESSENTIALS[isTouchDevice() ? 'touch' : 'keyboard']} className="keys compact" />;
+
+/** Semua kontrol: layar sentuh, atau keyboard ditambah gamepad. */
+export function ControlGuide() {
+  if (isTouchDevice()) return <Guide groups={CONTROL_GUIDE.touch} />;
+  return (
+    <>
+      <Guide groups={CONTROL_GUIDE.keyboard} />
+      <details className="guide-more"><summary>Memakai gamepad?</summary><Guide groups={CONTROL_GUIDE.gamepad} /></details>
+    </>
+  );
+}

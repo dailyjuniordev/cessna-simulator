@@ -1,0 +1,33 @@
+/** Isi lembar dialog sebagai data polos; komponen React Dialog yang menggambarnya. */
+import type { Scenario } from '../config/scenarios.ts';
+import { Store } from '../core/Store.ts';
+import type { LandingResult } from './LandingJudge.ts';
+
+/** Hasil `Progress.complete` yang ditampilkan sebagai bintang. */
+export interface MissionOutcome { stars: number; gained: number; unlocked: string | null }
+
+export type DialogPart =
+  | { type: 'briefing'; scenario: Scenario; isManualRudder: boolean }
+  | { type: 'essentials' }
+  | { type: 'controls' }
+  | { type: 'logbook' }
+  | { type: 'rewards'; outcome: MissionOutcome | null; unlockedName?: string; stampName?: string; streak?: number }
+  | { type: 'grades'; result: LandingResult };
+
+/** Tombol pertama menjadi tombol utama. */
+export type DialogButton = [label: string, act: () => void];
+
+export interface DialogContent { title: string; text?: string; body?: DialogPart[]; buttons: DialogButton[]; wide?: boolean }
+
+export class DialogController {
+  readonly store = new Store<{ content: DialogContent | null }>({ content: null });
+
+  get isOpen() { return this.store.get().content !== null; }
+
+  open(content: DialogContent) { this.store.set({ content }); }
+
+  close() { this.store.set({ content: null }); }
+
+  /** Tutup dialog lalu jalankan aksi tombol. */
+  press([, act]: DialogButton) { this.close(); act(); }
+}

@@ -29,8 +29,8 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 | `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
 | `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
 | `src/input` | Keyboard, mouse, gamepad, layar sentuh | `core` |
-| `src/ui` | Panel instrumen, peta, dialog, HUD (lama, sedang dipindah ke `app`) | `sim`, `world` |
-| `src/app` | Antarmuka React (sudah: menu). Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
+| `src/ui` | Panel instrumen, peta, HUD (lama, sedang dipindah ke `app`) | `sim`, `world` |
+| `src/app` | Antarmuka React (sudah: menu, dialog). Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
 | `src/audio` | Suara Web Audio | `core` |
 | `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
 | `tests` | Berjalan di Bun (`node:test`) tanpa browser | |

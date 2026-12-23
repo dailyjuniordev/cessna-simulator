@@ -24,12 +24,13 @@ import { Simulation } from '../sim/Simulation.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import { WindField } from '../sim/WindField.ts';
 import { load, save } from '../core/storage.ts';
-import { Dialog, briefing, controlGuide, essentialList, gradeList, isTouchDevice } from '../ui/Dialog.js';
+import { isTouchDevice } from '../core/device.ts';
+import { DialogController } from './DialogController.ts';
+import type { DialogPart } from './DialogController.ts';
 import { Hud } from '../ui/Hud.js';
 import { InstrumentPanel } from '../ui/InstrumentPanel.js';
 import { MiniMap } from '../ui/MiniMap.js';
 import { SystemsPanel } from '../ui/SystemsPanel.js';
-import { logbookBody, missionRewards } from '../ui/badges.js';
 import { $ } from '../ui/dom.js';
 import { LandingJudge } from './LandingJudge.ts';
 import { Navigation } from './Navigation.ts';
@@ -64,7 +65,7 @@ export class Game {
   readonly navigation: Navigation;
   readonly judge: LandingJudge;
   readonly hud: Hud;
-  readonly dialog: Dialog;
+  readonly dialog = new DialogController();
   readonly panel: InstrumentPanel;
   readonly map: MiniMap;
   readonly touch: TouchControls;
@@ -95,7 +96,6 @@ export class Game {
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
     this.hud = new Hud((action) => this.act(action));
-    this.dialog = new Dialog();
     this.panel = new InstrumentPanel($('#panel'), WALET_180);
     this.map = new MiniMap($('#map-canvas'), world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.hud.alert(`Tujuan: ${code}`, 1.8); });
     this.touch = new TouchControls($('#deck'), this.input, () => (this.mode === 'flying' ? this.sim : null));
@@ -159,7 +159,7 @@ export class Game {
     this.loop.isPaused = true;
     this.dialog.open({
       title: this.scenario.name, text: this.scenario.summary, wide: true,
-      body: briefing(this.scenario, (isOn) => save('briefing', isOn), { isManualRudder: this.sim.assists.autoRudder === 0 }),
+      body: [{ type: 'briefing', scenario: this.scenario, isManualRudder: this.sim.assists.autoRudder === 0 }],
       buttons: [['Mulai terbang', () => this.#resume()], ['Kembali ke menu', () => this.toMenu()]],
     });
   }
@@ -172,7 +172,7 @@ export class Game {
     this.dialog.open({
       title: 'Kontrol', wide: true,
       text: isTouchDevice() ? 'Kontrol ada di bagian bawah layar.' : 'Keyboard, dengan pilihan gamepad di bawah. Tombol yang sedang dibutuhkan juga tertulis di kotak tugas.',
-      body: controlGuide(),
+      body: [{ type: 'controls' }],
       buttons: [[label, () => { if (back) back(); else if (isFlying) this.#resume(); }]],
     });
   }
@@ -181,7 +181,7 @@ export class Game {
   showLogbook() {
     this.dialog.open({
       title: 'Buku log pilot', wide: true, text: 'Catatan semua penerbanganmu di perangkat ini.',
-      body: logbookBody(this.progress, this.world.airports), buttons: [['Tutup', () => {}]],
+      body: [{ type: 'logbook' }], buttons: [['Tutup', () => {}]],
     });
   }
 
@@ -256,7 +256,7 @@ export class Game {
     this.progress.save();
     const speed = this.loop.timeScale;
     this.dialog.open({
-      title: 'Jeda', text: this.scenario.name, body: [essentialList()],
+      title: 'Jeda', text: this.scenario.name, body: [{ type: 'essentials' }],
       buttons: [
         ['Lanjut terbang', () => this.#resume()],
         ['Semua kontrol', () => this.showControls(() => this.#pause())],
@@ -291,7 +291,7 @@ export class Game {
       this.audio.play('crash');
       this.progress.crash();
       const outcome = this.#isMission && !this.runner.isFinished ? { stars: 0, gained: 0, unlocked: null as string | null } : null;
-      this.#finish({ title: 'Kecelakaan', text: `${event.reason}.`, body: missionRewards(outcome, {}) });
+      this.#finish({ title: 'Kecelakaan', text: `${event.reason}.`, body: [{ type: 'rewards', outcome }] });
     }
   }
 
@@ -303,7 +303,7 @@ export class Game {
       this.loop.isPaused = true;
       const done = this.progress.complete(this.scenario.id, { stars: 3 });
       this.setup.progressChanged();
-      this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: missionRewards(done, { unlockedName: this.#name(done.unlocked) }), buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
+      this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: [{ type: 'rewards', outcome: done, unlockedName: this.#name(done.unlocked) }], buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
       return;
     }
     const result = this.judge.result();
@@ -315,20 +315,20 @@ export class Game {
       const daily = isOnTarget ? this.progress.recordDaily(this.scenario.date, result.total) : null;
       this.setup.progressChanged();
       const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(this.scenario.date)}.`;
-      this.#finish({ title: result.verdict, text, body: [...missionRewards(null, { stampName, streak: daily?.isNewDay ? daily.streak : 0 }), ...gradeList(result)], canContinue: true });
+      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'grades', result }], canContinue: true });
       return;
     }
     const done = this.progress.complete(this.scenario.id, { stars: this.#isMission && isOnTarget ? starsFor(result.total) : 0, score: result.total });
     this.setup.progressChanged();
-    const rewards = missionRewards(this.#isMission && target ? done : null, { unlockedName: this.#name(done.unlocked), stampName });
-    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [...rewards, ...gradeList(result)], canContinue: true });
+    const rewards: DialogPart = { type: 'rewards', outcome: this.#isMission && target ? done : null, unlockedName: this.#name(done.unlocked), stampName };
+    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [rewards, { type: 'grades', result }], canContinue: true });
   }
 
   /** Misi jalur belajar (bukan terbang bebas) yang memberi bintang. */
   get #isMission() { return PATH.includes(this.scenario.id); }
   #name(id: string | null) { return SCENARIOS.find((item) => item.id === id)?.name; }
 
-  #finish({ title, text, body = [], canContinue = false }: { title: string; text: string; body?: Node[]; canContinue?: boolean }) {
+  #finish({ title, text, body = [], canContinue = false }: { title: string; text: string; body?: DialogPart[]; canContinue?: boolean }) {
     this.loop.isPaused = true;
     this.mode = 'over';
     this.input.isEnabled = false;

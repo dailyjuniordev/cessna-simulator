@@ -49,7 +49,7 @@ export const CONTROL_GUIDE: Record<Device, GuideGroup[]> = {
 };
 
 /** Kontrol paling penting untuk penerbangan pertama. */
-export const ESSENTIALS = {
+export const ESSENTIALS: Record<'keyboard' | 'touch', Array<[string, string]>> = {
   keyboard: [['P', 'Lepas rem parkir'], ['R / F', 'Tambah/kurangi gas'], ['S / W', 'Tarik/dorong kemudi'], ['A / D', 'Miring untuk berbelok'], ['G / T', 'Flap turun / naik'], ['Spasi', 'Rem'], ['?', 'Semua kontrol']],
   touch: [['Parkir', 'Lepas rem parkir'], ['Tuas Gas', 'Seret ke atas untuk tambah gas'], ['Stik bulat', 'Seret ke bawah untuk naik, ke samping untuk belok'], ['Flap + / Flap −', 'Flap turun / naik'], ['Rem', 'Tahan untuk mengerem']],
 };
