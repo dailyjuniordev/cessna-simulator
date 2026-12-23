@@ -123,3 +123,6 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .paper .daily-card.locked { cursor: not-allowed; filter: saturate(.3); opacity: .75; }
 .paper .daily-card.locked .daily-top b::before { content: "🔒"; }
 .paper .daily-card.nudge { animation: nudge .35s; }
+.option-toggle { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin-top: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.option-toggle input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; }
+.option-toggle small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--paper-soft); }

@@ -15,6 +15,7 @@ import { computeGear, findStrike } from './landingGear.ts';
 import { applyAssists, createAssistState } from './pilotAssist.ts';
 import { createEngineState, fuelBurned, gallonsToKg, stepPowerplant } from './powerplant.ts';
 import type { AircraftConfig } from '../config/aircraft.ts';
+import { createAutoTrimState, stepAutoTrim } from './autoTrim.ts';
 import type { Assists } from '../config/assists.ts';
 import type { Euler, Vec3 } from '../core/math.ts';
 import type { Controls } from './controls.ts';
@@ -43,6 +44,7 @@ function createState(aircraft: AircraftConfig, start: StartState, altitude: numb
     instruments: createInstrumentState(start.headingDeg),
     autopilot: createAutopilotState(),
     assist: createAssistState(),
+    autoTrim: createAutoTrimState(),
     alpha: 0, beta: 0, stalled: 0, alphaDot: 0,
     onGround: !isAirborne, contacts: [!isAirborne, !isAirborne, !isAirborne, false],
     airborneTime: isAirborne ? 10 : 0,
@@ -221,8 +223,9 @@ export class Simulation {
       if (!s.electrical.hasAvionics) s.autopilot.engaged = false;
       else stick = { ...stick, ...stepAutopilot(s.autopilot, s.instruments, s.rates, this.desiredTrackDeg, dt) };
     }
+    if (assists.autoTrim) controls.trim = stepAutoTrim(s.autoTrim, { stickPitch: controls.stick.pitch, airspeedKt: s.instruments.airspeedKt, isOff: s.onGround || s.autopilot.engaged, trim: controls.trim }, dt);
     const pull = stick.pitch >= 0 ? -stick.pitch * spec.elevatorUp : -stick.pitch * spec.elevatorDown;
-    const elevatorGoal = clamp(pull - controls.trim * spec.trimRange, -spec.elevatorUp, spec.elevatorDown);
+    const elevatorGoal = clamp(pull - (controls.trim + (assists.autoTrim ? s.autoTrim.correction : 0)) * spec.trimRange, -spec.elevatorUp, spec.elevatorDown);
     const move = (key: 'elevator' | 'aileron' | 'rudder', goal: number) => { s.surfaces[key] = slew(s.surfaces[key], goal, spec.slewPerSecond, dt); };
     move('elevator', elevatorGoal);
     move('aileron', stick.roll * spec.aileron);

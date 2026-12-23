@@ -90,6 +90,12 @@ export function Menu() {
           <legend>Realisme</legend>
           <Segments options={labelled(REALISM)} value={settings.realism} onPick={(realism) => game.configure({ realism })} />
           <p className="note">{REALISM[settings.realism].note}</p>
+          {REALISM[settings.realism].autoTrim && (
+            <label className="option-toggle">
+              <input type="checkbox" checked={settings.autoTrim} onChange={(event) => game.configure({ autoTrim: event.target.checked })} />
+              <span>Trim otomatis <small>Lepas stik dan kecepatan ditahan. Matikan untuk mengatur trim sendiri.</small></span>
+            </label>
+          )}
         </fieldset>
         <fieldset id="keys" className="keyboard-only">
           <legend>Kepekaan keyboard</legend>
