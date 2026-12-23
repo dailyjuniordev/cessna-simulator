@@ -1,8 +1,8 @@
-/** Akar antarmuka React. Kontrol sentuh menyusul pindah ke sini. */
+/** Akar antarmuka React. Pemandangan 3D, panel instrumen, dan peta tetap digambar Game di kanvas. */
 import { Dialog } from './Dialog.tsx';
-import { Hud } from './Hud.tsx';
+import { Flight } from './Flight.tsx';
 import { Menu } from './Menu.tsx';
 
 export function App() {
-  return <><Menu /><Hud /><Dialog /></>;
+  return <><Menu /><Flight /><Dialog /></>;
 }

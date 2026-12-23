@@ -28,9 +28,9 @@ karena data medan dimuat game saat berjalan. Port bisa diganti dengan `PORT=5174
 | `src/sim` | Fisika dan sistem pesawat. Tidak mengenal layar | `config`, `core` |
 | `src/world` | Medan, landasan, permukaan tanah | `config`, `core` |
 | `src/render` | Three.js: medan, langit, pesawat, kamera | `sim` (baca saja), `world` |
-| `src/input` | Keyboard, mouse, gamepad, layar sentuh | `core` |
-| `src/ui` | Panel instrumen dan peta di canvas (lama, sedang dipindah ke `app`) | `sim`, `world` |
-| `src/app` | Antarmuka React (sudah: menu, dialog, HUD, checklist, Sistem). Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
+| `src/input` | Keyboard, mouse, gamepad; nilai kontrol sentuh diisi dek React | `core` |
+| `src/ui` | Gambar kanvas: panel instrumen dan peta (JavaScript) | `sim`, `world` |
+| `src/app` | Antarmuka React: menu, dialog, HUD, laci, dan kontrol sentuh. Membaca `game.ui` dengan `useUi`, mengirim perintah lewat `game.act` | `game/uiState`, `core` |
 | `src/audio` | Suara Web Audio | `core` |
 | `src/game` | Pengatur: menyambungkan semuanya, misi, penilaian | semua |
 | `tests` | Berjalan di Bun (`node:test`) tanpa browser | |

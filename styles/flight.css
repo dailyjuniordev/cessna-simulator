@@ -1,5 +1,4 @@
 #flight { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; }
-#hud-root { display: contents; }
 #flight button, #flight .drawer, #flight [role="slider"], #stick, #rudder { pointer-events: auto; }
 
 #flight {

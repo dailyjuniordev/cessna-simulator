@@ -18,7 +18,7 @@ export class InputManager {
   keyboard = { pitch: 0, roll: 0, yaw: 0 };
   heldTime = { pitch: 0, roll: 0, yaw: 0 };
   sensitivity: KeySensitivity = 'normal';
-  /** Diisi oleh TouchControls. */
+  /** Diisi oleh kontrol sentuh di dek bawah. */
   readonly touch = { pitch: 0, roll: 0, yaw: 0, brake: 0, isActive: false };
   readonly mouse = { isOn: false, pitch: 0, roll: 0 };
   private readonly padButtons: boolean[] = [];

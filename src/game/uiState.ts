@@ -32,6 +32,8 @@ export interface UiState {
   chips: Chip[];
   /** Hanya diisi saat laci checklist terbuka. */
   checklist: ChecklistView | null;
+  /** Posisi tuas gas 0–1. */
+  throttle: number;
   /** Hanya diisi saat laci Sistem terbuka. */
   systems: SystemsView | null;
 }
@@ -63,6 +65,7 @@ export function readUiState(game: Game): UiState {
     wind: isFlying ? windDisplay(sim, isCompact) : null,
     chips: isFlying ? flightChips(sim, game.navigation.reading, game.loop.timeScale, isCompact) : [],
     checklist: isFlying && game.drawer === 'checklist' ? checklistView(sim) : null,
+    throttle: isFlying ? Math.round(sim.controls.throttle * 100) / 100 : 0,
     systems: isFlying && game.drawer === 'systems' ? systemsView(sim) : null,
   };
 }

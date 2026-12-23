@@ -1,9 +1,10 @@
 /** Angka utama, toolbar, label peringatan, kotak tugas, pesan singkat, dan checklist di atas pemandangan. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { isTouchDevice } from '../core/device.ts';
 import type { DrawerName } from '../game/uiState.ts';
 import { VIEWS } from '../render/CameraRig.ts';
+import { CanvasSlot } from './CanvasSlot.tsx';
+import { Deck } from './Deck.tsx';
 import { useGame, useUi } from './gameContext.ts';
 import { SystemsDrawer } from './SystemsDrawer.tsx';
 
@@ -13,9 +14,30 @@ const TASK_FULL_MS = 6000;
 const SECONDARY = ['systems', 'checklist', 'help'];
 const DRAWERS: readonly string[] = ['map', 'systems', 'checklist'] satisfies DrawerName[];
 
-export function Hud() {
-  const container = document.getElementById('hud-root');
-  return container && createPortal(<><Topbar /><Chips /><Task /><Alert /><SystemsDrawer /><ChecklistDrawer /></>, container);
+/** Lapisan penerbangan di atas pemandangan; tersembunyi di menu. */
+export function Flight() {
+  const isHidden = useUi((state) => state.mode === 'menu');
+  return (
+    <main id="flight" hidden={isHidden}>
+      <Topbar /><Chips /><Task /><Alert />
+      <MapDrawer /><SystemsDrawer /><ChecklistDrawer />
+      <Deck />
+    </main>
+  );
+}
+
+/** Peta bergerak; ketuk bandara untuk menjadikannya tujuan. */
+function MapDrawer() {
+  const game = useGame(), isOpen = useUi((state) => state.drawer === 'map');
+  return (
+    <aside id="map" className="drawer" hidden={!isOpen}>
+      <CanvasSlot canvas={game.canvases.map} />
+      <div className="map-tools">
+        <button type="button" aria-label="Perbesar peta" onClick={() => game.map.zoom(0.6)}>+</button>
+        <button type="button" aria-label="Perkecil peta" onClick={() => game.map.zoom(1.6)}>−</button>
+      </div>
+    </aside>
+  );
 }
 
 function Topbar() {

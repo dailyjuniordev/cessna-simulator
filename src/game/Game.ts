@@ -19,7 +19,6 @@ import type { DrawerName, UiState } from './uiState.ts';
 import type { ScenarioStep } from '../config/scenarios.ts';
 import { RudderCoach } from './RudderCoach.ts';
 import { InputManager } from '../input/InputManager.ts';
-import { TouchControls } from '../input/TouchControls.ts';
 import { SceneRenderer } from '../render/SceneRenderer.ts';
 import { Simulation } from '../sim/Simulation.ts';
 import { alignHeading } from '../sim/instruments.ts';
@@ -48,6 +47,7 @@ const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
 const UI_INTERVAL = 0.1;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const createCanvas = (id: string, label: string) => Object.assign(document.createElement('canvas'), { id, ariaLabel: label });
 
 /** Data polos untuk melanjutkan penerbangan setelah halaman diperbarui. */
 export interface GameSnapshot { settings: Settings; sim: SimSnapshot; step: number; elapsed: number; view: ViewId }
@@ -67,7 +67,8 @@ export class Game {
   readonly dialog = new DialogController();
   readonly panel: InstrumentPanel;
   readonly map: MiniMap;
-  readonly touch: TouchControls;
+  /** Kanvas yang digambar Game; komponen React menempelkannya ke tempatnya. */
+  readonly canvases = { panel: createCanvas('panel', 'Panel instrumen'), map: createCanvas('map-canvas', 'Peta bergerak') };
   readonly loop: FixedLoop;
   scenario: Scenario;
   weather: Weather;
@@ -99,9 +100,8 @@ export class Game {
     this.audio = new AudioEngine();
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
-    this.panel = new InstrumentPanel($('#panel'), WALET_180);
-    this.map = new MiniMap($('#map-canvas'), world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
-    this.touch = new TouchControls($('#deck'), this.input, () => (this.mode === 'flying' ? this.sim : null));
+    this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
+    this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.prepare(this.setup.scenario);
     this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt) => this.#render(dt) });
     this.loop.isPaused = true;
@@ -143,7 +143,6 @@ export class Game {
     this.input.sensitivity = this.setup.settings.keys;
     this.mode = 'flying';
     this.input.isEnabled = true;
-    $('#flight').hidden = false;
     this.loop.timeScale = 1; this.loop.isPaused = false;
     this.#setView(this.#startView());
     this.#setTask(0);
@@ -194,7 +193,6 @@ export class Game {
     this.dialog.close();
     this.input.isEnabled = false;
     this.loop.isPaused = true;
-    $('#flight').hidden = true;
     this.#closeDrawers();
     this.prepare(this.setup.scenario);
     this.layout();
@@ -251,9 +249,6 @@ export class Game {
   /** Kokpit memakai panel instrumen; kamera luar memakai angka di atas, dengan panel ringkas bila dinyalakan. */
   #setView(id: ViewId) {
     this.view.rig.setView(id);
-    const deck = $('#deck'), isCockpit = id === 'cockpit';
-    deck.classList.toggle('has-panel', isCockpit);
-    deck.classList.toggle('compact', !isCockpit && this.instrumentsOn);
     this.#refreshUi();
     this.layout();
   }
@@ -263,13 +258,11 @@ export class Game {
     this.#closeDrawers();
     if (!isOpen) return;
     this.drawer = name;
-    if (name === 'map') $('#map').hidden = false;
     this.#refreshUi();
   }
 
   #closeDrawers() {
     this.drawer = null;
-    $('#map').hidden = true;
     this.#refreshUi();
   }
 
@@ -277,8 +270,6 @@ export class Game {
   #setTask(index: number | null) {
     const step = index === null ? null : this.runner.step;
     this.task = step ? { step, index, count: this.scenario.steps.length } : null;
-    for (const node of document.querySelectorAll('#deck .hint')) node.classList.remove('hint');
-    if (step?.action) for (const node of document.querySelectorAll(`#deck [data-focus~="${step.action}"]`)) node.classList.add('hint');
     this.#refreshUi();
   }
 
@@ -393,7 +384,6 @@ export class Game {
     this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt);
     this.audio.update(this.sim, { isInside: this.view.rig.view === 'cockpit', isPaused: !isFlying, rain: this.weather.rain });
     if (this.mode === 'flying') {
-      this.touch.update();
       if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
       if (this.drawer === 'map') this.map.update(this.sim, this.navigation.reading);
     }
@@ -428,14 +418,7 @@ export class Game {
     });
     for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (event) => { pointers.delete((event as PointerEvent).pointerId); rig.isLooking = pointers.size > 0; });
     canvas.addEventListener('wheel', (event) => { event.preventDefault(); rig.zoom(Math.exp(-event.deltaY * 0.0012)); }, { passive: false });
-    for (const button of document.querySelectorAll('[data-zoom]')) button.addEventListener('click', () => this.map.zoom(Number((button as HTMLElement).dataset.zoom)));
-    // Tombol lama di dek (flap, trim, parkir) masih memakai atribut data-action.
-    $('#flight').addEventListener('click', (event: MouseEvent) => {
-      const button = (event.target as HTMLElement).closest<HTMLElement>('#deck [data-action]');
-      if (button) this.act(button.dataset.action ?? '');
-    });
     new ResizeObserver(() => this.layout()).observe(document.body);
-    new ResizeObserver(() => this.layout()).observe($('#deck'));
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
   }
 
@@ -453,14 +436,14 @@ export class Game {
     const { covered } = this.view, isPortrait = innerWidth < innerHeight;
     const isTouch = document.body.classList.contains('touch');
     const topbarBottom = document.getElementById('topbar')?.getBoundingClientRect().bottom ?? 0;
+    const deck = document.getElementById('deck'), menu = document.getElementById('menu');
     document.body.style.setProperty('--hud-bottom', `${Math.round(topbarBottom)}px`);
-    document.body.style.setProperty('--deck-top', `${Math.round($('#deck').getBoundingClientRect().top)}px`);
+    if (deck) document.body.style.setProperty('--deck-top', `${Math.round(deck.getBoundingClientRect().top)}px`);
     covered.left = 0; covered.bottom = 0; covered.top = 0;
-    const isOverlay = $('#deck').classList.contains('compact') && !isTouch;
-    const menu = document.getElementById('menu');
-    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu?.offsetHeight ?? 0; else covered.left = menu?.offsetWidth ?? 0; } else if (!isOverlay) covered.bottom = $('#deck').offsetHeight;
+    const isOverlay = Boolean(deck?.classList.contains('compact')) && !isTouch;
+    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu?.offsetHeight ?? 0; else covered.left = menu?.offsetWidth ?? 0; } else if (!isOverlay) covered.bottom = deck?.offsetHeight ?? 0;
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
-    if (this.mode !== 'menu' && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test($('#deck').className)) covered.bottom = innerHeight - $('#panel').getBoundingClientRect().top;
+    if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
     if (this.mode !== 'menu' && isTouch) covered.top = topbarBottom + TASK_ROOM;
     this.view.resize(innerWidth, innerHeight);

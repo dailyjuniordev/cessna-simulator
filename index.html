@@ -24,31 +24,6 @@
 
 <div id="ui-root"></div>
 
-<main id="flight" hidden>
-  <div id="hud-root"></div>
-
-  <aside id="map" class="drawer" hidden>
-    <canvas id="map-canvas" aria-label="Peta bergerak"></canvas>
-    <div class="map-tools"><button data-zoom="0.6" aria-label="Perbesar peta">+</button><button data-zoom="1.6" aria-label="Perkecil peta">−</button></div>
-  </aside>
-
-  <div id="deck">
-    <div id="left-controls" class="touch-only">
-      <div id="throttle" role="slider" aria-label="Gas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-focus="throttle"><i>Gas</i></div>
-      <div class="pad">
-        <button data-action="flapsDown" data-focus="flaps">Flap +</button>
-        <button data-action="flapsUp">Flap −</button>
-        <button data-action="trimUp" data-focus="trim">Trim ▲</button>
-        <button data-action="trimDown">Trim ▼</button>
-        <button id="brake" data-focus="brakes">Rem</button>
-        <button data-action="parkingBrake" data-focus="parkingBrake">Parkir</button>
-      </div>
-    </div>
-    <canvas id="panel" aria-label="Panel instrumen"></canvas>
-    <div id="rudder" class="touch-only" aria-label="Rudder" data-focus="rudder"><i></i><span>Rudder</span></div>
-    <div id="stick" class="touch-only" aria-label="Kemudi" data-focus="pitch roll"><i></i></div>
-  </div>
-</main>
 
 <script type="module" src="src/main.ts"></script>
 </body>
