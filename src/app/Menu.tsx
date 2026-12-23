@@ -14,7 +14,7 @@ import { KEY_SENSITIVITY } from '../input/bindings.ts';
 import { QUALITY } from '../render/SceneRenderer.ts';
 import { useGame, useSetup, useUi } from './gameContext.ts';
 import { MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
-import { Segments } from './Segments.tsx';
+import { Segments, labelled } from './Segments.tsx';
 import { Stars } from './Stars.tsx';
 
 const pathOrder = (scenario: Scenario) => (PATH.includes(scenario.id) ? PATH.indexOf(scenario.id) : PATH.length);
@@ -88,17 +88,17 @@ export function Menu() {
         {settings.scenario === 'bebas' && <FreeFields />}
         <fieldset id="realism">
           <legend>Realisme</legend>
-          <Segments options={REALISM} value={settings.realism} onPick={(realism) => game.configure({ realism })} />
+          <Segments options={labelled(REALISM)} value={settings.realism} onPick={(realism) => game.configure({ realism })} />
           <p className="note">{REALISM[settings.realism].note}</p>
         </fieldset>
         <fieldset id="keys" className="keyboard-only">
           <legend>Kepekaan keyboard</legend>
-          <Segments options={KEY_SENSITIVITY} value={settings.keys} onPick={(keys) => game.configure({ keys })} />
+          <Segments options={labelled(KEY_SENSITIVITY)} value={settings.keys} onPick={(keys) => game.configure({ keys })} />
           <p className="note">{(KEY_SENSITIVITY[settings.keys] ?? KEY_SENSITIVITY.normal).note}</p>
         </fieldset>
         <fieldset id="quality">
           <legend>Grafis</legend>
-          <Segments options={QUALITY} value={settings.quality} onPick={(quality) => game.configure({ quality })} />
+          <Segments options={labelled(QUALITY)} value={settings.quality} onPick={(quality) => game.configure({ quality })} />
         </fieldset>
         <details id="credits">
           <summary>Sumber data</summary>

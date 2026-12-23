@@ -5,6 +5,7 @@ import { isTouchDevice } from '../core/device.ts';
 import type { DrawerName } from '../game/uiState.ts';
 import { VIEWS } from '../render/CameraRig.ts';
 import { useGame, useUi } from './gameContext.ts';
+import { SystemsDrawer } from './SystemsDrawer.tsx';
 
 /** Lama kotak tugas tampil penuh sebelum mengecil di layar sentuh. */
 const TASK_FULL_MS = 6000;
@@ -14,7 +15,7 @@ const DRAWERS: readonly string[] = ['map', 'systems', 'checklist'] satisfies Dra
 
 export function Hud() {
   const container = document.getElementById('hud-root');
-  return container && createPortal(<><Topbar /><Chips /><Task /><Alert /><ChecklistDrawer /></>, container);
+  return container && createPortal(<><Topbar /><Chips /><Task /><Alert /><SystemsDrawer /><ChecklistDrawer /></>, container);
 }
 
 function Topbar() {

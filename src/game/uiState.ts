@@ -5,6 +5,8 @@ import type { ViewId } from '../render/CameraRig.ts';
 import type { Game } from './Game.ts';
 import { checklistView, flightChips, isCompactScreen, windDisplay } from './hud.ts';
 import type { ChecklistView, Chip, WindDisplay } from './hud.ts';
+import { systemsView } from './systems.ts';
+import type { SystemsView } from './systems.ts';
 
 export interface FlightReadout { speedKt: number; altitudeFt: number; headingDeg: number; climbFpm: number }
 
@@ -30,6 +32,8 @@ export interface UiState {
   chips: Chip[];
   /** Hanya diisi saat laci checklist terbuka. */
   checklist: ChecklistView | null;
+  /** Hanya diisi saat laci Sistem terbuka. */
+  systems: SystemsView | null;
 }
 
 export function readUiState(game: Game): UiState {
@@ -59,5 +63,6 @@ export function readUiState(game: Game): UiState {
     wind: isFlying ? windDisplay(sim, isCompact) : null,
     chips: isFlying ? flightChips(sim, game.navigation.reading, game.loop.timeScale, isCompact) : [],
     checklist: isFlying && game.drawer === 'checklist' ? checklistView(sim) : null,
+    systems: isFlying && game.drawer === 'systems' ? systemsView(sim) : null,
   };
 }

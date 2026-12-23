@@ -27,10 +27,10 @@ import { WindField } from '../sim/WindField.ts';
 import { load, save } from '../core/storage.ts';
 import { isTouchDevice } from '../core/device.ts';
 import { DialogController } from './DialogController.ts';
+import { toggleAutopilot } from './systems.ts';
 import type { DialogPart } from './DialogController.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.js';
 import { MiniMap } from '../ui/MiniMap.js';
-import { SystemsPanel } from '../ui/SystemsPanel.js';
 import { $ } from '../ui/dom.js';
 import { LandingJudge } from './LandingJudge.ts';
 import { Navigation } from './Navigation.ts';
@@ -68,7 +68,6 @@ export class Game {
   readonly panel: InstrumentPanel;
   readonly map: MiniMap;
   readonly touch: TouchControls;
-  readonly systems: SystemsPanel;
   readonly loop: FixedLoop;
   scenario: Scenario;
   weather: Weather;
@@ -104,7 +103,6 @@ export class Game {
     this.map = new MiniMap($('#map-canvas'), world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.touch = new TouchControls($('#deck'), this.input, () => (this.mode === 'flying' ? this.sim : null));
     this.prepare(this.setup.scenario);
-    this.systems = new SystemsPanel(() => this.sim, (kind) => this.audio.play(kind));
     this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt) => this.#render(dt) });
     this.loop.isPaused = true;
     this.showInstruments = load('instruments', true);
@@ -236,9 +234,9 @@ export class Game {
       case 'trimUp': controls.trim = Math.min(controls.trim + 0.05, 1); break;
       case 'trimDown': controls.trim = Math.max(controls.trim - 0.05, -1); break;
       case 'parkingBrake': switches.parkingBrake = !switches.parkingBrake; this.audio.play('click'); break;
-      case 'autopilot': this.systems.toggleAutopilot(); this.showAlert(state.autopilot.engaged ? 'Autopilot menyala' : 'Autopilot mati', 1.6); break;
+      case 'autopilot': toggleAutopilot(this.sim); this.showAlert(state.autopilot.engaged ? 'Autopilot menyala' : 'Autopilot mati', 1.6); break;
       case 'alignHeading': alignHeading(state.instruments); break;
-      case 'map': case 'systems': case 'checklist': this.#toggleDrawer(action); this.systems.refresh(); break;
+      case 'map': case 'systems': case 'checklist': this.#toggleDrawer(action); break;
       case 'mouseYoke': this.input.mouse.isOn = !this.input.mouse.isOn; this.showAlert(this.input.mouse.isOn ? 'Kemudi mengikuti mouse' : 'Kemudi mouse mati', 1.6); break;
       case 'timeScale': this.loop.timeScale = TIME_SCALES[(TIME_SCALES.indexOf(this.loop.timeScale) + 1) % TIME_SCALES.length]; break;
       case 'pause': this.dialog.isOpen ? this.#resume() : this.#pause(); break;
@@ -265,13 +263,13 @@ export class Game {
     this.#closeDrawers();
     if (!isOpen) return;
     this.drawer = name;
-    if (name !== 'checklist') $(`#${name}`).hidden = false;
+    if (name === 'map') $('#map').hidden = false;
     this.#refreshUi();
   }
 
   #closeDrawers() {
     this.drawer = null;
-    $('#map').hidden = true; $('#systems').hidden = true;
+    $('#map').hidden = true;
     this.#refreshUi();
   }
 
@@ -283,6 +281,13 @@ export class Game {
     if (step?.action) for (const node of document.querySelectorAll(`#deck [data-focus~="${step.action}"]`)) node.classList.add('hint');
     this.#refreshUi();
   }
+
+  /** Ubah saklar atau autopilot dari panel Sistem, lalu perbarui antarmuka saat itu juga. */
+  readonly operate = (change: (sim: Simulation) => void, { sound = true } = {}) => {
+    change(this.sim);
+    if (sound) this.audio.play('click');
+    this.ui.set(readUiState(this));
+  };
 
   /** Pesan singkat di tengah atas layar. */
   showAlert(text: string, seconds = 3.5) {
@@ -391,7 +396,6 @@ export class Game {
       this.touch.update();
       if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
       if (this.drawer === 'map') this.map.update(this.sim, this.navigation.reading);
-      if (this.drawer === 'systems') this.systems.refresh();
     }
     this.fps += (1 / Math.max(dt, 0.004) - this.fps) * 0.03;
     this.sinceAdapt += dt;
