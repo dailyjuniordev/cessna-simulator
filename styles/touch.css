@@ -42,16 +42,17 @@
 @media (orientation: landscape) and (min-height: 600px) { .touch #panel { height: 30vh; } }
 /* Kokpit mendatar: hanya strip instrumen yang berlatar; tombol melayang di atas pemandangan seperti kamera luar. */
 @media (orientation: landscape) and (max-height: 600px) {
-  .touch { --deck-room: calc(150px + var(--safe-bottom)); }
-  .touch #deck { grid-template-columns: 172px minmax(0, 1fr) 112px; gap: 6px 10px; padding-block: 6px max(8px, var(--safe-bottom)); }
-  .touch #left-controls { height: 112px; gap: 6px; }
-  .touch #throttle { width: 46px; }
+  /* Tombol dan rudder setinggi 44 px, ukuran sentuh minimum yang disarankan. */
+  .touch { --deck-room: calc(160px + var(--safe-bottom)); }
+  .touch #deck { grid-template-columns: 172px minmax(0, 1fr) 124px; gap: 6px 10px; padding-block: 6px max(8px, var(--safe-bottom)); }
+  .touch #left-controls { height: 142px; gap: 6px; }
+  .touch #throttle { width: 50px; }
   .touch #throttle i { height: 26px; margin-bottom: -13px; font-size: 12px; line-height: 26px; }
   .touch .pad { gap: 5px; }
   .touch .pad button { font-size: 12.5px; border-radius: 12px; }
   .touch #panel { height: min(88px, 23vh); }
-  .touch #rudder { height: 32px; }
-  .touch #rudder i { width: 40px; height: 24px; margin-left: -20px; border-radius: 12px; }
+  .touch #rudder { height: 44px; border-radius: 22px; }
+  .touch #rudder i { width: 52px; height: 34px; margin-left: -26px; border-radius: 17px; }
   .touch #rudder span { font-size: 12px; }
   .touch .drawer { top: calc(var(--hud-bottom, 68px) + 6px); width: 300px; max-height: calc(100% - var(--hud-bottom, 68px) - 6px - var(--deck-room)); }
   .touch #map-canvas { height: calc(100vh - var(--hud-bottom, 68px) - 6px - var(--deck-room)); }
