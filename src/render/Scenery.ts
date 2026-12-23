@@ -26,6 +26,8 @@ class ScatterLayer {
   /** Kunci sel yang sedang mengisi tiap petak. */
   readonly slots: Array<string | null>;
   readonly anchor = new THREE.Vector3();
+  /** Semua instance berubah, jadi seluruh buffer dikirim ulang alih-alih per sel. */
+  private isAllDirty = false;
 
   constructor({ geometry, material, cell, radius, perCell, place }: ScatterOptions) {
     this.cell = cell;
@@ -57,6 +59,7 @@ class ScatterLayer {
       }
     }
     if (filled) { this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
+    this.isAllDirty = false;
   }
 
   /** Titik acuan ikut berpindah supaya matriks instance tetap kecil dan presisi. */
@@ -65,11 +68,19 @@ class ScatterLayer {
     this.mesh.position.copy(this.anchor);
     this.slots.fill(null);
     for (let i = 0; i < this.mesh.count; i++) this.mesh.setMatrixAt(i, HIDDEN);
+    this.isAllDirty = true;
+    this.mesh.instanceMatrix.clearUpdateRanges();
+    this.mesh.instanceColor?.clearUpdateRanges();
   }
 
   #fill(slot: number, x: number, z: number) {
     const random = createRandom((x * 73856093) ^ (z * 19349663) ^ this.perCell);
     const items = this.place(random, x * this.cell, z * this.cell, this.cell, this.perCell);
+    if (!this.isAllDirty) {
+      // Kirim hanya bagian sel ini ke kartu grafis: 16 angka matriks dan 3 angka warna per instance.
+      this.mesh.instanceMatrix.addUpdateRange(slot * this.perCell * 16, this.perCell * 16);
+      this.mesh.instanceColor?.addUpdateRange(slot * this.perCell * 3, this.perCell * 3);
+    }
     for (let i = 0; i < this.perCell; i++) {
       const item = items[i], at = slot * this.perCell + i;
       if (!item) { this.mesh.setMatrixAt(at, HIDDEN); continue; }

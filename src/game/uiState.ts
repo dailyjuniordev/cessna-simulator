@@ -2,6 +2,7 @@
 import { TASK_HINTS } from '../input/bindings.ts';
 import { isTouchDevice } from '../core/device.ts';
 import type { ViewId } from '../render/CameraRig.ts';
+import type { QualityName } from '../render/SceneRenderer.ts';
 import type { Game } from './Game.ts';
 import { checklistView, flightChips, isCompactScreen, windDisplay } from './hud.ts';
 import type { ChecklistView, Chip, WindDisplay } from './hud.ts';
@@ -36,6 +37,10 @@ export interface UiState {
   throttle: number;
   /** Hanya diisi saat laci Sistem terbuka. */
   systems: SystemsView | null;
+  /** Kualitas grafis yang sedang dipakai; pada pilihan Otomatis bisa berubah sendiri. */
+  quality: QualityName;
+  /** Resolusi gambar dalam persen dari resolusi penuh. */
+  resolution: number;
 }
 
 export function readUiState(game: Game): UiState {
@@ -67,5 +72,7 @@ export function readUiState(game: Game): UiState {
     checklist: isFlying && game.drawer === 'checklist' ? checklistView(sim) : null,
     throttle: isFlying ? Math.round(sim.controls.throttle * 100) / 100 : 0,
     systems: isFlying && game.drawer === 'systems' ? systemsView(sim) : null,
+    quality: game.view.qualityName,
+    resolution: Math.round(game.governor.resolution * 100),
   };
 }

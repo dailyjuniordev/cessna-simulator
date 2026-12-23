@@ -11,6 +11,7 @@ import type { Scenario } from '../config/scenarios.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
+import { blendPose, copyPose } from '../sim/pose.ts';
 import { Store } from '../core/Store.ts';
 import { readUiState } from './uiState.ts';
 import { FlightSetup } from './FlightSetup.ts';
@@ -19,7 +20,9 @@ import type { DrawerName, UiState } from './uiState.ts';
 import type { ScenarioStep } from '../config/scenarios.ts';
 import { RudderCoach } from './RudderCoach.ts';
 import { InputManager } from '../input/InputManager.ts';
-import { SceneRenderer } from '../render/SceneRenderer.ts';
+import { QUALITY, SceneRenderer } from '../render/SceneRenderer.ts';
+import type { QualityName } from '../render/SceneRenderer.ts';
+import { FrameGovernor } from '../render/FrameGovernor.ts';
 import { Simulation } from '../sim/Simulation.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import { WindField } from '../sim/WindField.ts';
@@ -28,6 +31,7 @@ import { isTouchDevice } from '../core/device.ts';
 import { DialogController } from './DialogController.ts';
 import { toggleAutopilot } from './systems.ts';
 import type { DialogPart } from './DialogController.ts';
+import type { Pose } from '../sim/pose.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.ts';
 import { MiniMap } from '../ui/MiniMap.ts';
 import { $ } from '../core/dom.ts';
@@ -40,6 +44,10 @@ import { ScenarioRunner, resolveStart } from './ScenarioRunner.ts';
 import type { World } from '../world/World.ts';
 
 const PHYSICS_HZ = 120, TIME_SCALES = [1, 2, 4];
+/** Lama pengukuran fps sebelum `governor` menilai (detik). */
+const GOVERNOR_PERIOD = 1.5, SETTLE_SECONDS = 0.5;
+/** Kualitas awal pilihan Otomatis. */
+const autoQuality = (): QualityName => (isTouchDevice() ? 'low' : 'medium');
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
@@ -73,14 +81,17 @@ export class Game {
   scenario: Scenario;
   weather: Weather;
   sim: Simulation;
+  /** Pose sebelum langkah fisika terakhir, untuk menghaluskan gambar. */
+  previousPose: Pose | null = null;
   runner: ScenarioRunner;
   rudderCoach: RudderCoach;
   showInstruments: boolean;
   /** Di HP mendatar instrumen ringkas menutup pesawat, jadi mati dulu; pilihan ini tidak disimpan. */
   showInstrumentsLandscape = false;
   isLandscapeTouch: boolean;
-  fps = 60;
-  sinceAdapt = 0;
+  readonly governor: FrameGovernor;
+  /** Gambar dan detik yang terkumpul sejak `governor` terakhir menilai. */
+  private frames = { count: 0, seconds: 0 };
   readonly ui: Store<UiState>;
   private sincePublish = 0;
   /** Laci yang terbuka di samping layar. */
@@ -96,14 +107,15 @@ export class Game {
     this.input = new InputManager((action) => this.act(action));
     this.progress = new Progress();
     this.setup = new FlightSetup(world, this.progress);
-    this.view = new SceneRenderer($('#view'), world, this.setup.settings.quality);
+    this.governor = new FrameGovernor(this.setup.settings.quality, autoQuality());
+    this.view = new SceneRenderer($('#view'), world, this.governor.level);
     this.audio = new AudioEngine();
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.prepare(this.setup.scenario);
-    this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt) => this.#render(dt) });
+    this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt, blend) => this.#render(dt, blend) });
     this.loop.isPaused = true;
     this.showInstruments = load('instruments', true);
     this.isLandscapeTouch = this.#isLandscapeTouch();
@@ -117,6 +129,7 @@ export class Game {
     this.scenario = scenario;
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
+    this.previousPose = null;
     this.sim = new Simulation({ aircraft: WALET_180, terrain: this.world, wind: new WindField(this.weather), assists: REALISM[this.setup.settings.realism], start: resolveStart(this.world, scenario) });
     this.sim.controls.throttle = scenario.start.throttle ?? 0;
     for (let i = 0; i < 40; i++) if (this.sim.state.onGround) this.sim.step(1 / PHYSICS_HZ); // suspensi mengendap
@@ -127,9 +140,11 @@ export class Game {
     this.rudderCoach = new RudderCoach(isTouchDevice() ? 'touch' : 'keyboard');
     this.judge.reset();
     this.map.trail = [];
+    this.view.setQuality(this.governor.level);
     this.view.setConditions(scenario.hour, this.weather);
     this.view.rig.setView('chase');
     this.view.prepare(this.sim);
+    this.#restartFrames();
   }
 
   /** `brief` menampilkan briefing misi bila pemain belum mematikannya. */
@@ -202,7 +217,13 @@ export class Game {
   configure(patch: Partial<Settings>) {
     const before = this.setup.settings;
     this.setup.update(patch);
-    if (patch.quality && patch.quality !== before.quality) { this.view.setQuality(patch.quality); this.prepare(this.setup.scenario); return; }
+    if (patch.quality && patch.quality !== before.quality) {
+      this.governor.choose(patch.quality, autoQuality());
+      this.#applyGraphics();
+      this.#restartFrames();
+      if (this.mode === 'menu') this.prepare(this.setup.scenario);
+      return;
+    }
     if (patch.free) {
       clearTimeout(this.previewTimer);
       this.previewTimer = window.setTimeout(() => { if (this.mode === 'menu') this.prepare(this.setup.scenario); }, PREVIEW_DELAY);
@@ -309,6 +330,7 @@ export class Game {
 
   #step(dt: number) {
     if (this.mode !== 'flying') return;
+    this.previousPose = copyPose(this.sim.state);
     this.sim.step(dt);
     if (!this.sim.state.onGround) this.progress.addAirborne(dt);
     this.judge.track(this.sim);
@@ -377,20 +399,40 @@ export class Game {
     this.dialog.open({ title, text, body, buttons });
   }
 
-  #render(dt: number) {
+  #render(dt: number, blend: number) {
     const isFlying = this.mode === 'flying' && !this.loop.isPaused;
     if (isFlying) this.input.apply(this.sim, dt);
     if (this.mode === 'menu' && !reducedMotion) this.view.rig.look.yaw += dt * 0.06;
-    this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt);
+    this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt, blendPose(this.previousPose, this.sim.state, blend));
     this.audio.update(this.sim, { isInside: this.view.rig.view === 'cockpit', isPaused: !isFlying, rain: this.weather.rain });
     if (this.mode === 'flying') {
       if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
       if (this.drawer === 'map') this.map.update(this.sim, this.navigation.reading);
     }
-    this.fps += (1 / Math.max(dt, 0.004) - this.fps) * 0.03;
-    this.sinceAdapt += dt;
     this.#publish(dt);
-    if (this.sinceAdapt > 1.5) { this.sinceAdapt = 0; this.view.adaptResolution(this.fps); }
+    this.#measureFrames(dt);
+  }
+
+  #measureFrames(dt: number) {
+    const frames = this.frames;
+    frames.seconds += dt;
+    if (frames.seconds <= 0) return;
+    frames.count++;
+    if (frames.seconds < GOVERNOR_PERIOD) return;
+    const isChanged = this.governor.review(frames.count / frames.seconds);
+    this.#restartFrames(isChanged);
+    if (isChanged) this.#applyGraphics({ canRebuild: this.mode !== 'flying' || this.#isLighter(this.governor.level) });
+  }
+
+  /** @param settle abaikan sebentar gambar berikutnya, yang masih memuat atau menyesuaikan ukuran */
+  #restartFrames(settle = true) { this.frames = { count: 0, seconds: settle ? -SETTLE_SECONDS : 0 }; }
+
+  /** Kualitas lebih berat dipasang di awal penerbangan berikutnya, supaya pemandangan tidak berganti di tengah terbang. */
+  #isLighter(level: QualityName) { return Object.keys(QUALITY).indexOf(level) < Object.keys(QUALITY).indexOf(this.view.qualityName); }
+
+  #applyGraphics({ canRebuild = true } = {}) {
+    this.view.setResolution(this.governor.resolution);
+    if (canRebuild) this.view.setQuality(this.governor.level);
   }
 
   /** Kirim keadaan ke React kira-kira 10 kali per detik, atau segera bila mode, jeda, atau kamera berganti. */
