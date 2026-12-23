@@ -2,6 +2,7 @@
 import type { NavReading } from '../game/Navigation.ts';
 import type { InstrumentState } from '../sim/instruments.ts';
 import type { Derived, Simulation } from '../sim/Simulation.ts';
+import { WEATHER } from './weather.ts';
 import type { Weather, WeatherKey } from './weather.ts';
 
 export type StartPlace = 'runway' | 'cold' | 'final' | 'air';
@@ -54,6 +55,8 @@ export interface Scenario {
 
 const airborne = ({ sim, derived }: StepContext) => !sim.state.onGround && derived.heightFt > 60;
 const heading = (inst: InstrumentState, goal: number, tolerance: number) => Math.abs(((inst.headingDeg - goal + 540) % 360) - 180) < tolerance;
+/** Awan menutup rapat dari 700 kaki (sekitar 600 kaki di atas Halim) sampai jauh di atas; di bawahnya jarak pandang 3 km. */
+const LOW_CLOUD: Weather = { ...WEATHER.hujan, label: 'Awan rendah', cloudCover: 1, cloudBaseFt: 700, visibilityKm: 3, rain: 0.2, windFromDeg: 250, windKt: 6, gustKt: 0, turbulence: 0.12, qnhHpa: 1009 };
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -121,6 +124,20 @@ export const SCENARIOS: Scenario[] = [
       { text: 'Lepas rem parkir dan lepas landas', action: 'parkingBrake', done: airborne },
       { text: 'Belok kanan ke arah 330 menuju pusat kota', action: 'roll', done: ({ inst }) => heading(inst, 330, 15) },
       { text: 'Lewati gedung-gedung Sudirman pada 1.800 kaki, lalu kembali mendarat di Halim', done: ({ sim, elapsed }) => sim.state.onGround && elapsed > 90 },
+      { text: 'Rem sampai berhenti', action: 'brakes', done: ({ derived }) => derived.groundSpeedKt < 2 },
+    ],
+  },
+  {
+    id: 'ils', name: 'ILS dalam awan', summary: 'Awan rendah menutup Halim. Ikuti jarum localizer dan glideslope sampai landasan terlihat.', minutes: 7,
+    start: { place: 'air', airport: 'WIHH', runway: '24', offsetNm: { along: -8, right: 0.6 }, altitudeFt: 2200, headingDeg: 215, speedKt: 90, throttle: 0.55 },
+    target: { airport: 'WIHH', runway: '24' }, hour: 7.2, weather: LOW_CLOUD, fuel: 30, passengers: 1,
+    conditions: ['Awan dari 600 kaki di atas landasan', 'Jarak pandang 3 km di bawah awan'],
+    steps: [
+      { text: 'Di dalam awan, percayai instrumen. Terbang ke arah 215 pada 2.200 kaki sampai jarum tegak mulai bergerak', action: 'roll', done: ({ nav }) => nav.localizer !== null && Math.abs(nav.localizer) < 0.8 },
+      { text: 'Belok ke arah 245 dan jaga jarum tegak di tengah', action: 'roll', hold: 5, done: ({ nav, inst }) => Math.abs(nav.localizer ?? 9) < 0.3 && heading(inst, 245, 15) },
+      { text: 'Tahan 2.200 kaki. Saat jarum datar turun ke tengah, mulai turun', action: 'pitch', done: ({ nav }) => nav.glideslope !== null && nav.glideslope < 0.25 },
+      { text: 'Flap 10° dan kurangi gas: turun sekitar 500 kaki/menit, jaga kedua jarum di tengah', action: 'throttle', done: ({ derived }) => derived.heightFt < 650 },
+      { text: 'Keluar dari awan. Landasan di depan? Flap penuh, gas idle di atas ambang, lalu mendarat', action: 'flaps', done: ({ sim }) => sim.state.onGround },
       { text: 'Rem sampai berhenti', action: 'brakes', done: ({ derived }) => derived.groundSpeedKt < 2 },
     ],
   },

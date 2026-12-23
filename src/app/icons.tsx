@@ -11,6 +11,7 @@ const MISSION_ICONS: Record<string, { colors: [string, string]; art: React.React
   'mesin-mati': { colors: ['#ff8a80', '#d6293b'], art: <path className="line" d="M12 3v8M6.4 6.6a8 8 0 1 0 11.2 0" /> },
   lintas: { colors: ['#c79bff', '#6a3df0'], art: <><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="6" r="2.2" /><path className="line dash" d="M6.5 16.5C10 14 8 10 12 10s4-2 5.5-2.5" /></> },
   malam: { colors: ['#4b5a9c', '#141a3d'], art: <><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z" /><path d="M17 3l.6 1.6L19 5l-1.4.5L17 7l-.6-1.5L15 5l1.4-.4z" /></> },
+  ils: { colors: ['#a9bccb', '#43586a'], art: <><circle className="line" cx="12" cy="12" r="8.5" /><path className="line" d="M10.5 4v16M4 13.5h16" /></> },
   bebas: { colors: ['#d8f06a', '#5bb83a'], art: <><circle className="line" cx="12" cy="12" r="9" /><path d="M15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6z" /></> },
 };
 

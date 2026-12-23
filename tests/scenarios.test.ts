@@ -9,10 +9,10 @@ import type { NavReading } from '../src/game/Navigation.ts';
 import type { Simulation } from '../src/sim/Simulation.ts';
 
 /** Ingatan pilot uji antar langkah. */
-interface Memory { gas?: number; last?: number; isFlaring?: boolean; pitchGoal?: number; isFinal?: boolean }
+interface Memory { gas?: number; last?: number; isFlaring?: boolean; pitchGoal?: number; isFinal?: boolean; isCaptured?: boolean }
 
 /** Pendekatan dan pendaratan memakai localizer dan glideslope. */
-function land(sim: Simulation, nav: NavReading, { flaps = 3, speed = 65, memory }: { flaps?: number; speed?: number; memory: Memory }) {
+function land(sim: Simulation, nav: NavReading, { flaps = 3, speed = 65, memory, isLevelUntilCapture = false }: { flaps?: number; speed?: number; memory: Memory; isLevelUntilCapture?: boolean }) {
   const { controls: c, derived: d, state: s } = sim, { stick } = c, inst = s.instruments;
   const before = nav.distanceNm * 1852, right = -Math.tan((nav.localizer ?? 0) * 2.5 / 57.3) * (before + 2800);
   if (s.onGround) { c.throttle = 0; stick.roll = 0; stick.pitch = 0.1; c.brakeLeft = c.brakeRight = 0.6; stick.yaw = clamp(wrap180(nav.courseDeg - inst.headingDeg - right * 0.4) * 0.05, -0.4, 0.4); return; }
@@ -26,7 +26,8 @@ function land(sim: Simulation, nav: NavReading, { flaps = 3, speed = 65, memory 
   stick.roll = bankStick(sim, bank);
   if (memory.isFlaring) stick.pitch = clamp(((d.heightFt < 9 ? 6 : 2.5) / 57.3 - d.euler.pitch) * 9, -1, 1);
   else {
-    const climbGoal = -(d.groundSpeedKt * 101.3 * Math.tan((3 - (nav.glideslope ?? 0) * 1.6) / 57.3));
+    if (nav.glideslope !== null && nav.glideslope < 0.25) memory.isCaptured = true;
+    const climbGoal = isLevelUntilCapture && !memory.isCaptured ? 0 : -(d.groundSpeedKt * 101.3 * Math.tan((3 - (nav.glideslope ?? 0) * 1.6) / 57.3));
     // Sudut hidung yang dituju digeser pelan menurut selisih laju turun, lalu dikejar dengan stik.
     memory.pitchGoal = clamp((memory.pitchGoal ?? d.euler.pitch * 57.3) + (climbGoal - d.climbFpm) * 0.0016 * 11 * DT, -10, 12);
     stick.pitch = pitchStick(sim, memory.pitchGoal);
@@ -51,6 +52,13 @@ for (const [id, options] of ([['mendarat', {}], ['angin-samping', { flaps: 2, sp
     assert.ok(result && result.total >= 50 && !/luar/.test(result.verdict));
   });
 }
+test('ILS dalam awan: jarum saja cukup untuk mendarat', async () => {
+  const memory: Memory = {}, run = await play('ils', 'santai', 600, (sim, nav) => land(sim, nav, { memory, isLevelUntilCapture: true }));
+  const result = report(run);
+  console.log(`  langkah ${run.runner.index}/${run.runner.scenario.steps.length}, titik terendah ${run.lowest.toFixed(0)} kaki`);
+  assert.equal(run.runner.isFinished, true);
+  assert.ok(result && result.isOnRunway && result.total >= 50);
+});
 test('Tantangan harian bisa didaratkan di berbagai bandara dan cuaca', async () => {
   const world = await loadWorld(), seen = new Set<string>();
   for (let day = 0; seen.size < 5 && day < 40; day++) {
