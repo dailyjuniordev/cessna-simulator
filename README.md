@@ -5,6 +5,14 @@ Written entirely in TypeScript: the interface in React, the scenery in Three.js,
 Run and bundled with [Bun](https://bun.sh). `bun run typecheck` checks everything in `strict` mode.
 The in-game interface is in Indonesian.
 
+![Chase view over Bandung, with the compact instrument strip](docs/screenshots/chase.jpg)
+
+| Cockpit on approach to Halim | Main menu |
+| --- | --- |
+| ![Cockpit view with the six-pack instruments, approaching Halim with Jakarta on the horizon](docs/screenshots/cockpit.jpg) | ![Main menu with how-to-play steps and the daily challenge](docs/screenshots/menu.jpg) |
+
+![Phone in landscape: touch throttle, flap and trim buttons, rudder bar and stick around the instrument strip](docs/screenshots/phone.jpg)
+
 ## Running
 
 Requires Bun 1.5 or newer (`brew install oven-sh/bun/bun`).
