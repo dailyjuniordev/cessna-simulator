@@ -7,7 +7,8 @@ import type { WeatherKey } from '../config/weather.ts';
 import { Store } from '../core/Store.ts';
 import { load, save } from '../core/storage.ts';
 import type { KeySensitivity } from '../input/bindings.ts';
-import type { QualityName } from '../render/SceneRenderer.ts';
+import { QUALITY_CHOICES } from '../render/FrameGovernor.ts';
+import type { QualityChoice } from '../render/FrameGovernor.ts';
 import type { World } from '../world/World.ts';
 import { DAILY_ID, dailyChallenge, dateKey } from './daily.ts';
 import type { DailyScenario } from './daily.ts';
@@ -15,7 +16,7 @@ import type { Progress } from './Progress.ts';
 
 export interface FreeFlight { runway: string; place: StartPlace; weather: WeatherKey; hour: number; fuel: number; passengers: number }
 
-export interface Settings { scenario: string; realism: RealismLevel; keys: KeySensitivity; quality: QualityName; free: FreeFlight }
+export interface Settings { scenario: string; realism: RealismLevel; keys: KeySensitivity; quality: QualityChoice; free: FreeFlight }
 
 export interface SetupState {
   settings: Settings;
@@ -25,7 +26,7 @@ export interface SetupState {
 
 const isPhone = matchMedia('(pointer: coarse)').matches;
 const DEFAULTS: Settings = {
-  scenario: 'perdana', realism: isPhone ? 'santai' : 'standar', keys: 'normal', quality: isPhone ? 'low' : 'medium',
+  scenario: 'perdana', realism: isPhone ? 'santai' : 'standar', keys: 'normal', quality: 'auto',
   free: { runway: 'WIHH 24', place: 'runway', weather: 'cerah', hour: 9, fuel: 40, passengers: 0 },
 };
 
@@ -41,6 +42,7 @@ export class FlightSetup {
     const saved = load<Partial<Settings>>('settings', {});
     const settings: Settings = { ...DEFAULTS, ...saved, free: { ...DEFAULTS.free, ...saved.free } };
     if (!(settings.realism in REALISM)) settings.realism = DEFAULTS.realism;
+    if (!QUALITY_CHOICES.includes(settings.quality)) settings.quality = DEFAULTS.quality;
     if (!this.isOpen(settings.scenario)) settings.scenario = progress.next ?? 'perdana';
     this.store = new Store({ settings, progressVersion: 0 });
   }

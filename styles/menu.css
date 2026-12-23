@@ -28,6 +28,7 @@ legend { margin-bottom: 8px; }
 #menu .segments button { min-height: 40px; border: 0; background: transparent; box-shadow: none; color: var(--paper-soft); font-size: 14px; }
 #menu .segments button:hover { color: var(--paper-ink); }
 #menu .segments button[aria-pressed="true"] { background: #fff; color: var(--paper-ink); box-shadow: 0 1px 3px #0002, 0 0 0 1px var(--paper-line); }
+#quality .segments button { padding: 0 2px; }
 fieldset { margin: 0; padding: 0; border: 0; }
 .note { margin-top: 8px; font-size: 13.5px; color: var(--paper-soft); }
 

@@ -11,8 +11,8 @@ import { DAILY_ID } from '../game/daily.ts';
 import type { FreeFlight } from '../game/FlightSetup.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { KEY_SENSITIVITY } from '../input/bindings.ts';
-import { QUALITY } from '../render/SceneRenderer.ts';
 import { useGame, useSetup, useUi } from './gameContext.ts';
+import { GraphicsPicker } from './Graphics.tsx';
 import { MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
 import { Segments, labelled } from './Segments.tsx';
 import { Stars } from './Stars.tsx';
@@ -98,7 +98,7 @@ export function Menu() {
         </fieldset>
         <fieldset id="quality">
           <legend>Grafis</legend>
-          <Segments options={labelled(QUALITY)} value={settings.quality} onPick={(quality) => game.configure({ quality })} />
+          <GraphicsPicker />
         </fieldset>
         <details id="credits">
           <summary>Sumber data</summary>

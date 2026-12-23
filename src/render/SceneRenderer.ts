@@ -37,6 +37,7 @@ export class SceneRenderer {
   readonly canvas: HTMLCanvasElement;
   readonly world: World;
   quality: Quality;
+  qualityName: QualityName;
   readonly gl: THREE.WebGLRenderer;
   resolution = 1;
   width: number;
@@ -67,6 +68,7 @@ export class SceneRenderer {
     this.canvas = canvas;
     this.world = world;
     this.quality = quality;
+    this.qualityName = qualityName;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 0.72;
@@ -129,13 +131,13 @@ export class SceneRenderer {
 
   /** Ganti kualitas grafis tanpa memuat ulang halaman. */
   setQuality(name: QualityName) {
-    if (this.quality === QUALITY[name]) return;
+    if (this.qualityName === name) return;
+    this.qualityName = name;
     this.quality = QUALITY[name];
     this.terrain.detail = this.quality.detail;
     this.scene.remove(this.scenery.group);
     this.scenery = new Scenery(this.world, this.quality);
     this.scene.add(this.scenery.group);
-    this.resolution = 1;
     this.resize(this.width, this.height);
   }
 
@@ -155,11 +157,11 @@ export class SceneRenderer {
     this.gl.setSize(this.width, this.height, false);
   }
 
-  /** Turunkan atau naikkan resolusi bila gambar tersendat. */
-  adaptResolution(averageFps: number) {
-    const goal = averageFps < 32 ? this.resolution - 0.12 : averageFps > 56 ? this.resolution + 0.06 : this.resolution;
-    const next = clamp(goal, 0.5, 1);
-    if (Math.abs(next - this.resolution) > 0.03) { this.resolution = next; this.resize(this.width, this.height); }
+  /** @param scale bagian dari resolusi penuh, diatur `FrameGovernor` */
+  setResolution(scale: number) {
+    if (scale === this.resolution) return;
+    this.resolution = scale;
+    this.resize(this.width, this.height);
   }
 
   /** @param pose posisi dan arah yang digambar, bisa di antara dua langkah fisika */
