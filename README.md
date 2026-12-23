@@ -72,3 +72,9 @@ The two meet only in `src/render/coordinates.ts`.
 
 Copernicus DEM GLO-30, ESA WorldCover 2021 (CC BY 4.0) and OurAirports (public domain).
 Full attribution is in the "Sumber data" (data sources) menu. Not for real-world navigation or flight training.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+The terrain files in `data/` are derived from the sources above and keep their own terms:
+Copernicus DEM GLO-30 and ESA WorldCover 2021 (CC BY 4.0) require attribution, and OurAirports is public domain.
