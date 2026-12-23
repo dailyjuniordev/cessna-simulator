@@ -40,6 +40,8 @@ import { ScenarioRunner, resolveStart } from './ScenarioRunner.ts';
 import type { World } from '../world/World.ts';
 
 const PHYSICS_HZ = 120, TIME_SCALES = [1, 2, 4];
+/** Satu ketukan tombol Trim: sekitar 3 knot pada kecepatan jelajah. */
+const TRIM_TAP = 0.03;
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
@@ -229,8 +231,8 @@ export class Game {
       case 'nextView': this.view.rig.next(); this.#setView(this.view.rig.view); break;
       case 'flapsDown': controls.flapDetent = Math.min(controls.flapDetent + 1, 3); this.audio.play('click'); break;
       case 'flapsUp': controls.flapDetent = Math.max(controls.flapDetent - 1, 0); this.audio.play('click'); break;
-      case 'trimUp': controls.trim = Math.min(controls.trim + 0.05, 1); break;
-      case 'trimDown': controls.trim = Math.max(controls.trim - 0.05, -1); break;
+      case 'trimUp': controls.trim = Math.min(controls.trim + TRIM_TAP, 1); break;
+      case 'trimDown': controls.trim = Math.max(controls.trim - TRIM_TAP, -1); break;
       case 'parkingBrake': switches.parkingBrake = !switches.parkingBrake; this.audio.play('click'); break;
       case 'autopilot': toggleAutopilot(this.sim); this.showAlert(state.autopilot.engaged ? 'Autopilot menyala' : 'Autopilot mati', 1.6); break;
       case 'alignHeading': alignHeading(state.instruments); break;

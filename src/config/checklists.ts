@@ -25,7 +25,7 @@ export const CHECKLISTS: Checklist[] = [
     items: [
       { label: 'Avionik', want: 'ON', ok: (sim) => s(sim).avionics },
       { label: 'Flap', want: '0–10°', ok: (sim) => sim.controls.flapDetent <= 1 },
-      { label: 'Trim', want: 'Lepas landas', ok: (sim) => sim.controls.trim > 0.12 && sim.controls.trim < 0.45 },
+      { label: 'Trim', want: 'Lepas landas', ok: (sim) => sim.controls.trim > 0.24 && sim.controls.trim < 0.9 },
       { label: 'Campuran', want: 'Kaya', ok: (sim) => sim.controls.mixture > 0.9 },
       { label: 'Vakum', want: '4,5–5,5 inHg', ok: (sim) => sim.state.instruments.vacuum > 2.8 },
       { label: 'Rem parkir', want: 'Lepas', ok: (sim) => !s(sim).parkingBrake },

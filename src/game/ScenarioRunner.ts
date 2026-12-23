@@ -6,7 +6,7 @@ import type { World } from '../world/World.ts';
 import type { NavReading } from './Navigation.ts';
 
 /** Trim lepas landas: tanpa dipegang, pesawat menanjak di sekitar 75–80 knot. */
-const TAKEOFF_TRIM = 0.3;
+const TAKEOFF_TRIM = 0.6;
 
 /** Terjemahkan titik mulai misi menjadi StartState simulasi. */
 export function resolveStart(world: World, scenario: Scenario): StartState {
@@ -16,11 +16,11 @@ export function resolveStart(world: World, scenario: Scenario): StartState {
   const common = { headingDeg: end.headingDeg, fuelGallons: scenario.fuel, payloadKg: { front: 77 + (scenario.passengers > 0 ? 70 : 0), rear: Math.max(scenario.passengers - 1, 0) * 70 } };
   if (start.place === 'final') {
     const distance = (start.distanceNm ?? 5) * NM;
-    return { ...common, position: offset(-distance, 0), altitudeM: airport.elevation + Math.tan(3 * DEG) * (distance + 300), speedKt: start.speedKt ?? 90, trim: 0.22 };
+    return { ...common, position: offset(-distance, 0), altitudeM: airport.elevation + Math.tan(3 * DEG) * (distance + 300), speedKt: start.speedKt ?? 90, trim: 0.44 };
   }
   if (start.place === 'air') {
     const { along, right } = start.offsetNm ?? { along: -1, right: 0 };
-    return { ...common, position: offset(along * NM, right * NM), headingDeg: start.headingDeg ?? end.headingDeg, altitudeM: start.altitudeFt ? start.altitudeFt * FT : airport.elevation + 3000 * FT, speedKt: start.speedKt ?? 100, trim: 0.08 };
+    return { ...common, position: offset(along * NM, right * NM), headingDeg: start.headingDeg ?? end.headingDeg, altitudeM: start.altitudeFt ? start.altitudeFt * FT : airport.elevation + 3000 * FT, speedKt: start.speedKt ?? 100, trim: 0.16 };
   }
   return { ...common, position: offset(18, 0), engineRunning: start.place !== 'cold', trim: TAKEOFF_TRIM };
 }
