@@ -98,6 +98,9 @@ test('Setelah mendarat dan berhenti: "Setelah mendarat", lalu "Mematikan mesin" 
   fly(sim, tracker, 1);
   assert.equal(name(tracker, sim), 'Mematikan mesin');
   Object.assign(sim.controls.switches, { parkingBrake: true, avionics: false, navLights: false });
+  sim.controls.switches.magnetos = 0; fly(sim, tracker, 1);
+  sim.controls.switches.magnetos = 3; fly(sim, tracker, 2);
+  assert.ok(sim.state.engine.running && sim.state.runUp.groundingPassed, 'uji grounding');
   sim.controls.mixture = 0;
   fly(sim, tracker, 6);
   assert.equal(sim.state.engine.running, false, 'campuran idle cut-off mematikan mesin');
