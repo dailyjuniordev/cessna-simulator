@@ -5,8 +5,9 @@ import type { ViewId } from '../render/CameraRig.ts';
 import type { ReplayMark, ReplaySpeed } from './Replay.ts';
 import type { QualityName } from '../render/SceneRenderer.ts';
 import type { Game } from './Game.ts';
-import { checklistView, flightChips, isCompactScreen, windDisplay } from './hud.ts';
-import type { ChecklistView, Chip, WindDisplay } from './hud.ts';
+import { flightChips, isCompactScreen, windDisplay } from './hud.ts';
+import type { ChecklistView } from './ChecklistTracker.ts';
+import type { Chip, WindDisplay } from './hud.ts';
 import { systemsView } from './systems.ts';
 import type { SystemsView } from './systems.ts';
 
@@ -86,7 +87,7 @@ export function readUiState(game: Game): UiState {
     } : null,
     wind: isFlying ? windDisplay(sim, isCompact) : null,
     chips: isFlying ? flightChips(sim, game.navigation.reading, game.loop.timeScale, isCompact) : [],
-    checklist: isFlying && game.drawer === 'checklist' ? checklistView(sim) : null,
+    checklist: isFlying && game.drawer === 'checklist' ? game.checklist.view(sim) : null,
     throttle: isFlying ? Math.round(sim.controls.throttle * 100) / 100 : 0,
     systems: isFlying && game.drawer === 'systems' ? systemsView(sim) : null,
     quality: game.view.qualityName,

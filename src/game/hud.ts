@@ -1,5 +1,4 @@
 /** Teks HUD yang dihitung dari keadaan pesawat: angin, label peringatan, dan checklist. Tanpa DOM. */
-import { CHECKLISTS } from '../config/checklists.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { windReport, windText } from '../sim/windReport.ts';
 import type { NavReading } from './Navigation.ts';
@@ -17,8 +16,6 @@ export interface WindDisplay {
   /** Arah panah: ke mana angin bertiup, relatif terhadap hidung pesawat (derajat). */
   towardDeg: number;
 }
-
-export interface ChecklistView { name: string; items: Array<{ label: string; want: string; ok: boolean }> }
 
 /** Layar HP (sempit atau pendek) memakai teks ringkas supaya baris angka di atas tetap muat. */
 export const isCompactScreen = () => innerWidth <= 520 || (document.body.classList.contains('touch') && innerHeight <= 600);
@@ -64,10 +61,4 @@ export function flightChips(sim: Simulation, nav: NavReading, timeScale: number,
   }
   if (timeScale > 1) add(`Waktu ${timeScale}×`, 'active');
   return list;
-}
-
-/** Checklist untuk fase terbang sekarang, dengan butir yang sudah beres ditandai. */
-export function checklistView(sim: Simulation): ChecklistView {
-  const list = CHECKLISTS.find((item) => item.phase({ sim })) ?? CHECKLISTS[0];
-  return { name: list.name, items: list.items.map((item) => ({ label: item.label, want: item.want, ok: item.ok(sim) })) };
 }

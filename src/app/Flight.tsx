@@ -131,7 +131,7 @@ function Alert() {
 }
 
 function ChecklistDrawer() {
-  const checklist = useUi((state) => state.checklist), isOpen = useUi((state) => state.drawer === 'checklist');
+  const game = useGame(), checklist = useUi((state) => state.checklist), isOpen = useUi((state) => state.drawer === 'checklist');
   const list = useRef<HTMLUListElement>(null);
   // Laci pendek (HP): tampilkan sebanyak mungkin butir yang belum beres, dengan butir pertama tetap terlihat.
   useLayoutEffect(() => {
@@ -148,6 +148,11 @@ function ChecklistDrawer() {
           <ul ref={list}>
             {checklist.items.map((item) => <li key={item.label} className={item.ok ? 'ok' : undefined}>{item.label}<span>{item.want}</span></li>)}
           </ul>
+          <nav className="check-pages" aria-label="Pilih checklist">
+            <button type="button" aria-label="Checklist sebelumnya" disabled={checklist.index === 0} onClick={() => game.act('checklistPrevious')}>‹</button>
+            <span>{`${checklist.index + 1} dari ${checklist.count}`}</span>
+            <button type="button" aria-label="Checklist berikutnya" disabled={checklist.index === checklist.count - 1} onClick={() => game.act('checklistNext')}>›</button>
+          </nav>
         </>
       )}
     </aside>
