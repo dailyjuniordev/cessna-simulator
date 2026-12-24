@@ -42,7 +42,7 @@ export function stepPowerplant(config: AircraftConfig, engine: EngineState, inpu
   // Torsi terindikasi sebanding dengan kerapatan udara; setelah dikurangi gesekan, tenaga di poros
   // mengikuti hubungan Gagg–Farrar (1,132σ − 0,132).
   const shape = 1 - 0.1 * ((engine.rpm - 2300) / 1700) ** 2;
-  const magnetoFactor = input.magnetos === 3 ? 1 : 0.955;
+  const magnetoFactor = input.magnetos === 3 ? 1 : input.magnetos === 1 ? spec.singleMagneto.right : spec.singleMagneto.left;
   const mixtureFactor = lookup(MIXTURE_POWER, ratio);
   const indicated = engine.running ? spec.peakTorque * shape * map * air.sigma * mixtureFactor * magnetoFactor * (1 - engine.wear) : 0;
   const friction = engine.rpm > 1 ? spec.frictionBase + spec.frictionPerRpm * engine.rpm : 0;

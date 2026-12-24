@@ -74,6 +74,8 @@ export const WALET_180 = {
     peakTorque: 558, frictionBase: 26, frictionPerRpm: 0.017,
     rotatingInertia: 1.7,
     fuelLbPerHpHour: 0.43,
+    /** Pengali torsi saat hanya satu magneto menyala; selisih kecil seperti mesin sungguhan. */
+    singleMagneto: { right: 0.915, left: 0.905 },
   },
 
   propeller: {

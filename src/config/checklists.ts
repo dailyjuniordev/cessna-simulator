@@ -1,4 +1,5 @@
 /** Checklist yang memeriksa dirinya sendiri dari keadaan pesawat. */
+import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 
 export interface ChecklistItem { label: string; want: string; ok: (sim: Simulation) => boolean }
@@ -27,7 +28,11 @@ export const CHECKLISTS: Checklist[] = [
       { label: 'Flap', want: '0–10°', ok: (sim) => sim.controls.flapDetent <= 1 },
       { label: 'Trim', want: 'Lepas landas', ok: (sim) => sim.controls.trim > 0.24 && sim.controls.trim < 0.9 },
       { label: 'Campuran', want: 'Kaya', ok: (sim) => sim.controls.mixture > 0.9 },
+      { label: 'Gas run-up', want: `${RUN_UP.targetRpm} RPM`, ok: (sim) => sim.state.runUp.referenceRpm > 0 || runUpResult(sim.state.runUp).matched },
       { label: 'Vakum', want: '4,5–5,5 inHg', ok: (sim) => sim.state.instruments.vacuum > 2.8 },
+      { label: 'Magneto R', want: `Turun ≤${RUN_UP.maxDrop} RPM`, ok: (sim) => runUpResult(sim.state.runUp).right },
+      { label: 'Magneto L', want: `Turun ≤${RUN_UP.maxDrop}, selisih ≤${RUN_UP.maxDifference}`, ok: (sim) => runUpResult(sim.state.runUp).left && runUpResult(sim.state.runUp).matched },
+      { label: 'Magneto', want: 'Kembali KEDUANYA', ok: (sim) => s(sim).magnetos === 3 && runUpResult(sim.state.runUp).matched },
       { label: 'Rem parkir', want: 'Lepas', ok: (sim) => !s(sim).parkingBrake },
     ],
   },
