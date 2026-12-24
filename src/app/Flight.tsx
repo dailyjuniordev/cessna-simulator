@@ -7,12 +7,12 @@ import { CanvasSlot } from './CanvasSlot.tsx';
 import { CloseDrawer } from './CloseDrawer.tsx';
 import { Deck } from './Deck.tsx';
 import { useGame, useUi } from './gameContext.ts';
+import { Glyph } from './icons.tsx';
+import type { GlyphName } from './icons.tsx';
 import { SystemsDrawer } from './SystemsDrawer.tsx';
 
 /** Lama kotak tugas tampil penuh sebelum mengecil di layar sentuh. */
 const TASK_FULL_MS = 6000;
-/** Tombol toolbar yang disembunyikan di balik ⋯ pada HP tegak. */
-const SECONDARY = ['systems', 'checklist', 'help'];
 const DRAWERS: readonly string[] = ['map', 'systems', 'checklist'] satisfies DrawerName[];
 
 /** Lapisan penerbangan di atas pemandangan; tersembunyi di menu. */
@@ -75,31 +75,34 @@ function Readout() {
   );
 }
 
-function Toolbar() {
+/** Alat penerbangan, tampilan, lalu jeda. Rata kanan, jadi Kamera dan Jeda tidak bergeser saat Instrumen muncul. */
+export function Toolbar() {
   const game = useGame();
   const view = useUi((state) => state.view), showInstruments = useUi((state) => state.showInstruments);
   const drawer = useUi((state) => state.drawer), hintAction = useUi((state) => state.task?.action ?? null);
-  const [isExpanded, setExpanded] = useState(false);
-  useEffect(() => { if (hintAction && SECONDARY.includes(hintAction)) setExpanded(true); }, [hintAction]);
+  const camera = VIEWS.find((item) => item.id === view)?.label ?? '';
 
-  const button = (action: string, label: string, props: { id?: string; className?: string; title?: string; hidden?: boolean; pressed?: boolean } = {}) => {
-    const { className, pressed, ...rest } = props;
-    const classes = [className, action === hintAction ? 'hint' : ''].filter(Boolean).join(' ') || undefined;
-    const isPressed = pressed ?? (DRAWERS.includes(action) ? drawer === action : undefined);
+  const button = (action: string, icon: GlyphName, label: string, title: string, props: { id?: string; hidden?: boolean; pressed?: boolean; name?: string } = {}) => {
+    const { pressed, name, ...rest } = props;
     return (
-      <button type="button" {...rest} className={classes} aria-pressed={isPressed} onClick={() => { setExpanded(false); game.act(action); }}>{label}</button>
+      <button type="button" {...rest} title={title} aria-label={name} className={action === hintAction ? 'hint' : undefined}
+        aria-pressed={pressed ?? (DRAWERS.includes(action) ? drawer === action : undefined)} onClick={() => game.act(action)}>
+        <Glyph name={icon} /><span>{label}</span>
+      </button>
     );
   };
   return (
-    <nav id="toolbar" aria-label="Alat penerbangan" className={isExpanded ? 'expanded' : undefined}>
-      {button('nextView', VIEWS.find((item) => item.id === view)?.label ?? '', { id: 'view-button', title: 'Ganti kamera (V)' })}
-      {button('instruments', 'Instrumen', { id: 'instruments-button', title: 'Instrumen di kamera luar (I)', hidden: view === 'cockpit', pressed: showInstruments })}
-      {button('map', 'Peta')}
-      {button('systems', 'Sistem', { className: 'secondary' })}
-      {button('checklist', 'Checklist', { className: 'secondary' })}
-      {button('help', 'Kontrol', { className: 'secondary', title: 'Kontrol (?)' })}
-      {button('pause', 'Jeda', { title: 'Jeda (Esc)' })}
-      <button type="button" id="more-button" className={`more${drawer && SECONDARY.includes(drawer) ? ' holds-open' : ''}`} aria-expanded={isExpanded} aria-label="Tombol lainnya" onClick={() => setExpanded(!isExpanded)}>⋯</button>
+    <nav id="toolbar" aria-label="Alat penerbangan">
+      <div>
+        {button('map', 'map', 'Peta', 'Peta (N)')}
+        {button('checklist', 'checklist', 'Checklist', 'Checklist (C)')}
+        {button('systems', 'switches', 'Sistem', 'Saklar dan autopilot (X)')}
+      </div>
+      <div>
+        {button('instruments', 'gauge', 'Instrumen', 'Instrumen di kamera luar (I)', { id: 'instruments-button', hidden: view === 'cockpit', pressed: showInstruments })}
+        {button('nextView', 'camera', camera, 'Ganti kamera (V)', { id: 'view-button', name: `Kamera: ${camera}` })}
+      </div>
+      <div>{button('pause', 'pause', 'Jeda', 'Jeda, kontrol, dan pengaturan (Esc)')}</div>
     </nav>
   );
 }

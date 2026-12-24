@@ -23,10 +23,15 @@
 #r-wind-box.gusty .wind-arrow { animation: gust-wobble 1.6s ease-in-out 3; }
 @keyframes gust-wobble { 50% { translate: 2px 0; } }
 
-#toolbar { display: flex; gap: 4px; margin-left: auto; padding: 5px; border-radius: 999px; }
-#toolbar button { min-height: 40px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; font: 700 14px var(--ui); }
+/* Ikon di atas nama singkat. Garis titik memisahkan alat penerbangan, tampilan, dan jeda. */
+#toolbar { display: flex; flex: none; margin-left: auto; padding: 4px; border-radius: var(--wobble-sm); }
+#toolbar > div { display: flex; gap: 2px; }
+#toolbar > div + div { margin-left: 5px; padding-left: 5px; border-left: 2px dotted var(--paper-line); }
+#toolbar button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 70px; min-height: 46px; padding: 2px 5px; border: 2px solid transparent; border-radius: 14px; background: transparent; box-shadow: none; font: 700 12px/1.15 var(--ui); }
+#toolbar button[hidden] { display: none; }
+#toolbar svg { width: 22px; height: 22px; }
 #toolbar button:hover { background: var(--paper-deep); }
-#toolbar button[aria-pressed="true"] { border-color: var(--paper-ink); background: var(--marker); transform: rotate(-2deg); }
+#toolbar button[aria-pressed="true"] { border-color: var(--paper-ink); background: var(--marker); }
 
 #chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px max(12px, var(--safe-right)) 0 max(12px, var(--safe-left)); }
 #chips span { padding: 2px 12px; border-radius: 999px; font: 700 12.5px/1.5 var(--ui); }
@@ -47,7 +52,7 @@
 #alert { align-self: center; margin-top: 12px; padding: 6px 22px; border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: var(--marker); color: var(--paper-ink); font: 800 18px var(--ui); box-shadow: var(--sticker); transform: rotate(-2deg); animation: sticker-slap .32s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes sticker-slap { from { transform: rotate(-10deg) scale(1.4); opacity: 0; } }
 
-.drawer { position: absolute; z-index: 2; right: max(12px, var(--safe-right)); top: calc(max(12px, var(--safe-top)) + 62px); width: 340px; max-width: calc(100% - 24px); max-height: calc(100% - 100px); overflow-y: auto; border-radius: var(--wobble-sm); background: var(--graph); }
+.drawer { position: absolute; z-index: 2; right: max(12px, var(--safe-right)); top: calc(var(--hud-bottom, 68px) + 6px); width: 340px; max-width: calc(100% - 24px); max-height: calc(100% - var(--hud-bottom, 68px) - 26px); overflow-y: auto; border-radius: var(--wobble-sm); background: var(--graph); }
 #map { overflow: hidden; }
 #map-canvas { display: block; width: 100%; height: 340px; cursor: pointer; }
 .map-tools { position: absolute; top: 8px; right: 8px; display: grid; gap: 8px; }
@@ -97,6 +102,11 @@
 [data-focus].hint, #toolbar .hint { outline: 3px dashed var(--signal); outline-offset: 3px; animation: hint-wiggle 1.4s ease-in-out 4; }
 @keyframes hint-wiggle { 50% { outline-offset: 6px; } }
 
+/* Jendela sempit: tombol dirapatkan; kalau tetap tidak muat, toolbar turun ke baris kedua. */
+@media (max-width: 1060px) {
+  #topbar { flex-wrap: wrap; }
+  #toolbar button { min-width: 66px; padding-inline: 2px; font-size: 11px; }
+}
 @media (max-width: 760px) {
   #topbar { gap: 6px; }
   #readout div { padding: 0 8px; min-width: 52px; }

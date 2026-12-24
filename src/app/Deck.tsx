@@ -5,6 +5,7 @@ import { isPhone } from '../core/device.ts';
 import { clamp } from '../core/math.ts';
 import { CanvasSlot } from './CanvasSlot.tsx';
 import { useGame, useUi } from './gameContext.ts';
+import { Glyph } from './icons.tsx';
 
 /** Seret pada elemen; `onMove` menerima posisi 0–1 di dalam elemen, `onEnd` dipanggil saat jari diangkat. */
 function useDrag(onMove: (x: number, y: number) => void, onEnd?: () => void) {
@@ -73,7 +74,7 @@ export function Deck() {
       <CanvasSlot canvas={game.canvases.panel} />
       {phone && (
         <button type="button" id="phone-instruments" aria-pressed={isPanelShown} title="Instrumen" onClick={() => game.act('instruments')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-9 9h2a7 7 0 0 1 14 0h2a9 9 0 0 0-9-9zm4.2 4.4-4.9 3.7a1.6 1.6 0 1 0 1.8 2.1z" /></svg>Instrumen
+          <Glyph name="gauge" />Instrumen
         </button>
       )}
       {hasRudder && <Rudder className={hint('rudder')} />}
