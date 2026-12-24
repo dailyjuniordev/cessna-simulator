@@ -2,6 +2,11 @@
 import { PLANE_PATH } from '../config/theme.ts';
 
 export const PlaneIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PLANE_PATH} /></svg>;
+export const GearIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M10.6 2h2.8l.5 2.6 1.9.8 2.2-1.5 2 2-1.5 2.2.8 1.9 2.6.5v2.8l-2.6.5-.8 1.9 1.5 2.2-2 2-2.2-1.5-1.9.8-.5 2.6h-2.8l-.5-2.6-1.9-.8-2.2 1.5-2-2 1.5-2.2-.8-1.9L2 13.4v-2.8l2.6-.5.8-1.9-1.5-2.2 2-2 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fillRule="evenodd" />
+  </svg>
+);
 
 /** Isi ikon tiap misi dan dua warna gradasi kotaknya. */
 const MISSION_ICONS: Record<string, { colors: [string, string]; art: React.ReactNode }> = {

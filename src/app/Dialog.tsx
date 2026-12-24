@@ -5,6 +5,7 @@ import type { DialogPart } from '../game/DialogController.ts';
 import { useGame } from './gameContext.ts';
 import { ControlGuide, Essentials } from './keys.tsx';
 import { Briefing, Grades, Logbook, Rewards } from './results.tsx';
+import { Settings } from './Settings.tsx';
 
 function Part({ part }: { part: DialogPart }) {
   switch (part.type) {
@@ -12,6 +13,7 @@ function Part({ part }: { part: DialogPart }) {
     case 'essentials': return <Essentials />;
     case 'controls': return <ControlGuide />;
     case 'logbook': return <Logbook />;
+    case 'settings': return <Settings isFlying />;
     case 'rewards': return <Rewards {...part} />;
     case 'grades': return <Grades result={part.result} />;
   }

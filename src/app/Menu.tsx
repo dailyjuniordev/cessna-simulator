@@ -1,25 +1,25 @@
-/** Menu utama: pilih penerbangan, tingkat realisme, dan kualitas grafis. */
+/** Menu utama dengan dua tab: Terbang untuk memilih penerbangan, Pengaturan untuk realisme, kontrol, grafis, dan suara. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { REALISM } from '../config/assists.ts';
 import { SCENARIOS, START_PLACES } from '../config/scenarios.ts';
 import type { Scenario } from '../config/scenarios.ts';
 import { WEATHER } from '../config/weather.ts';
 import { clock } from '../core/format.ts';
 import { install, installState } from '../core/pwa.ts';
-import { load, save } from '../core/storage.ts';
+import { load } from '../core/storage.ts';
 import { DAILY_ID } from '../game/daily.ts';
 import type { FreeFlight } from '../game/FlightSetup.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
-import { KEY_SENSITIVITY } from '../input/bindings.ts';
 import { useGame, useSetup, useUi } from './gameContext.ts';
-import { GraphicsPicker } from './Graphics.tsx';
-import { MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
-import { Segments, labelled } from './Segments.tsx';
+import { GearIcon, MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
+import { Settings } from './Settings.tsx';
 import { Stars } from './Stars.tsx';
+import { tabAfter } from './tabs.ts';
 
-const pathOrder = (scenario: Scenario) => (PATH.includes(scenario.id) ? PATH.indexOf(scenario.id) : PATH.length);
-const ORDERED = [...SCENARIOS].sort((a, b) => pathOrder(a) - pathOrder(b));
+const PATH_SCENARIOS = PATH.map((id) => SCENARIOS.find((scenario) => scenario.id === id)!).filter(Boolean);
+const FREE_SCENARIOS = SCENARIOS.filter((scenario) => scenario.id === 'bebas');
+const OTHER_SCENARIOS = SCENARIOS.filter((scenario) => !PATH.includes(scenario.id) && scenario.id !== 'bebas');
 
 /** Goyangkan kartu misi yang masih terkunci. */
 function nudge(event: MouseEvent<HTMLElement>) {
@@ -29,12 +29,16 @@ function nudge(event: MouseEvent<HTMLElement>) {
   node.classList.add('nudge');
 }
 
+type MenuTab = 'play' | 'settings';
+const TABS: ReadonlyArray<readonly [MenuTab, string]> = [['play', 'Terbang'], ['settings', 'Pengaturan']];
+const TAB_IDS = TABS.map(([id]) => id);
+
 export function Menu() {
   const game = useGame();
   const isVisible = useUi((state) => state.mode === 'menu');
   const { settings } = useSetup();
-  const root = useRef<HTMLElement>(null), intro = useRef<HTMLDetailsElement>(null);
-  const [isBriefing, setBriefing] = useState(() => load('briefing', true));
+  const root = useRef<HTMLElement>(null), intro = useRef<HTMLDetailsElement>(null), tabList = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<MenuTab>('play');
   const { canInstall } = useSyncExternalStore(installState.subscribe, installState.get);
 
   useLayoutEffect(() => {
@@ -45,12 +49,34 @@ export function Menu() {
 
   useEffect(() => {
     if (!isVisible) return;
-    setBriefing(load('briefing', true));
+    setTab('play');
     intro.current!.open = !load('flown', false);
   }, [isVisible]);
 
+  const open = (next: MenuTab, focus = false) => {
+    setTab(next);
+    root.current!.querySelector('.scroll-area')?.scrollTo({ top: 0 });
+    if (focus) requestAnimationFrame(() => tabList.current!.querySelector<HTMLElement>(`#tab-${next}`)?.focus());
+  };
+  const openRealism = () => {
+    open('settings');
+    requestAnimationFrame(() => {
+      const group = root.current!.querySelector<HTMLElement>('#settings-flight');
+      group?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      group?.classList.remove('flash'); void group?.offsetWidth; group?.classList.add('flash');
+      group?.querySelector<HTMLElement>('.segments button[aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
+  };
+  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = tabAfter(TAB_IDS, tab, event.key);
+    if (!next) return;
+    event.preventDefault();
+    open(next, true);
+  };
+
   const choose = (id: string) => (event: MouseEvent<HTMLElement>) => { if (!game.pick(id)) nudge(event); };
   const picked = settings.scenario === DAILY_ID ? game.setup.daily : SCENARIOS.find((item) => item.id === settings.scenario);
+  const card = (scenario: Scenario) => <ScenarioCard key={scenario.id} scenario={scenario} isChecked={scenario.id === settings.scenario} onClick={choose(scenario.id)} />;
 
   return (
     <section id="menu" className="paper" ref={root} hidden={!isVisible}>
@@ -68,61 +94,51 @@ export function Menu() {
             </button>
           </div>
         </div>
-        <h1 className="hero">
-          Terbangkan <mark><span className="glyph"><PlaneIcon /></span>pesawat latih</mark> di atas{' '}
-          <mark><span className="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 6 2-3 7 10z" /></svg></span>Jawa Barat</mark> yang sebenarnya.
-        </h1>
+        <div className="menu-tabs" role="tablist" aria-label="Menu" ref={tabList} onKeyDown={onTabKey}>
+          {TABS.map(([id, label]) => (
+            <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => open(id)}>
+              {id === 'play' ? <PlaneIcon /> : <GearIcon />}{label}
+            </button>
+          ))}
+        </div>
+        {tab === 'play' && (
+          <h1 className="hero">
+            Terbangkan <mark><span className="glyph"><PlaneIcon /></span>pesawat latih</mark> di atas{' '}
+            <mark><span className="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 6 2-3 7 10z" /></svg></span>Jawa Barat</mark> yang sebenarnya.
+          </h1>
+        )}
       </header>
       <div className="scroll-area">
-        <details id="intro" ref={intro}>
-          <summary><h2>Cara bermain</h2></summary>
-          <ol>
-            <li>Pilih penerbangan. Baru pertama kali? Mulai dari <b>Terbang perdana</b>.</li>
-            <li>Pilih realisme. <b>Santai</b> paling mudah untuk pemula.</li>
-            <li>Tekan <b>Terbang</b>, lalu ikuti kotak tugas di atas layar. Kotak itu juga menyebut tombol yang dipakai.</li>
-          </ol>
-          <div className="intro-actions">
-            <button type="button" onClick={() => game.showControls()}>Lihat kontrol</button>
-            <label>
-              <input type="checkbox" checked={isBriefing} onChange={(event) => { setBriefing(event.target.checked); save('briefing', event.target.checked); }} /> Briefing sebelum terbang
-            </label>
-          </div>
-        </details>
-        <DailyCard isChecked={settings.scenario === DAILY_ID} onClick={choose(DAILY_ID)} />
-        <LearningPath />
-        <div id="scenarios" role="radiogroup" aria-label="Pilih penerbangan">
-          {ORDERED.map((scenario) => <ScenarioCard key={scenario.id} scenario={scenario} isChecked={scenario.id === settings.scenario} onClick={choose(scenario.id)} />)}
+        <div id="panel-play" role="tabpanel" aria-labelledby="tab-play" className="menu-panel" hidden={tab !== 'play'}>
+          <details id="intro" ref={intro}>
+            <summary><h2>Cara bermain</h2></summary>
+            <ol>
+              <li>Pilih penerbangan. Baru pertama kali? Mulai dari <b>Terbang perdana</b>.</li>
+              <li>Pilih realisme di <b>Pengaturan</b>. <b>Santai</b> paling mudah untuk pemula.</li>
+              <li>Tekan <b>Terbang</b>, lalu ikuti kotak tugas di atas layar. Kotak itu juga menyebut tombol yang dipakai.</li>
+            </ol>
+            <div className="intro-actions">
+              <button type="button" onClick={() => game.showControls()}>Lihat kontrol</button>
+            </div>
+          </details>
+          <DailyCard isChecked={settings.scenario === DAILY_ID} onClick={choose(DAILY_ID)} />
+          <LearningPath />
+          <div className="scenarios" role="radiogroup" aria-label="Jalur belajar">{PATH_SCENARIOS.map(card)}</div>
+          {!game.progress.isAllUnlocked && <button type="button" className="link-button" onClick={() => game.unlockAll()}>Sudah mahir? Buka semua misi</button>}
+          <h2 className="menu-label">Misi lain</h2>
+          <div className="scenarios" role="radiogroup" aria-label="Misi lain">{OTHER_SCENARIOS.map(card)}</div>
+          <h2 className="menu-label">Terbang bebas</h2>
+          <div className="scenarios" role="radiogroup" aria-label="Terbang bebas">{FREE_SCENARIOS.map(card)}</div>
+          {settings.scenario === 'bebas' && <FreeFields />}
         </div>
-        {!game.progress.isAllUnlocked && <button type="button" className="link-button" onClick={() => game.unlockAll()}>Sudah mahir? Buka semua misi</button>}
-        {settings.scenario === 'bebas' && <FreeFields />}
-        <fieldset id="realism">
-          <legend>Realisme</legend>
-          <Segments options={labelled(REALISM)} value={settings.realism} onPick={(realism) => game.configure({ realism })} />
-          <p className="note">{REALISM[settings.realism].note}</p>
-          {REALISM[settings.realism].autoTrim && (
-            <label className="option-toggle">
-              <input type="checkbox" checked={settings.autoTrim} onChange={(event) => game.configure({ autoTrim: event.target.checked })} />
-              <span>Trim otomatis <small>Lepas stik dan kecepatan ditahan. Matikan untuk mengatur trim sendiri.</small></span>
-            </label>
-          )}
-        </fieldset>
-        <fieldset id="keys" className="keyboard-only">
-          <legend>Kepekaan keyboard</legend>
-          <Segments options={labelled(KEY_SENSITIVITY)} value={settings.keys} onPick={(keys) => game.configure({ keys })} />
-          <p className="note">{(KEY_SENSITIVITY[settings.keys] ?? KEY_SENSITIVITY.normal).note}</p>
-        </fieldset>
-        <fieldset id="quality">
-          <legend>Grafis</legend>
-          <GraphicsPicker />
-        </fieldset>
-        <details id="credits">
-          <summary>Sumber data</summary>
-          <p>Medan: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Organisasi pengelola program Copernicus tidak bertanggung jawab atas penggunaan data ini.</p>
-          <p>Tutupan lahan: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-          <p>Bandara dan navaid: <a href="https://ourairports.com/data/">OurAirports</a>. Posisi gedung, rumah, dan pohon dibuat acak. Bukan untuk navigasi atau pelatihan sungguhan.</p>
-        </details>
+        <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" className="menu-panel" hidden={tab !== 'settings'}>
+          <Settings />
+        </div>
       </div>
       <footer>
+        <button type="button" className="realism-chip" onClick={openRealism}>
+          Realisme: <b>{REALISM[settings.realism].label}</b><span aria-hidden="true">✎</span>
+        </button>
         <button id="fly" type="button" className="primary" onClick={() => game.fly()}>
           <span>Terbang</span>
           <small>{picked ? `${picked.name}${picked.minutes ? ` · ${picked.minutes} menit` : ''}` : ''}</small>
