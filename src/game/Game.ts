@@ -30,7 +30,8 @@ import { Simulation } from '../sim/Simulation.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import { WindField } from '../sim/WindField.ts';
 import { load, save } from '../core/storage.ts';
-import { isTouchDevice } from '../core/device.ts';
+import { isPhone, isTouchDevice } from '../core/device.ts';
+import { enterLandscape } from '../core/fullscreen.ts';
 import { DialogController } from './DialogController.ts';
 import { toggleAutopilot } from './systems.ts';
 import type { DialogButton, DialogContent, DialogPart } from './DialogController.ts';
@@ -165,6 +166,7 @@ export class Game {
 
   /** `brief` menampilkan briefing misi bila pemain belum mematikannya. */
   fly({ brief = true }: { brief?: boolean } = {}) {
+    if (isPhone()) void enterLandscape(load('fullscreen', true));
     clearTimeout(this.previewTimer);
     this.prepare(this.setup.scenario);
     save('flown', true);
@@ -559,6 +561,8 @@ export class Game {
     canvas.addEventListener('wheel', (event) => { event.preventDefault(); rig.zoom(Math.exp(-event.deltaY * 0.0012)); }, { passive: false });
     new ResizeObserver(() => this.layout()).observe(document.body);
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
+    // HP diputar tegak saat terbang: jeda, supaya setelah diputar kembali pemain melihat menu Jeda.
+    matchMedia('(orientation: portrait)').addEventListener('change', (event) => { if (event.matches && isPhone() && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
   }
 
   #isLandscapeTouch() { return document.body.classList.contains('touch') && innerWidth > innerHeight; }

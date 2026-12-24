@@ -27,13 +27,6 @@
 .touch .pad { flex: 1; }
 .touch #stick { grid-area: stick; }
 .touch #rudder { grid-area: rudder; }
-@media (max-width: 760px) and (orientation: portrait) {
-  .touch #topbar { flex-direction: column; align-items: stretch; }
-  .touch #readout { justify-content: space-between; }
-  .touch #toolbar button { flex: 1 1 auto; padding: 0 4px; font-size: 13px; }
-  .drawer { top: calc(var(--hud-bottom, 116px) + 6px); right: 10px; left: 10px; width: auto; max-height: calc(var(--deck-top, 100vh) - var(--hud-bottom, 116px) - 12px); }
-  #map-canvas { height: min(38vh, calc(var(--deck-top, 100vh) - var(--hud-bottom, 116px) - 12px)); }
-}
 /* Mendatar: kemudi di kiri dan kanan panel. */
 @media (orientation: landscape) {
   .touch #deck { grid-template-columns: 216px minmax(0, 1fr) 146px; grid-template-areas: "left panel stick" "left rudder stick"; align-items: end; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right)); }
@@ -66,19 +59,6 @@
 }
 .touch #deck.compact { align-self: stretch; margin-bottom: 0; border-width: 2px 0 0; border-radius: 18px 22px 0 0; box-shadow: none; }
 .touch #deck.compact #panel { width: 100%; height: min(80px, 20vw, 14vh); }
-@media (max-width: 760px) and (orientation: portrait) {
-  .touch #toolbar { display: flex; flex-wrap: wrap; border-radius: 22px; }
-  .touch #toolbar button { flex: 1 1 0; }
-  .touch #toolbar .secondary { display: none; }
-  .touch #toolbar .more { display: block; flex: 0 0 44px; font-size: 18px; letter-spacing: 1px; }
-  .touch #toolbar.expanded { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .touch #toolbar.expanded .secondary { display: block; order: 2; }
-  .touch #toolbar.expanded .more { order: 1; }
-  .touch #toolbar.expanded .more { background: var(--paper-deep); }
-  .touch #toolbar .more.holds-open { background: var(--marker); }
-  .touch #task { font-size: 14.5px; padding: 8px 12px; }
-  .touch #toolbar button { min-height: 38px; }
-}
 @media (orientation: landscape) { .touch #deck.compact #panel { height: min(76px, 22vh); } }
 
 #toolbar .more { display: none; }
@@ -119,3 +99,16 @@
   .touch #rudder i { height: 30px; }
   .touch #deck { padding-bottom: max(6px, var(--safe-bottom)); }
 }
+
+/* HP hanya dimainkan mendatar: saat dipegang tegak, semua tertutup ajakan memutar. */
+#rotate { display: none; }
+@media (orientation: portrait) {
+  .phone #rotate { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px; padding: max(24px, var(--safe-top)) 32px max(24px, var(--safe-bottom)); background: var(--graph); text-align: center; }
+  .phone #rotate h2 { font-size: 26px; }
+  .phone #rotate p { max-width: 300px; font-size: 15px; line-height: 1.5; color: var(--paper-soft); }
+}
+.rotate-phone { width: 132px; height: 132px; overflow: visible; }
+.rotate-body { fill: var(--marker); stroke: var(--paper-ink); stroke-width: 4; transform-origin: 60px 60px; animation: rotate-phone 2.4s ease-in-out infinite; }
+.rotate-dot { fill: var(--paper-ink); transform-origin: 60px 60px; animation: rotate-phone 2.4s ease-in-out infinite; }
+.rotate-arrow, .rotate-head { fill: none; stroke: var(--paper-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes rotate-phone { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
