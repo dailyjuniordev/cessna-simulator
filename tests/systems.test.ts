@@ -153,12 +153,23 @@ test('Uji grounding magneto: OFF sebentar di langsam lalu KEDUANYA, mesin tetap 
   assert.equal(sim.state.engine.running, false, 'terlambat: mesin sudah berhenti');
   assert.equal(sim.state.runUp.groundingPassed, false);
 
-  const again = make({});
-  run(again, 5);
+  const again = make({ engineRunning: false });
+  assert.ok(coldStart(again, 3.5), 'mesin dingin yang baru hidup');
+  assert.ok(again.state.engine.oilTempF < 120, `oli masih dingin ${again.state.engine.oilTempF.toFixed(0)} °F`);
+  run(again, 3);
   again.controls.switches.magnetos = 0; run(again, 1);
   again.controls.switches.magnetos = 3; run(again, 3);
   assert.ok(again.state.engine.running, 'mesin hidup lagi');
   assert.ok(again.state.runUp.groundingPassed);
+});
+
+test('Rem parkir menahan pesawat saat run-up dan gas penuh', () => {
+  for (const throttle of [0.55, 1]) {
+    const sim = make({});
+    sim.controls.throttle = throttle; run(sim, 40);
+    console.log(`  ${sim.state.engine.rpm.toFixed(0)} RPM: bergeser ${sim.state.position.x.toFixed(2)} m dalam 40 detik`);
+    assert.ok(sim.state.position.x < 1);
+  }
 });
 
 test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {

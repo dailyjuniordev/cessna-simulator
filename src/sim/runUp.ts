@@ -11,8 +11,8 @@ export const createRunUpState = () => ({
   /** Penurunan RPM pada magneto kanan dan kiri; null bila belum diuji. */
   dropRight: null as number | null,
   dropLeft: null as number | null,
-  /** Uji grounding: magneto OFF sebentar di langsam lalu kembali KEDUANYA sebelum mesin berhenti. */
-  groundingOff: false,
+  /** Uji grounding: magneto OFF sebentar di langsam lalu kembali KEDUANYA, dan mesin hidup lagi. */
+  groundingPending: false,
   groundingPassed: false,
 });
 
@@ -20,12 +20,14 @@ export type RunUpState = ReturnType<typeof createRunUpState>;
 
 export function stepRunUp(runUp: RunUpState, engine: EngineState, magnetos: number, onGround: boolean, dt: number) {
   if (magnetos !== runUp.magnetos) {
-    if (magnetos === 0) runUp.groundingOff = onGround && runUp.magnetos === 3 && engine.rpm > RUN_UP.stallRpm && engine.rpm < RUN_UP.groundingMaxRpm;
-    else if (magnetos === 3 && runUp.groundingOff) runUp.groundingPassed = engine.rpm > RUN_UP.stallRpm && engine.stoppedFor < RUN_UP.restartSeconds;
-    if (magnetos !== 0) runUp.groundingOff = false;
+    if (magnetos === 0) runUp.groundingPending = onGround && runUp.magnetos === 3 && engine.stoppedFor < RUN_UP.restartSeconds && engine.rpm > RUN_UP.stallRpm && engine.rpm < RUN_UP.groundingMaxRpm;
+    else if (magnetos !== 3) runUp.groundingPending = false;
     runUp.magnetos = magnetos; runUp.settled = 0;
   }
-  if (runUp.groundingOff && (engine.rpm <= RUN_UP.stallRpm || engine.stoppedFor >= RUN_UP.restartSeconds)) runUp.groundingOff = false;
+  if (runUp.groundingPending) {
+    if (magnetos === 3 && engine.running) { runUp.groundingPassed = true; runUp.groundingPending = false; }
+    else if (!engine.running && (engine.rpm <= RUN_UP.stallRpm || engine.stoppedFor >= RUN_UP.restartSeconds)) runUp.groundingPending = false;
+  }
   runUp.settled += dt;
   if (!onGround || !engine.running || runUp.settled < RUN_UP.settleSeconds) return;
   if (magnetos === 3) {
