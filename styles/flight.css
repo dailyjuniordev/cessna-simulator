@@ -99,3 +99,10 @@
   #readout div { padding: 0 8px; min-width: 52px; }
   #readout dd { font-size: 17px; }
 }
+/* HP mendatar pendek: stiker HUD dipadatkan supaya dek kemudi tidak terdorong keluar layar. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #topbar { padding-top: max(8px, var(--safe-top)); }
+  #chips { padding-top: 8px; }
+  #readout { padding-block: 3px 4px; }
+  #task { padding-block: 7px; }
+}
