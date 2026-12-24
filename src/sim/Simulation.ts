@@ -50,6 +50,8 @@ function createState(aircraft: AircraftConfig, start: StartState, altitude: numb
     alpha: 0, beta: 0, stalled: 0, alphaDot: 0,
     onGround: !isAirborne, contacts: [!isAirborne, !isAirborne, !isAirborne, false],
     airborneTime: isAirborne ? 10 : 0,
+    /** Sudah mendarat setidaknya sekali sejak penerbangan dimulai. */
+    landed: false,
     crashed: null as string | null, peakG: 1, distanceM: 0,
   };
 }
@@ -298,6 +300,7 @@ export class Simulation {
 
     if (s.onGround) {
       if (!wasOnGround && s.airborneTime > 1) {
+        s.landed = true;
         this.events.push({ type: 'touchdown', fpm: sinkRate / FPM, speedKt: s.instruments.airspeedKt, bankDeg: eulerFromQuat(s.attitude).roll / DEG, afterAirborne: s.airborneTime });
         s.airborneTime = 0;
       }

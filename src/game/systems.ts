@@ -6,7 +6,7 @@ import type { Simulation } from '../sim/Simulation.ts';
 
 export type Switches = Controls['switches'];
 /** Saklar yang cukup dibalik ON/OFF. */
-export type ToggleSwitch = 'master' | 'alternator' | 'avionics' | 'navLights' | 'fuelPump' | 'pitotHeat' | 'alternateStatic' | 'parkingBrake';
+export type ToggleSwitch = 'master' | 'alternator' | 'avionics' | 'navLights' | 'landingLight' | 'fuelPump' | 'pitotHeat' | 'alternateStatic' | 'parkingBrake';
 
 export interface SystemsView {
   switches: Switches;

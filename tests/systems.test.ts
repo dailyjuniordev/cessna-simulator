@@ -10,7 +10,7 @@ import type { WeatherState } from '../src/sim/WindField.ts';
 import { engageAutopilot } from '../src/sim/autopilot.ts';
 import { WindField } from '../src/sim/WindField.ts';
 import { DEG } from '../src/core/units.ts';
-import { checklistView } from '../src/game/hud.ts';
+import { CHECKLISTS } from '../src/config/checklists.ts';
 import { RUN_UP } from '../src/sim/runUp.ts';
 
 const DT = 1 / 120;
@@ -93,7 +93,8 @@ test('Start dingin mengikuti checklist', () => {
 test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {
   const sim = make({});
   const { switches } = sim.controls;
-  const items = () => Object.fromEntries(checklistView(sim).items.map((item) => [item.label, item.ok]));
+  const beforeTakeoff = CHECKLISTS.find((list) => list.name === 'Sebelum lepas landas')!;
+  const items = () => Object.fromEntries(beforeTakeoff.items.map((item) => [item.label, item.ok(sim)]));
   run(sim, 3);
   assert.equal(items()['Magneto R'], false);
   run(sim, 12, () => { sim.controls.throttle += (RUN_UP.targetRpm - sim.state.engine.rpm) * 0.00002; });
