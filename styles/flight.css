@@ -22,7 +22,7 @@
 #r-wind-box.gusty .wind-arrow { animation: gust-wobble 1.6s ease-in-out infinite; }
 @keyframes gust-wobble { 50% { translate: 2px 0; } }
 
-#toolbar { display: flex; gap: 4px; padding: 5px; border-radius: 999px; }
+#toolbar { display: flex; gap: 4px; margin-left: auto; padding: 5px; border-radius: 999px; }
 #toolbar button { min-height: 40px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; font: 700 14px var(--ui); }
 #toolbar button:hover { background: var(--paper-deep); }
 #toolbar button[aria-pressed="true"] { border-color: var(--paper-ink); background: var(--marker); transform: rotate(-2deg); }

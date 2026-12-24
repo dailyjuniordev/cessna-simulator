@@ -1,6 +1,6 @@
 /** Daftar tombol dan panduan kontrol. */
 import { Fragment } from 'react';
-import { isTouchDevice } from '../core/device.ts';
+import { isPhone, isTouchDevice } from '../core/device.ts';
 import { CONTROL_GUIDE, ESSENTIALS } from '../input/bindings.ts';
 import type { GuideGroup } from '../input/bindings.ts';
 
@@ -17,10 +17,13 @@ function KeyCaps({ label }: { label: string }) {
   });
 }
 
+/** Di HP tombol Parkir digantikan chip Rem parkir di atas. */
+const label = (key: string) => (key === 'Parkir' && isPhone() ? 'Chip Rem parkir' : key);
+
 export function KeyRows({ rows, className = 'keys' }: { rows: Array<[string, string]>; className?: string }) {
   return (
     <dl className={className}>
-      {rows.map(([key, use]) => <div key={key}><dt><KeyCaps label={key} /></dt><dd>{use}</dd></div>)}
+      {rows.map(([key, use]) => [label(key), use]).map(([key, use]) => <div key={key}><dt><KeyCaps label={key} /></dt><dd>{use}</dd></div>)}
     </dl>
   );
 }
