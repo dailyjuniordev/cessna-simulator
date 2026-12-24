@@ -16,6 +16,7 @@ import { applyAssists, createAssistState } from './pilotAssist.ts';
 import { createEngineState, fuelBurned, gallonsToKg, stepPowerplant } from './powerplant.ts';
 import type { AircraftConfig } from '../config/aircraft.ts';
 import { createAutoTrimState, stepAutoTrim } from './autoTrim.ts';
+import { createRunUpState, stepRunUp } from './runUp.ts';
 import type { Assists } from '../config/assists.ts';
 import type { Euler, Vec3 } from '../core/math.ts';
 import type { Controls } from './controls.ts';
@@ -45,6 +46,7 @@ function createState(aircraft: AircraftConfig, start: StartState, altitude: numb
     autopilot: createAutopilotState(),
     assist: createAssistState(),
     autoTrim: createAutoTrimState(),
+    runUp: createRunUpState(),
     alpha: 0, beta: 0, stalled: 0, alphaDot: 0,
     onGround: !isAirborne, contacts: [!isAirborne, !isAirborne, !isAirborne, false],
     airborneTime: isAirborne ? 10 : 0,
@@ -201,6 +203,7 @@ export class Simulation {
       hasPower: s.electrical.hasPower, pitotBlocked: failures.pitot && !switches.pitotHeat, staticBlocked: failures.static,
       alternateStatic: switches.alternateStatic, vacuumFailed: failures.vacuum, airspeedCalibration: aircraft.airspeedCalibration,
     }, dt);
+    stepRunUp(s.runUp, s.engine, switches.magnetos, s.onGround, dt);
     this.#checkLimits(ground);
     this.derived = this.#derive(ground, airspeed, gust.velocity);
   }

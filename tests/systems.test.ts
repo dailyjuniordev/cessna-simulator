@@ -10,6 +10,8 @@ import type { WeatherState } from '../src/sim/WindField.ts';
 import { engageAutopilot } from '../src/sim/autopilot.ts';
 import { WindField } from '../src/sim/WindField.ts';
 import { DEG } from '../src/core/units.ts';
+import { checklistView } from '../src/game/hud.ts';
+import { RUN_UP } from '../src/sim/runUp.ts';
 
 const DT = 1 / 120;
 const ROUGH = { windFromDeg: 60, windKt: 14, gustKt: 6, turbulence: 0.5, thermals: 0.6, qnhHpa: 1010, tempOffsetC: 14 };
@@ -88,14 +90,35 @@ test('Start dingin mengikuti checklist', () => {
   assert.ok(sim.state.electrical.volts >= 24.5, 'beban taksi saat langsam hanya menguras sedikit');
 });
 
-test('Uji magneto: RPM turun tidak lebih dari 150', () => {
+test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {
+  const sim = make({});
+  const { switches } = sim.controls;
+  const items = () => Object.fromEntries(checklistView(sim).items.map((item) => [item.label, item.ok]));
+  run(sim, 3);
+  assert.equal(items()['Magneto R'], false);
+  run(sim, 12, () => { sim.controls.throttle += (RUN_UP.targetRpm - sim.state.engine.rpm) * 0.00002; });
+  const both = sim.state.engine.rpm;
+  assert.ok(Math.abs(both - RUN_UP.targetRpm) < 40, `gas run-up ${both.toFixed(0)} RPM`);
+  assert.ok(items()['Gas run-up']);
+  switches.magnetos = 1; run(sim, 4);
+  switches.magnetos = 3; run(sim, 4);
+  switches.magnetos = 2; run(sim, 4);
+  assert.equal(items()['Magneto'], false, 'magneto belum kembali ke keduanya');
+  switches.magnetos = 3; run(sim, 3);
+  const { dropRight, dropLeft } = sim.state.runUp;
+  console.log(`  ${both.toFixed(0)} RPM, turun R ${dropRight}, L ${dropLeft}, bergeser ${sim.state.position.x.toFixed(1)} m`);
+  assert.ok(dropRight! >= 50 && dropRight! <= 150 && dropLeft! >= 50 && dropLeft! <= 150);
+  assert.notEqual(dropRight, dropLeft);
+  assert.ok(Math.abs(dropRight! - dropLeft!) <= RUN_UP.maxDifference);
+  const after = items();
+  assert.ok(after['Magneto R'] && after['Magneto L'] && after['Magneto']);
+});
+
+test('Run-up di bawah 1650 RPM tidak dihitung', () => {
   const sim = make({});
   sim.controls.throttle = 0.42; run(sim, 12);
-  const both = sim.state.engine.rpm;
-  sim.controls.switches.magnetos = 1; run(sim, 6);
-  const drop = both - sim.state.engine.rpm;
-  console.log(`  ${both.toFixed(0)} RPM, turun ${drop.toFixed(0)}`);
-  assert.ok(drop > 20 && drop <= 150);
+  sim.controls.switches.magnetos = 1; run(sim, 4);
+  assert.equal(sim.state.runUp.dropRight, null);
 });
 
 test('Mesin mati: melayang pada 68 KIAS sekitar 9 banding 1', () => {
