@@ -46,7 +46,9 @@ import type { Pose } from '../sim/pose.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.ts';
 import { MiniMap } from '../ui/MiniMap.ts';
 import { $ } from '../core/dom.ts';
+import { LandingCoach } from './LandingCoach.ts';
 import { LandingJudge } from './LandingJudge.ts';
+import { crashTip } from './crashTips.ts';
 import { Navigation } from './Navigation.ts';
 import { DAILY_ID } from './daily.ts';
 import { PATH, Progress, starsFor } from './Progress.ts';
@@ -103,6 +105,7 @@ export class Game {
   replay: { player: ReplayPlayer; saved: SimSnapshot; returnTo: DialogContent; view: ViewId } | null = null;
   runner: ScenarioRunner;
   rudderCoach: RudderCoach;
+  landingCoach: LandingCoach;
   /** Jenis layar untuk aturan instrumen; diperiksa ulang tiap `layout()`. */
   instrumentLayout: InstrumentLayout;
   /** Pilihan Instrumen nyala/mati, terpisah untuk tiap jenis layar. */
@@ -205,6 +208,7 @@ export class Game {
     this.navigation.update(this.sim);
     this.runner = new ScenarioRunner(scenario, this.world);
     this.rudderCoach = new RudderCoach(isTouchDevice() ? 'touch' : 'keyboard');
+    this.landingCoach = new LandingCoach(this.rudderCoach.device);
     this.judge.reset();
     this.checklist.reset(scenario.start.place === 'runway' ? 'Lepas landas' : undefined);
     this.map.trail = [];
@@ -423,6 +427,8 @@ export class Game {
     for (const event of this.sim.takeEvents()) this.#onEvent(event);
     const tip = this.rudderCoach.update(this.sim, dt);
     if (tip) this.showAlert(tip, 6);
+    const landingTip = this.mode === 'flying' ? this.landingCoach.update(this.sim, this.navigation.reading, dt) : null;
+    if (landingTip) this.showAlert(landingTip, 4.5);
     const outcome = this.mode === 'flying' ? this.runner.update(this.sim, this.navigation.reading, dt) : null;
     if (outcome) this.#onOutcome(outcome);
   }
@@ -440,7 +446,7 @@ export class Game {
       this.audio.play('crash');
       this.progress.crash();
       const outcome = this.#isMission && !this.runner.isFinished ? { stars: 0, gained: 0, unlocked: null as string | null } : null;
-      this.#finish({ title: 'Kecelakaan', text: `${event.reason}.`, body: [{ type: 'rewards', outcome }] });
+      this.#finish({ title: 'Kecelakaan', text: `${event.reason}.`, body: [{ type: 'rewards', outcome }, { type: 'tip', text: crashTip(event.cause, event.isStalled) }] });
     }
   }
 
@@ -464,13 +470,13 @@ export class Game {
       const daily = isOnTarget ? this.progress.recordDaily(date, result.total) : null;
       this.setup.progressChanged();
       const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(date)}.`;
-      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'grades', result }], canContinue: true });
+      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true });
       return;
     }
     const done = this.progress.complete(this.scenario.id, { stars: this.#isMission && isOnTarget ? starsFor(result.total) : 0, score: result.total });
     this.setup.progressChanged();
     const rewards: DialogPart = { type: 'rewards', outcome: this.#isMission && target ? done : null, unlockedName: this.#name(done.unlocked), stampName };
-    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [rewards, { type: 'grades', result }], canContinue: true });
+    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [rewards, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true });
   }
 
   /** Misi jalur belajar (bukan terbang bebas) yang memberi bintang. */
@@ -539,6 +545,7 @@ export class Game {
   }
 
   #renderFlight(dt: number, blend: number) {
+    this.view.runwayTarget = this.mode === 'flying' && this.sim.assists.landingHelp && !this.sim.state.onGround ? this.navigation.target : null;
     const isFlying = this.mode === 'flying' && !this.loop.isPaused;
     if (isFlying) this.input.apply(this.sim, dt);
     if (this.mode === 'menu' && !reducedMotion) this.view.rig.look.yaw += dt * 0.06;
@@ -552,6 +559,7 @@ export class Game {
 
   /** Tampilkan rekaman pada waktu siaran ulang; simulasi hanya dipakai sebagai wadah keadaan, tidak dijalankan. */
   #playReplay(player: ReplayPlayer, saved: SimSnapshot, dt: number) {
+    this.view.runwayTarget = null;
     const previous = player.advance(dt);
     if (this.recorder.marks.some((mark) => mark.time > previous && mark.time <= player.time)) this.audio.play('chirp', 0.8);
     const { before, after, blend } = this.recorder.at(player.time);

@@ -12,6 +12,8 @@ import { CameraRig } from './CameraRig.ts';
 import { Clouds } from './Clouds.ts';
 import { CockpitModel } from './CockpitModel.ts';
 import { Rain } from './Rain.ts';
+import { RunwayMarker } from './RunwayMarker.ts';
+import type { RunwayTarget } from './RunwayMarker.ts';
 import { Scenery } from './Scenery.ts';
 import { Sky } from './Sky.ts';
 import { TerrainMesh } from './TerrainMesh.ts';
@@ -54,6 +56,9 @@ export class SceneRenderer {
   readonly aircraft = new AircraftModel();
   readonly cockpit = new CockpitModel();
   readonly rig: CameraRig;
+  readonly runwayMarker = new RunwayMarker();
+  /** Landasan yang diberi penanda; null menyembunyikannya. */
+  runwayTarget: RunwayTarget | null = null;
   readonly nearCamera = new THREE.PerspectiveCamera();
   readonly pmrem: THREE.PMREMGenerator;
   private readonly previousEye = new THREE.Vector3();
@@ -91,7 +96,7 @@ export class SceneRenderer {
     this.airports = world.airports.map((airport) => new AirportMesh(airport));
     this.scenery = new Scenery(world, quality);
     this.rig = new CameraRig(world);
-    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, ...this.airports.map((airport) => airport.group));
+    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, this.runwayMarker.sprite, ...this.airports.map((airport) => airport.group));
     this.nearScene.add(this.aircraft.root, this.cockpit.root);
     this.pmrem = new THREE.PMREMGenerator(this.gl);
   }
@@ -212,6 +217,7 @@ export class SceneRenderer {
     this.clouds.puffs.visible = inCloud < 0.97;
     for (const airport of this.airports) airport.update({ x: -eye.z, y: eye.x, z: -eye.y });
     this.#placeShadow(sim, pose);
+    this.runwayMarker.update(this.runwayTarget, camera, { visibility: this.weather.visibilityKm * 1000, cloud: inCloud, screenHeight: this.height });
 
     this.gl.clear();
     if (this.isDrawingOff) return;
