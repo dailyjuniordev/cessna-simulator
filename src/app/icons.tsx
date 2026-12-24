@@ -11,9 +11,17 @@ const GLYPHS = {
   stamp: <path d="M9.5 3h5l-.7 7.5H17a2 2 0 0 1 2 2V16H5v-3.5a2 2 0 0 1 2-2h3.2zM5 18h14v2.5H5z" />,
   sun: <><circle cx="12" cy="12" r="4.2" /><path className="line" d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
   pencil: <path d="M15.2 3.6l5.2 5.2L9 20.2 3 21l.8-6zM5.6 15.3l-.4 3.5 3.5-.4z" />,
+  map: <path className="line" d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20zM9 4v13.5M15 6.5V20" />,
+  checklist: <path className="line" d="M3 6.2l1.8 1.8L8 4.6M3 12.2 4.8 14 8 10.6M3 18.2 4.8 20 8 16.6M12 6.5h9M12 12.5h9M12 18.5h9" />,
+  switches: <><path className="line" d="M3 7h9M19 7h2M3 17h2M12 17h9" /><circle cx="15.5" cy="7" r="3" /><circle cx="8.5" cy="17" r="3" /></>,
+  gauge: <><path className="line" d="M5 18.5a9 9 0 1 1 14 0M12 13.5l4-4.5" /><circle cx="12" cy="13.5" r="2" /></>,
+  camera: <><path className="line" d="M8.6 5h6.8l1.4 2.3H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.3a1 1 0 0 1 1-1h3.2z" /><circle className="line" cx="12" cy="13" r="3.3" /></>,
+  pause: <><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" /></>,
 } satisfies Record<string, React.ReactNode>;
 
-export function Glyph({ name }: { name: keyof typeof GLYPHS }) {
+export type GlyphName = keyof typeof GLYPHS;
+
+export function Glyph({ name }: { name: GlyphName }) {
   return <svg className="glyph-icon" viewBox="0 0 24 24" aria-hidden="true">{GLYPHS[name]}</svg>;
 }
 
