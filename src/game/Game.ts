@@ -2,6 +2,7 @@
  * Pengatur permainan: menghubungkan simulasi, tampilan, input, suara, dan aturan misi.
  * Tidak ada fisika atau gambar di sini.
  */
+import { DebugOverlay, isDebug } from './DebugOverlay.ts';
 import { AudioEngine } from '../audio/AudioEngine.ts';
 import { loadSound, saveSound } from '../audio/soundPrefs.ts';
 import type { SoundPrefs } from '../audio/soundPrefs.ts';
@@ -132,7 +133,16 @@ export class Game {
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.prepare(this.setup.scenario);
-    this.loop = new FixedLoop({ hz: PHYSICS_HZ, step: (dt) => this.#step(dt), render: (dt, blend) => this.#render(dt, blend) });
+    const debug = isDebug() ? new DebugOverlay(this.view.gl) : null;
+    this.loop = new FixedLoop({
+      hz: PHYSICS_HZ,
+      step: debug ? (dt) => { const start = performance.now(); this.#step(dt); debug.step(performance.now() - start); } : (dt) => this.#step(dt),
+      render: debug ? (dt, blend) => {
+        const start = performance.now();
+        this.#render(dt, blend);
+        debug.frame(performance.now() - start, dt, () => ({ quality: this.view.qualityName, resolution: this.governor.resolution, isPanelShown: this.isPanelShown }));
+      } : (dt, blend) => this.#render(dt, blend),
+    });
     this.loop.isPaused = true;
     this.showInstruments = load('instruments', true);
     this.isLandscapeTouch = this.#isLandscapeTouch();

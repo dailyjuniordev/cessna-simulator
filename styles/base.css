@@ -231,3 +231,6 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 .phone #dialog-buttons { justify-content: flex-start; }
 .phone #dialog-buttons > :first-child { margin-top: auto; }
 @media (max-height: 360px) { .phone #dialog-buttons { gap: 6px; } .phone #dialog-buttons button { min-height: 40px; padding-block: 4px; } }
+
+/* Kotak diagnosa ?debug. */
+#debug { position: fixed; z-index: 200; top: 34%; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 8px; border-radius: 8px; background: #1f2a44d9; color: #fff; font: 600 10.5px/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none; }
