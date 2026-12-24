@@ -22,7 +22,8 @@ async function boot(saved: GameSnapshot | null | undefined) {
   try {
     const terrain = await TerrainData.load((fraction) => { $<HTMLProgressElement>('#loading-bar').value = fraction; });
     $('#loading-text').textContent = 'Menyusun gunung dan kota';
-    await Promise.race([document.fonts.load('700 40px "Barlow Semi Condensed"'), new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
+    const fonts = Promise.all([document.fonts.load('700 40px "Barlow Semi Condensed"'), document.fonts.load('700 42px Caveat')]);
+    await Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
     await new Promise((done) => setTimeout(done, 30)); // beri layar kesempatan memperbarui teks
     const game = new Game(new World(terrain));
     game.start();
