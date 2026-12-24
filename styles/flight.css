@@ -34,7 +34,7 @@
 #chips .nav::before { background: var(--pink); }
 #chips .caution { background: var(--marker); }
 #chips .caution::before { content: "!"; width: auto; height: auto; border: 0; background: none; font-weight: 800; }
-#chips .warn { background: var(--signal); color: #fff; animation: warn-shake 1.2s ease-in-out infinite; }
+#chips .warn { background: var(--signal-deep); color: #fff; animation: warn-shake 1.2s ease-in-out infinite; }
 #chips .warn::before { content: "!"; width: auto; height: auto; border: 0; background: none; font-weight: 800; }
 @keyframes warn-shake { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: -3deg; } 85% { rotate: 3deg; } }
 

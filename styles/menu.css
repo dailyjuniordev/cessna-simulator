@@ -101,7 +101,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .scenarios button.locked:hover { background: transparent; }
 .scenarios button.locked .mission-icon { filter: grayscale(1) opacity(.45); transform: none; }
 .scenarios button.locked .lock-badge { display: grid; filter: none; }
-.scenarios button.locked b, .scenarios button.locked small { color: #8a93a6; }
+.scenarios button.locked b, .scenarios button.locked small { color: #66708a; }
 .scenarios button.locked .summary { font-style: italic; }
 .scenarios button.nudge { animation: nudge .35s; }
 @keyframes nudge { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
