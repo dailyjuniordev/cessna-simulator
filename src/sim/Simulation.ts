@@ -73,11 +73,14 @@ export interface StartState {
 export type SimState = ReturnType<typeof createState>;
 export type Failures = Record<'engine' | 'alternator' | 'vacuum' | 'pitot' | 'static' | 'flaps', boolean>;
 
+/** Jenis kecelakaan: benturan keras, sayap atau atap, propeller, air, beban berlebih, atau terlalu cepat. */
+export type CrashCause = 'hard' | 'wing' | 'nose' | 'water' | 'overstress' | 'overspeed';
+
 /** Kejadian sejak terakhir diambil: menyentuh tanah, lepas landas, atau jatuh. */
 export type SimEvent =
   | { type: 'touchdown'; fpm: number; speedKt: number; bankDeg: number; afterAirborne: number }
   | { type: 'liftoff'; speedKt: number }
-  | { type: 'crash'; reason: string };
+  | { type: 'crash'; reason: string; cause: CrashCause; isStalled: boolean };
 
 /** Nilai turunan yang dibaca tampilan, suara, dan penilaian. */
 export interface Derived {
@@ -305,7 +308,7 @@ export class Simulation {
         this.events.push({ type: 'touchdown', fpm: sinkRate / FPM, speedKt: s.instruments.airspeedKt, bankDeg: eulerFromQuat(s.attitude).roll / DEG, afterAirborne: s.airborneTime });
         s.airborneTime = 0;
       }
-      if (sinkRate / FPM > aircraft.limits.crashFpm && !wasOnGround) this.#crash('Menghantam tanah terlalu keras');
+      if (sinkRate / FPM > aircraft.limits.crashFpm && !wasOnGround) this.#crash('Menghantam tanah terlalu keras', 'hard');
     } else {
       if (wasOnGround && s.airborneTime === 0) this.events.push({ type: 'liftoff', speedKt: s.instruments.airspeedKt });
       s.airborneTime += dt;
@@ -329,18 +332,18 @@ export class Simulation {
     const agl = -s.position.z - ground.height;
     if (agl < 7) {
       const strike = findStrike(aircraft, s, ground);
-      if (strike) { this.#crash(`Bagian ${strike} menyentuh tanah`); return; }
-      if (ground.surface === 'water' && s.onGround) { this.#crash('Pesawat jatuh ke air'); return; }
+      if (strike) { this.#crash(`Bagian ${strike} menyentuh tanah`, strike === 'propeller' ? 'nose' : 'wing'); return; }
+      if (ground.surface === 'water' && s.onGround) { this.#crash('Pesawat jatuh ke air', 'water'); return; }
     }
     if (!this.assists.damage || s.onGround) return;
-    if (g > limits.gPositive * limits.structuralMargin || g < limits.gNegative * limits.structuralMargin) this.#crash(`Struktur sayap gagal pada ${g.toFixed(1)} g`);
-    else if (s.instruments.airspeedKt > speeds.vne * 1.12) this.#crash('Struktur gagal karena melewati Vne');
+    if (g > limits.gPositive * limits.structuralMargin || g < limits.gNegative * limits.structuralMargin) this.#crash(`Struktur sayap gagal pada ${g.toFixed(1)} g`, 'overstress');
+    else if (s.instruments.airspeedKt > speeds.vne * 1.12) this.#crash('Struktur gagal karena melewati Vne', 'overspeed');
   }
 
-  #crash(reason: string) {
+  #crash(reason: string, cause: CrashCause) {
     if (this.state.crashed) return;
     this.state.crashed = reason;
-    this.events.push({ type: 'crash', reason });
+    this.events.push({ type: 'crash', reason, cause, isStalled: this.state.stalled > 0.3 });
   }
 
   #derive(ground: GroundSample, airspeed = length(this.state.velocity), wind = vec()): Derived {

@@ -15,6 +15,8 @@ export interface LandingResult {
   code: string | null;
   isOnRunway: boolean;
   fpm: number;
+  /** Satu saran untuk percobaan berikutnya. */
+  tip: string;
   rows: Array<{ label: string; value: string; points: number; max: number }>;
 }
 
@@ -28,6 +30,27 @@ const grade = (value: number, good: number, bad: number, points: number) => Math
  */
 export const touchPointScore = (meters: number, points: number) =>
   meters >= 0 ? grade(meters, 400 * FT, 600, points) : grade(-meters, 10, 150, points);
+
+/** Data pendaratan yang menentukan arah saran. */
+export interface TipContext { isOnRunway: boolean; point: number; speed: number }
+const TIPS: Record<string, (context: TipContext) => string> = {
+  'Laju turun saat menyentuh': () => 'Ratakan hidung sedikit lebih awal, lalu tahan sampai roda menyentuh dengan halus.',
+  'Titik sentuh': ({ point }) => (point < 0 ? 'Tambah sedikit gas kalau tampak akan mendarat sebelum target.' : 'Kurangi gas lebih awal supaya tidak melayang terlalu jauh.'),
+  'Garis tengah': () => 'Luruskan pesawat dengan garis tengah sejak jauh, lalu cukup koreksi kecil.',
+  'Kecepatan pendekatan': ({ speed }) => (speed > TARGET_SPEED ? `Kurangi gas lebih awal supaya kecepatan sekitar ${TARGET_SPEED} knot sebelum landasan.` : `Tambah sedikit gas dan jaga kecepatan sekitar ${TARGET_SPEED} knot sampai di atas landasan.`),
+  'Sudut 3° terjaga': () => 'Ikuti lampu PAPI: dua merah dan dua putih berarti sudutnya pas.',
+  'Hidung lurus': () => 'Sebelum roda menyentuh, luruskan hidung dengan arah landasan.',
+  Memantul: () => 'Kalau pesawat memantul, tahan hidung sedikit naik dan jangan mendorong kemudi.',
+};
+/** Kehilangan poin sekecil ini tidak perlu saran. */
+const SMALL_LOSS = 3;
+
+/** Saran dari aspek yang paling banyak kehilangan poin, atau pujian bila semuanya sudah rapi. */
+export function landingTip(rows: LandingResult['rows'], context: TipContext) {
+  if (!context.isOnRunway) return 'Arahkan pesawat ke landasan sejak jauh. Kalau belum lurus saat sudah rendah, tambah gas dan coba lagi.';
+  const worst = rows.reduce((a, b) => (b.max - b.points > a.max - a.points ? b : a));
+  return worst.max - worst.points <= SMALL_LOSS ? 'Semua aspek sudah rapi. Coba misi lain atau cuaca yang lebih menantang.' : TIPS[worst.label](context);
+}
 
 export class LandingJudge {
   readonly world: World;
@@ -77,7 +100,7 @@ export class LandingJudge {
     if (this.bounces > 1) rows.push(row('Memantul', `${this.bounces} kali`, -10, 0));
     const total = clamp(rows.reduce((sum, item) => sum + item.points, 0), 0, 100);
     const verdict = !isOnRunway ? 'Mendarat di luar landasan' : total >= 85 ? 'Pendaratan yang sangat rapi' : total >= 65 ? 'Pendaratan bagus' : total >= 40 ? 'Selamat, tapi masih kasar' : 'Perlu latihan lagi';
-    return { total, verdict, place: near ? `${near.code} landasan ${near.id}` : 'Lapangan terbuka', code: near?.code ?? null, isOnRunway: Boolean(isOnRunway), fpm: landing.fpm, rows };
+    return { total, verdict, place: near ? `${near.code} landasan ${near.id}` : 'Lapangan terbuka', code: near?.code ?? null, isOnRunway: Boolean(isOnRunway), fpm: landing.fpm, rows, tip: landingTip(rows, { isOnRunway: Boolean(isOnRunway), point: near ? -near.before - AIM_POINT : 0, speed }) };
   }
 
   #nearestEnd(sim: Simulation, isApproaching: boolean): NearEnd | null {

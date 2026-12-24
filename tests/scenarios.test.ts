@@ -6,6 +6,7 @@ import { engageAutopilot } from '../src/sim/autopilot.ts';
 import { alignHeading } from '../src/sim/instruments.ts';
 import { dailyChallenge } from '../src/game/daily.ts';
 import { SCENARIOS } from '../src/config/scenarios.ts';
+import { LandingCoach } from '../src/game/LandingCoach.ts';
 import { resolveStart } from '../src/game/ScenarioRunner.ts';
 import { DT, bankStick, loadWorld, pitchStick, play } from './helpers.ts';
 import type { NavReading } from '../src/game/Navigation.ts';
@@ -51,8 +52,16 @@ test('Terbang perdana selesai mengikuti panduan', async () => {
 });
 for (const [id, options] of ([['mendarat', {}], ['angin-samping', { flaps: 2, speed: 68 }]] as const)) {
   test(`Misi ${id} bisa mendarat di landasan`, async () => {
-    const memory: Memory = {}, result = report(await play(id, 'santai', 400, (sim, nav) => land(sim, nav, { ...options, memory })));
+    const memory: Memory = {}, coach = new LandingCoach('keyboard'), tips: string[] = [];
+    const result = report(await play(id, 'santai', 400, (sim, nav) => {
+      land(sim, nav, { ...options, memory });
+      const tip = coach.update(sim, nav, DT);
+      if (tip) tips.push(tip);
+    }));
+    console.log(`  petunjuk: ${tips.join(' | ')}`);
     assert.ok(result && result.total >= 50 && !/luar/.test(result.verdict));
+    assert.ok(tips.filter((tip) => /^Terlalu|^Landasan/.test(tip)).length <= 1, 'pendaratan rapi hampir tidak dikoreksi');
+    assert.equal(tips.filter((tip) => /ratakan/.test(tip)).length, 1);
   });
 }
 test('ILS dalam awan: jarum saja cukup untuk mendarat', async () => {
