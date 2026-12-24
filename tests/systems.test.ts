@@ -204,7 +204,8 @@ test('Realistis: di 7.500 kaki campuran kaya membuang tenaga; dikurangi sampai R
   }
   sim.controls.mixture = best.mixture; hold(5);
   console.log(`  kaya ${richRpm.toFixed(0)} RPM, terbaik ${sim.state.engine.rpm.toFixed(0)} RPM pada campuran ${best.mixture.toFixed(2)}`);
-  assert.ok(sim.state.engine.rpm - richRpm > 40);
+  const gain = sim.state.engine.rpm - richRpm;
+  assert.ok(gain >= 50 && gain <= 110, `naik ${gain.toFixed(0)} RPM, C172 sekitar 50–100`);
   assert.ok(isMixtureForPower(sim.state.engine) && cruise.ok(sim));
   sim.controls.mixture = 0.55; hold(3);
   assert.equal(isMixtureForPower(sim.state.engine), false, 'terlalu miskin');
