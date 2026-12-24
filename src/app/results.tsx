@@ -7,6 +7,7 @@ import type { MissionOutcome } from '../game/DialogController.ts';
 import type { LandingResult } from '../game/LandingJudge.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { useGame } from './gameContext.ts';
+import { Glyph } from './icons.tsx';
 import { Essentials } from './keys.tsx';
 import { Stars } from './Stars.tsx';
 
@@ -27,9 +28,9 @@ export function Rewards({ outcome, unlockedName, stampName, streak = 0 }: { outc
       )}
       {hasRewards && (
         <ul className="rewards">
-          {unlockedName && <li className="reward unlock"><b>Misi baru terbuka</b>{unlockedName}</li>}
-          {streak > 0 && <li className="reward streak"><b>Tantangan harian selesai</b>{streak > 1 ? `Rentetan ${streak} hari berturut-turut` : 'Hari pertama rentetanmu. Kembali besok!'}</li>}
-          {stampName && <li className="reward stamp-new"><b>Stempel baru di paspor</b>{stampName}</li>}
+          {unlockedName && <li className="reward unlock"><span className="reward-icon"><Glyph name="unlock" /></span><b>Misi baru terbuka</b>{unlockedName}</li>}
+          {streak > 0 && <li className="reward streak"><span className="reward-icon"><Glyph name="flame" /></span><b>Tantangan harian selesai</b>{streak > 1 ? `Rentetan ${streak} hari berturut-turut` : 'Hari pertama rentetanmu. Kembali besok!'}</li>}
+          {stampName && <li className="reward stamp-new"><span className="reward-icon"><Glyph name="stamp" /></span><b>Stempel baru di paspor</b>{stampName}</li>}
         </ul>
       )}
     </>
