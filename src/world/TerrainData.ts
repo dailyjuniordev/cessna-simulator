@@ -4,7 +4,7 @@ import { decodePng } from '../core/png.ts';
 import type { Vec3 } from '../core/math.ts';
 
 const FILES = { height: './data/height.png', cover: './data/cover.png', region: './data/region.json' };
-const EXPECTED_BYTES = 4_470_000;
+const EXPECTED_BYTES = 3_590_000;
 
 /** Isi data/region.json: titik acuan, skala, dan ukuran grid. */
 export interface Region {
