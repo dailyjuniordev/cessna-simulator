@@ -233,4 +233,8 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 @media (max-height: 360px) { .phone #dialog-buttons { gap: 6px; } .phone #dialog-buttons button { min-height: 40px; padding-block: 4px; } }
 
 /* Kotak diagnosa ?debug. */
-#debug { position: fixed; z-index: 200; top: 34%; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 8px; border-radius: 8px; background: #1f2a44d9; color: #fff; font: 600 10.5px/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+#debug { position: fixed; z-index: 200; top: 30%; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; padding: 6px 8px; border-radius: 8px; background: #1f2a44d9; color: #fff; font: 600 10.5px/1.35 ui-monospace, monospace; pointer-events: none; }
+#debug pre { margin: 0; font: inherit; white-space: pre; }
+#debug div { display: flex; flex-wrap: wrap; gap: 4px; max-width: 360px; }
+#debug button { min-height: 30px; padding: 0 8px; border: 1px solid #fff8; border-radius: 6px; background: transparent; box-shadow: none; color: #fff; font: 700 11px var(--ui); pointer-events: auto; }
+#debug button[aria-pressed="true"] { background: var(--marker); color: var(--paper-ink); }
