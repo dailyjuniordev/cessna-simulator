@@ -214,3 +214,20 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 .conditions li { padding: 3px 12px; border: 2px solid var(--paper-ink); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 700; }
 .conditions li:first-child { background: var(--marker); transform: rotate(-2deg); }
 .reward.streak::before { content: "🔥"; background: #ffc59e; }
+
+/* HP mendatar: dialog setinggi layar, isi bergulir di kiri, tombol berjajar di kolom kanan dekat jempol. */
+.phone #dialog { padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(8px, var(--safe-bottom)) max(12px, var(--safe-left)); }
+.phone .sheet, .phone .sheet.wide, .phone .sheet.wide:has(.guide), .phone .sheet:has(#dialog-body > .grades) {
+  display: grid; grid-template-columns: minmax(0, 1fr) 168px; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 16px;
+  width: min(720px, 100%); height: 100%; overflow: hidden; padding: 12px 14px 12px 18px; border-radius: 18px;
+}
+.phone .sheet > h2, .phone .sheet > p, .phone #dialog-body { grid-column: 1; }
+.phone .sheet h2 { font-size: 22px; }
+.phone #dialog-body { min-height: 0; margin-top: 8px; padding: 0 4px 10px 0; overflow-y: auto; overscroll-behavior: contain; }
+.phone #dialog-buttons { grid-column: 2; grid-row: 1 / -1; position: static; flex-direction: column; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; min-height: 0; margin: 0; padding: 0; overflow-y: auto; background: none; }
+.phone #dialog-buttons button { flex: 0 0 auto; min-height: 44px; padding: 6px 10px; font-size: 14.5px; }
+.phone #dialog-body:has(> .grades) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+.phone .guide { columns: 200px 2; }
+.phone #dialog-buttons { justify-content: flex-start; }
+.phone #dialog-buttons > :first-child { margin-top: auto; }
+@media (max-height: 360px) { .phone #dialog-buttons { gap: 6px; } .phone #dialog-buttons button { min-height: 40px; padding-block: 4px; } }
