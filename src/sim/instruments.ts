@@ -10,6 +10,8 @@ import type { Euler, Vec3 } from '../core/math.ts';
 import type { Air } from './atmosphere.ts';
 
 /** Keadaan sebenarnya yang dirasakan sensor. */
+/** Vakum terendah (inHg) yang masih memutar giro dengan penuh. */
+const GYRO_MIN_VACUUM = 2;
 export interface SensorTruth { air: Air; qbar: number; euler: Euler; rates: Vec3; acceleration: Vec3; rpm: number; stallMargin: number }
 export interface InstrumentSystems {
   hasPower: boolean;
@@ -46,7 +48,9 @@ export function stepInstruments(inst: InstrumentState, truth: SensorTruth, syste
 
   // --- Vakum dan giro ---
   inst.vacuum = approach(inst.vacuum, systems.vacuumFailed ? 0 : clamp(truth.rpm / 260, 0, 5.1), 1, dt);
-  inst.gyroSpin = approach(inst.gyroSpin, inst.vacuum > 3 ? 1 : 0, inst.vacuum > 3 ? 12 : 100, dt);
+  // Giro tetap berputar pada vakum putaran langsam; baru melambat bila vakum hampir habis.
+  const isSpinning = inst.vacuum > GYRO_MIN_VACUUM;
+  inst.gyroSpin = approach(inst.gyroSpin, isSpinning ? 1 : 0, isSpinning ? 12 : 100, dt);
   const sag = 1 - inst.gyroSpin;
   inst.rollDeg = truth.euler.roll / DEG * (1 - sag * 0.4) + sag * 38;
   inst.pitchDeg = truth.euler.pitch / DEG * (1 - sag * 0.4) - sag * 14;

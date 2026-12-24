@@ -2,10 +2,12 @@
 import type { NavReading } from '../game/Navigation.ts';
 import type { InstrumentState } from '../sim/instruments.ts';
 import type { Derived, Simulation } from '../sim/Simulation.ts';
+import { PRIME } from '../sim/powerplant.ts';
+import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import { WEATHER } from './weather.ts';
 import type { Weather, WeatherKey } from './weather.ts';
 
-export type StartPlace = 'runway' | 'cold' | 'final' | 'air';
+export type StartPlace = 'runway' | 'cold' | 'apron' | 'final' | 'air';
 
 export interface ScenarioStart {
   place: StartPlace;
@@ -21,7 +23,11 @@ export interface ScenarioStart {
 }
 
 /** Yang diterima `done` di tiap langkah. */
-export interface StepContext { sim: Simulation; inst: InstrumentState; derived: Derived; nav: NavReading; elapsed: number }
+export interface StepContext {
+  sim: Simulation; inst: InstrumentState; derived: Derived; nav: NavReading; elapsed: number;
+  /** Posisi relatif terhadap ambang landasan mulai (m): `along` searah lepas landas, `right` ke kanan garis tengah. */
+  ground: { along: number; right: number; length: number } | null;
+}
 
 export interface ScenarioStep {
   text: string;
@@ -56,6 +62,9 @@ export interface Scenario {
 const airborne = ({ sim, derived }: StepContext) => !sim.state.onGround && derived.heightFt > 60;
 const heading = (inst: InstrumentState, goal: number, tolerance: number) => Math.abs(((inst.headingDeg - goal + 540) % 360) - 180) < tolerance;
 /** Awan menutup rapat dari 700 kaki (sekitar 600 kaki di atas Halim) sampai jauh di atas; di bawahnya jarak pandang 3 km. */
+/** Penghubung taxiway yang dipakai misi apron di Halim 24: 40% panjang landasan dari ambang. */
+const HALIM_LINK = 0.4;
+const atHalimLink = (ground: StepContext['ground']) => ground !== null && Math.abs(ground.along - ground.length * HALIM_LINK) < 45;
 const LOW_CLOUD: Weather = { ...WEATHER.hujan, label: 'Awan rendah', cloudCover: 1, cloudBaseFt: 700, visibilityKm: 3, rain: 0.2, windFromDeg: 250, windKt: 6, gustKt: 0, turbulence: 0.12, qnhHpa: 1009 };
 
 export const SCENARIOS: Scenario[] = [
@@ -72,6 +81,32 @@ export const SCENARIOS: Scenario[] = [
       { text: 'Tahan ketinggian ini selama 15 detik', action: 'trim', hold: 15, done: ({ inst }) => Math.abs(inst.verticalSpeedFpm) < 500 },
     ],
     finish: 'Kamu sudah bisa lepas landas, belok, dan terbang datar. Lanjutkan ke pelajaran mendarat, atau teruskan terbang.',
+  },
+  {
+    id: 'apron', name: 'Dari apron ke udara', summary: 'Mesin mati di apron Halim. Start, taxi, run-up, lalu lepas landas seperti pilot sungguhan.', minutes: 10,
+    start: { place: 'apron', airport: 'WIHH', runway: '24' }, hour: 8, weather: 'cerah', fuel: 40, passengers: 0,
+    steps: [
+      { text: 'Buka Sistem. Nyalakan Master dan Alternator', action: 'systems', done: ({ sim }) => sim.controls.switches.master && sim.controls.switches.alternator },
+      {
+        text: `Mode Realistis: nyalakan Pompa bantu ${PRIME.seconds} detik, lalu matikan. Mode lain: otomatis`, action: 'systems',
+        done: ({ sim }) => sim.assists.autoPrime || (!sim.controls.switches.fuelPump && sim.state.engine.prime >= PRIME.needed),
+      },
+      { text: 'Magneto ke R+L, buka gas sedikit, lalu tahan Starter sampai mesin hidup', action: 'systems', done: ({ sim }) => sim.state.engine.running },
+      { text: 'Nyalakan Avionik dan Lampu navigasi', action: 'systems', done: ({ sim }) => sim.controls.switches.avionics && sim.controls.switches.navLights },
+      { text: 'Samakan indikator arah dengan kompas: Cocokkan di Sistem', action: 'systems', done: ({ inst }) => heading(inst, inst.compassDeg, 4) },
+      { text: 'Lepas rem parkir, tambah gas sedikit, dan maju ke taxiway', action: 'parkingBrake', done: ({ ground }) => ground !== null && ground.right > -205 },
+      { text: 'Belok kanan di taxiway. Taxi pelan, di bawah 15 knot', action: 'rudder', done: ({ ground }) => ground !== null && ground.along < ground.length * HALIM_LINK + 80 },
+      {
+        text: 'Belok kiri ke penghubung. Berhenti sebelum landasan dan pasang rem parkir', action: 'parkingBrake',
+        done: ({ sim, ground, derived }) => atHalimLink(ground) && ground!.right < -40 && derived.groundSpeedKt < 1 && sim.controls.switches.parkingBrake,
+      },
+      { text: `Run-up: gas ke ${RUN_UP.targetRpm} RPM, lalu uji magneto R dan L di Sistem`, action: 'throttle', done: ({ sim }) => runUpResult(sim.state.runUp).passed },
+      { text: 'Magneto kembali R+L dan gas langsam', action: 'systems', done: ({ sim }) => sim.controls.switches.magnetos === 3 && sim.controls.throttle < 0.2 },
+      { text: 'Nyalakan Lampu landing, lepas rem parkir, masuk landasan, dan belok kiri ke arah 245', action: 'rudder', done: ({ derived, ground }) => ground !== null && Math.abs(ground.right) < 12 && Math.abs(((derived.euler.yaw * 57.3 - 245 + 540) % 360) - 180) < 10 },
+      { text: 'Gas penuh. Pada 55 knot, tarik kemudi pelan-pelan', action: 'throttle', done: airborne },
+      { text: 'Menanjak pada 75–85 knot sampai 1.500 kaki', action: 'pitch', done: ({ inst }) => inst.altitudeFt > 1450 },
+    ],
+    finish: 'Kamu menyiapkan pesawat dari mesin mati sampai di udara, seperti pilot sungguhan. Teruskan terbang, atau coba di mode Realistis.',
   },
   {
     id: 'mendarat', name: 'Mendarat di Halim', summary: 'Mulai 4 NM dari landasan 24. Ikuti lampu PAPI sampai roda menyentuh.', minutes: 4,
@@ -147,4 +182,4 @@ export const SCENARIOS: Scenario[] = [
   },
 ];
 
-export const START_PLACES: Record<StartPlace, string> = { runway: 'Di ujung landasan', cold: 'Di landasan, mesin mati', final: '5 NM sebelum mendarat', air: 'Di udara, 3.000 kaki' };
+export const START_PLACES: Record<StartPlace, string> = { runway: 'Di ujung landasan', cold: 'Di landasan, mesin mati', apron: 'Di apron, mesin mati', final: '5 NM sebelum mendarat', air: 'Di udara, 3.000 kaki' };

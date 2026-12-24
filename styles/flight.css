@@ -75,6 +75,9 @@
 #checklist li::before { content: ""; width: 16px; height: 16px; margin-top: 4px; border: 2px solid #9fb8c2; border-radius: 50%; }
 #checklist li.ok::before { background: var(--green); border-color: var(--green); box-shadow: 0 0 8px #6bf59c88; }
 #checklist li.ok { color: #9fb8c2; }
+#checklist .check-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--soft); font-size: 13px; }
+#checklist .check-pages button { min-width: 44px; min-height: 44px; font-size: 20px; }
+#checklist .check-pages button:disabled { opacity: 0.35; }
 
 #deck { margin-top: auto; position: relative; display: flex; justify-content: center; align-items: flex-end; }
 #deck.has-panel { background: linear-gradient(#2c3133, #1c2021); border-top: 5px solid #131617; padding: 7px 10px max(7px, var(--safe-bottom)); }

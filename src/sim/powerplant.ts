@@ -5,12 +5,29 @@ import type { AircraftConfig } from '../config/aircraft.ts';
 import type { Air } from './atmosphere.ts';
 
 const RPM = 60 / (2 * Math.PI);
+/**
+ * Mesin dingin butuh bahan bakar di silinder: pompa bantu menyala `seconds` detik dengan campuran kaya.
+ * Mesin mau hidup selama isinya masih `needed` detik; bahan bakar menguap `evaporatePerSecond` detik tiap detik.
+ * Lebih dari `flooded` detik membuat mesin kebanjiran. Starter dengan gas penuh dan campuran idle cut-off
+ * membuang `clearPerSecond` detik tiap detik.
+ */
+export const PRIME = { seconds: 3, needed: 1.5, flooded: 8, evaporatePerSecond: 1 / 40, clearPerSecond: 1.2, warmOilF: 120 };
+
+/** Kebanjiran bahan bakar hanya terjadi bila priming tidak otomatis. */
+/** Mesin yang baru berhenti dan masih berputar hidup lagi begitu ada percikan, selama sekian detik. */
+export const RESTART_SECONDS = 2.5;
+
+export const isFlooded = (engine: { prime: number }, autoPrime: boolean) => !autoPrime && engine.prime > PRIME.flooded;
 /** Rasio bahan bakar–udara (1 = puncak EGT) terhadap tenaga. */
 const MIXTURE_POWER = [[0.62, 0], [0.72, 0.55], [0.85, 0.85], [1, 0.965], [1.12, 1], [1.3, 0.995], [1.5, 0.93], [1.8, 0.78], [2.3, 0.4]];
 
 export const createEngineState = (running: boolean) => ({
   rpm: running ? 750 : 0, running, horsepower: 0, fuelFlowGph: 0, thrust: 0, torque: 0,
   egtF: running ? 1100 : 85, oilTempF: running ? 160 : 85, oilPressure: running ? 60 : 0, crankTime: 0, wear: 0,
+  /** Detik pompa bantu mengisi silinder sebelum start. */
+  prime: 0,
+  /** Detik sejak mesin berhenti. */
+  stoppedFor: running ? 0 : 1e9,
 });
 
 export type EngineState = ReturnType<typeof createEngineState>;
@@ -24,6 +41,9 @@ export interface EngineInput {
   hasStarterPower: boolean;
   failed: boolean;
   autoMixture: boolean;
+  /** Pompa bantu menyala dan mendapat listrik. */
+  fuelPump: boolean;
+  autoPrime: boolean;
 }
 
 /** @param axialSpeed kecepatan udara searah propeller (m/s) */
@@ -35,8 +55,16 @@ export function stepPowerplant(config: AircraftConfig, engine: EngineState, inpu
   // Starter memutar mesin; mesin menyala setelah berputar sebentar dengan bahan bakar dan percikan.
   const cranking = input.starter && input.hasStarterPower && engine.rpm < 500;
   engine.crankTime = cranking ? engine.crankTime + dt : 0;
-  if (!engine.running && canFire && (engine.crankTime > 0.9 || engine.rpm > 450)) engine.running = true;
+  const isClearing = cranking && input.throttle > 0.8 && input.mixture < 0.1;
+  if (engine.running) engine.prime = 0;
+  else if (input.fuelPump && input.hasFuel && input.mixture > 0.5) engine.prime += dt;
+  else engine.prime = Math.max(engine.prime - dt * (isClearing ? PRIME.clearPerSecond : PRIME.evaporatePerSecond), 0);
+  const isPrimed = !isFlooded(engine, input.autoPrime)
+    && (input.autoPrime || engine.prime >= PRIME.needed || engine.oilTempF > PRIME.warmOilF || engine.rpm > 450);
+  const isStillTurning = engine.stoppedFor < RESTART_SECONDS && engine.rpm > 280;
+  if (!engine.running && canFire && isPrimed && (engine.crankTime > 0.9 || engine.rpm > 450 || isStillTurning)) engine.running = true;
   if (engine.running && (!canFire || engine.rpm < 280)) engine.running = engine.crankTime > 0.9 && canFire;
+  engine.stoppedFor = engine.running ? 0 : engine.stoppedFor + dt;
 
   const map = spec.idleMap + (1 - spec.idleMap) * Math.pow(clamp(input.throttle, 0, 1), 1.15);
   // Torsi terindikasi sebanding dengan kerapatan udara; setelah dikurangi gesekan, tenaga di poros

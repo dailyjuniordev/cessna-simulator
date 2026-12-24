@@ -10,8 +10,9 @@ import type { WeatherState } from '../src/sim/WindField.ts';
 import { engageAutopilot } from '../src/sim/autopilot.ts';
 import { WindField } from '../src/sim/WindField.ts';
 import { DEG } from '../src/core/units.ts';
-import { checklistView } from '../src/game/hud.ts';
+import { CHECKLISTS } from '../src/config/checklists.ts';
 import { RUN_UP } from '../src/sim/runUp.ts';
+import { isFlooded } from '../src/sim/powerplant.ts';
 
 const DT = 1 / 120;
 const ROUGH = { windFromDeg: 60, windKt: 14, gustKt: 6, turbulence: 0.5, thermals: 0.6, qnhHpa: 1010, tempOffsetC: 14 };
@@ -79,7 +80,9 @@ test('Start dingin mengikuti checklist', () => {
   switches.starter = true; run(sim, 2);
   assert.equal(sim.state.engine.running, false, 'starter tidak bekerja tanpa master');
   Object.assign(switches, { master: true, alternator: true, magnetos: 3 });
-  sim.controls.mixture = 1; sim.controls.throttle = 0.12; run(sim, 2.5);
+  sim.controls.mixture = 1; sim.controls.throttle = 0.12;
+  switches.fuelPump = true; run(sim, 3.5); switches.fuelPump = false;
+  run(sim, 2.5);
   switches.starter = false; sim.controls.throttle = 0; run(sim, 15);
   assert.ok(sim.state.engine.running);
   console.log(`  langsam ${sim.state.engine.rpm.toFixed(0)} RPM, ${sim.state.electrical.volts.toFixed(1)} V, oli ${sim.state.engine.oilPressure.toFixed(0)} PSI`);
@@ -90,10 +93,79 @@ test('Start dingin mengikuti checklist', () => {
   assert.ok(sim.state.electrical.volts >= 24.5, 'beban taksi saat langsam hanya menguras sedikit');
 });
 
+const coldStart = (sim: Simulation, primeSeconds: number, waitSeconds = 0) => {
+  Object.assign(sim.controls.switches, { master: true, alternator: true, magnetos: 3 });
+  sim.controls.mixture = 1; sim.controls.throttle = 0.12;
+  sim.controls.switches.fuelPump = primeSeconds > 0; run(sim, primeSeconds);
+  sim.controls.switches.fuelPump = false; run(sim, waitSeconds);
+  sim.controls.switches.starter = true; run(sim, 4);
+  sim.controls.switches.starter = false; run(sim, 1);
+  return sim.state.engine.running;
+};
+
+test('Realistis: mesin dingin hanya hidup setelah di-prime dengan pompa bantu', () => {
+  assert.equal(coldStart(make({ engineRunning: false }), 0), false, 'tanpa priming');
+  assert.equal(coldStart(make({ engineRunning: false }), 1), false, 'priming terlalu singkat');
+  assert.equal(coldStart(make({ engineRunning: false }), 3.5), true, 'priming 3,5 detik');
+  assert.equal(coldStart(make({ engineRunning: false }), 3.5, 120), false, 'bahan bakar menguap setelah dua menit');
+});
+
+test('Santai dan Standar: priming otomatis', () => {
+  assert.equal(coldStart(make({ engineRunning: false }, 'santai'), 0), true);
+  assert.equal(coldStart(make({ engineRunning: false }, 'standar'), 0), true);
+});
+
+test('Mesin yang masih hangat hidup lagi tanpa priming', () => {
+  const sim = make({});
+  run(sim, 2);
+  sim.controls.mixture = 0; run(sim, 5);
+  assert.equal(sim.state.engine.running, false);
+  assert.ok(sim.state.engine.oilTempF > 120);
+  assert.equal(coldStart(sim, 0), true);
+});
+
+test('Realistis: priming terlalu lama membuat mesin kebanjiran; gas penuh dan idle cut-off membersihkannya', () => {
+  const sim = make({ engineRunning: false }), { switches } = sim.controls;
+  assert.equal(coldStart(sim, 10), false, 'kebanjiran setelah priming 10 detik');
+  assert.ok(isFlooded(sim.state.engine, false));
+  sim.controls.throttle = 1; sim.controls.mixture = 0;
+  switches.starter = true; run(sim, 3); switches.starter = false;
+  assert.ok(!isFlooded(sim.state.engine, false), `sisa ${sim.state.engine.prime.toFixed(1)} detik`);
+  sim.controls.throttle = 0.12; sim.controls.mixture = 1;
+  switches.starter = true; run(sim, 4); switches.starter = false; run(sim, 1);
+  assert.ok(sim.state.engine.running, 'hidup setelah dibersihkan');
+});
+
+test('Santai dan Standar tidak pernah kebanjiran', () => {
+  const sim = make({ engineRunning: false }, 'standar');
+  assert.equal(coldStart(sim, 15), true);
+});
+
+test('Uji grounding magneto: OFF sebentar di langsam lalu KEDUANYA, mesin tetap hidup', () => {
+  const sim = make({}), { switches } = sim.controls;
+  run(sim, 5);
+  switches.magnetos = 0;
+  let window = 0;
+  run(sim, 4, () => { if (sim.state.engine.rpm > RUN_UP.stallRpm && sim.state.engine.stoppedFor < RUN_UP.restartSeconds) window += DT; });
+  console.log(`  mesin masih bisa hidup lagi ${window.toFixed(1)} detik setelah magneto OFF`);
+  assert.ok(window > 1.2, 'pemain punya waktu untuk mengembalikan magneto');
+  sim.controls.switches.magnetos = 3; run(sim, 2);
+  assert.equal(sim.state.engine.running, false, 'terlambat: mesin sudah berhenti');
+  assert.equal(sim.state.runUp.groundingPassed, false);
+
+  const again = make({});
+  run(again, 5);
+  again.controls.switches.magnetos = 0; run(again, 1);
+  again.controls.switches.magnetos = 3; run(again, 3);
+  assert.ok(again.state.engine.running, 'mesin hidup lagi');
+  assert.ok(again.state.runUp.groundingPassed);
+});
+
 test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {
   const sim = make({});
   const { switches } = sim.controls;
-  const items = () => Object.fromEntries(checklistView(sim).items.map((item) => [item.label, item.ok]));
+  const beforeTakeoff = CHECKLISTS.find((list) => list.name === 'Sebelum lepas landas')!;
+  const items = () => Object.fromEntries(beforeTakeoff.items.map((item) => [item.label, item.ok(sim)]));
   run(sim, 3);
   assert.equal(items()['Magneto R'], false);
   run(sim, 12, () => { sim.controls.throttle += (RUN_UP.targetRpm - sim.state.engine.rpm) * 0.00002; });

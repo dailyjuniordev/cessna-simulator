@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { WALET_180 } from '../src/config/aircraft.ts';
 import { REALISM } from '../src/config/assists.ts';
-import { checklistView, flightChips, windDisplay } from '../src/game/hud.ts';
+import { flightChips, windDisplay } from '../src/game/hud.ts';
 import type { NavReading } from '../src/game/Navigation.ts';
 import { Simulation } from '../src/sim/Simulation.ts';
 import { WindField } from '../src/sim/WindField.ts';
@@ -36,10 +36,4 @@ test('Angin HUD: teks lengkap di layar lebar, ringkas dengan tanda hembusan di H
   assert.ok(compact.isGusty);
   assert.equal(((wide.towardDeg % 360) + 360) % 360, 90, 'angin dari barat bertiup ke kanan hidung yang menghadap utara');
   assert.equal(windDisplay(make(), false).text, 'Tenang');
-});
-
-test('Checklist HUD: nama fase dan butir yang sudah beres', () => {
-  const view = checklistView(make());
-  assert.ok(view.name.length > 0 && view.items.length > 0);
-  assert.ok(view.items.every((item) => typeof item.ok === 'boolean' && item.label && item.want));
 });

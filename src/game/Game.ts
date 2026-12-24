@@ -19,6 +19,7 @@ import type { Settings } from './FlightSetup.ts';
 import type { DrawerName, UiState } from './uiState.ts';
 import type { ScenarioStep } from '../config/scenarios.ts';
 import { RudderCoach } from './RudderCoach.ts';
+import { ChecklistTracker } from './ChecklistTracker.ts';
 import { InputManager } from '../input/InputManager.ts';
 import { QUALITY, SceneRenderer } from '../render/SceneRenderer.ts';
 import type { QualityName } from '../render/SceneRenderer.ts';
@@ -103,6 +104,7 @@ export class Game {
   private sincePublish = 0;
   /** Laci yang terbuka di samping layar. */
   drawer: DrawerName | null = null;
+  checklist = new ChecklistTracker();
   /** Langkah misi yang sedang ditampilkan di kotak tugas. */
   task: { step: ScenarioStep; index: number; count: number } | null = null;
   alert: { text: string; id: number } | null = null;
@@ -146,9 +148,10 @@ export class Game {
     this.sim.takeEvents();
     this.navigation.setTarget(scenario.target?.airport ?? null, scenario.target?.runway);
     this.navigation.update(this.sim);
-    this.runner = new ScenarioRunner(scenario);
+    this.runner = new ScenarioRunner(scenario, this.world);
     this.rudderCoach = new RudderCoach(isTouchDevice() ? 'touch' : 'keyboard');
     this.judge.reset();
+    this.checklist.reset(scenario.start.place === 'runway' ? 'Lepas landas' : undefined);
     this.map.trail = [];
     this.view.setQuality(this.governor.level);
     this.view.setConditions(scenario.hour, this.weather);
@@ -171,7 +174,7 @@ export class Game {
     this.loop.timeScale = 1; this.loop.isPaused = false;
     this.#setView(this.#startView());
     this.#setTask(0);
-    if (this.scenario.start.place === 'cold') { this.#toggleDrawer('checklist'); this.showAlert('Mesin mati. Ikuti checklist, saklar ada di Sistem', 6); }
+    if (this.scenario.start.place === 'cold' || this.scenario.start.place === 'apron') { this.#toggleDrawer('checklist'); this.showAlert('Mesin mati. Ikuti checklist, saklar ada di Sistem', 6); }
     if (brief && load('briefing', true)) this.#brief();
   }
 
@@ -266,6 +269,8 @@ export class Game {
       case 'autopilot': toggleAutopilot(this.sim); this.showAlert(state.autopilot.engaged ? 'Autopilot menyala' : 'Autopilot mati', 1.6); break;
       case 'alignHeading': alignHeading(state.instruments); break;
       case 'map': case 'systems': case 'checklist': this.#toggleDrawer(action); break;
+      case 'checklistPrevious': this.checklist.step(-1); this.#refreshUi(); break;
+      case 'checklistNext': this.checklist.step(1); this.#refreshUi(); break;
       case 'mouseYoke': this.input.mouse.isOn = !this.input.mouse.isOn; this.showAlert(this.input.mouse.isOn ? 'Kemudi mengikuti mouse' : 'Kemudi mouse mati', 1.6); break;
       case 'timeScale': this.loop.timeScale = TIME_SCALES[(TIME_SCALES.indexOf(this.loop.timeScale) + 1) % TIME_SCALES.length]; break;
       case 'pause': this.dialog.isOpen ? this.#resume() : this.#pause(); break;
@@ -511,6 +516,7 @@ export class Game {
   /** Kirim keadaan ke React kira-kira 10 kali per detik, atau segera bila mode, jeda, atau kamera berganti. */
   #publish(dt: number) {
     this.sincePublish += dt;
+    if (this.mode === 'flying' && !this.replay) this.checklist.update(this.sim);
     if (this.alert && performance.now() > this.alertUntil) { this.alert = null; this.sincePublish = UI_INTERVAL; }
     const shown = this.ui.get();
     if (!this.replay && this.sincePublish < UI_INTERVAL && shown.mode === this.mode && shown.isPaused === this.loop.isPaused && shown.view === this.view.rig.view) return;

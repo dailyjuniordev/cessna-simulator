@@ -66,6 +66,7 @@ function Systems({ view }: { view: SystemsView }) {
         {toggle('Alternator', 'alternator')}
         {toggle('Avionik', 'avionics')}
         {toggle('Lampu navigasi', 'navLights')}
+        {toggle('Lampu landing', 'landingLight')}
       </Section>
       <Section title="Instrumen" status={`QNH ${view.altimeterHpa}`}>
         <Stepper name="QNH" value={String(view.altimeterHpa)} steps={[[-1, '−1'], [1, '+1']]} onStep={(d) => quiet((sim) => { sim.state.instruments.altimeterHpa += d; })} />
