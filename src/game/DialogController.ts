@@ -11,6 +11,7 @@ export type DialogPart =
   | { type: 'essentials' }
   | { type: 'controls' }
   | { type: 'logbook' }
+  | { type: 'settings' }
   | { type: 'rewards'; outcome: MissionOutcome | null; unlockedName?: string; stampName?: string; streak?: number }
   | { type: 'grades'; result: LandingResult };
 

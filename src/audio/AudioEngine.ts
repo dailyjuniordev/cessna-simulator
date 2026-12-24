@@ -13,6 +13,8 @@ const SOUNDS: Record<SoundKind, readonly [BiquadFilterType, number, number, numb
 
 export class AudioEngine {
   isMuted = false;
+  /** Volume utama 0–1 dari pengaturan Suara. */
+  volume = 1;
   private context: AudioContext | null = null;
   private master: GainNode;
   private noise: AudioBuffer;
@@ -88,7 +90,7 @@ export class AudioEngine {
     if (!this.context) return;
     const now = this.context.currentTime, { state, derived } = sim, { rpm, horsepower, running } = state.engine;
     const set = (param: AudioParam, value: number, time = 0.06) => param.setTargetAtTime(value, now, time);
-    set(this.master.gain, this.isMuted || isPaused || state.crashed ? 0 : 0.55, 0.12);
+    set(this.master.gain, this.isMuted || isPaused || state.crashed ? 0 : 0.55 * this.volume, 0.12);
     const firing = Math.max((rpm / 60) * 2, 1), load = clamp(horsepower / 180, 0, 1);
     for (const { oscillator, ratio } of this.harmonics) set(oscillator.frequency, firing * ratio);
     set(this.engineTone.frequency, (isInside ? 260 : 520) + load * (isInside ? 500 : 1500));
@@ -109,12 +111,12 @@ export class AudioEngine {
 
   /** Bunyi pendek: decit ban, klik saklar, atau benturan. */
   play(kind: SoundKind, strength = 1) {
-    if (!this.context || this.isMuted) return;
+    if (!this.context || this.isMuted || this.volume <= 0) return;
     const ctx = this.context, now = ctx.currentTime;
     const [type, frequency, level, length] = SOUNDS[kind];
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     source.buffer = this.noise; filter.type = type; filter.frequency.value = frequency; filter.Q.value = kind === 'chirp' ? 4 : 0.7;
-    gain.gain.setValueAtTime(level * strength, now); gain.gain.exponentialRampToValueAtTime(0.0008, now + length);
+    gain.gain.setValueAtTime(level * strength * this.volume, now); gain.gain.exponentialRampToValueAtTime(0.0008, now + length);
     source.connect(filter).connect(gain).connect(ctx.destination); source.start(now, Math.random()); source.stop(now + length);
   }
 }
