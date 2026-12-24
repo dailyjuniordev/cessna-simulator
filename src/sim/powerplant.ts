@@ -59,9 +59,9 @@ export function stepPowerplant(config: AircraftConfig, engine: EngineState, inpu
   if (engine.running) engine.prime = 0;
   else if (input.fuelPump && input.hasFuel && input.mixture > 0.5) engine.prime += dt;
   else engine.prime = Math.max(engine.prime - dt * (isClearing ? PRIME.clearPerSecond : PRIME.evaporatePerSecond), 0);
-  const isPrimed = !isFlooded(engine, input.autoPrime)
-    && (input.autoPrime || engine.prime >= PRIME.needed || engine.oilTempF > PRIME.warmOilF || engine.rpm > 450);
   const isStillTurning = engine.stoppedFor < RESTART_SECONDS && engine.rpm > 280;
+  const isPrimed = !isFlooded(engine, input.autoPrime)
+    && (input.autoPrime || engine.prime >= PRIME.needed || engine.oilTempF > PRIME.warmOilF || engine.rpm > 450 || isStillTurning);
   if (!engine.running && canFire && isPrimed && (engine.crankTime > 0.9 || engine.rpm > 450 || isStillTurning)) engine.running = true;
   if (engine.running && (!canFire || engine.rpm < 280)) engine.running = engine.crankTime > 0.9 && canFire;
   engine.stoppedFor = engine.running ? 0 : engine.stoppedFor + dt;
