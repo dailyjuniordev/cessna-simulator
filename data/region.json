@@ -10,10 +10,10 @@
   "height": 1614,
   "heightStep": 0.2,
   "airportElevation": {
-    "WICB": 41.6,
-    "WICC": 741.8,
-    "WIHH": 25.4,
-    "WIHP": 61.2,
-    "WIII": 6.2
+    "WICB": 42.0,
+    "WICC": 742.0,
+    "WIHH": 25.0,
+    "WIHP": 61.0,
+    "WIII": 6.0
   }
 }
