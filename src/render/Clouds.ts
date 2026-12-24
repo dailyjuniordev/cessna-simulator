@@ -1,8 +1,12 @@
-/** Awan kumulus dari kepulan lembut yang selalu menghadap kamera, dan lapisan stratus saat mendung. */
+/**
+ * Awan kumulus bergaya stiker: kepulan bertepi tegas bergelombang seperti digambar tangan, bergaris tinta,
+ * dan diwarnai dua tingkat (atas terkena matahari, bawah bayangan); lapisan stratus saat mendung.
+ */
 import * as THREE from 'three';
 import { clamp, smoothstep } from '../core/math.ts';
 import { createRandom } from '../core/random.ts';
 import { FT } from '../core/units.ts';
+import { THEME } from '../config/theme.ts';
 import { NOISE } from './shaderChunks.ts';
 import type { Lighting } from './lighting.ts';
 
@@ -21,7 +25,7 @@ export class Clouds {
   readonly drift = new THREE.Vector2();
   readonly uniforms = {
     uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
-    uAmbient: { value: 1 }, uFog: { value: 1e-5 },
+    uAmbient: { value: 1 }, uFog: { value: 1e-5 }, uInk: { value: new THREE.Color(THEME.ink) },
   };
   puffs: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private clusters: Cluster[];
@@ -63,17 +67,22 @@ export class Clouds {
           gl_Position = projectionMatrix * view;
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uSun, uSunColor, uZenith, uHorizon; uniform float uAmbient, uFog; varying vec2 vUv; varying vec2 vLook; varying float vDepth;
+        uniform vec3 uSun, uSunColor, uZenith, uHorizon, uInk; uniform float uAmbient, uFog; varying vec2 vUv; varying vec2 vLook; varying float vDepth;
         ${NOISE}
         void main() {
-          float r = length(vUv); if (r > 1.) discard;
-          float wisps = fbm(vUv * 2.3 + vLook.x) * .62 + noise(vUv * 11. + vLook.x) * .1;
-          float body = smoothstep(1., .25, r + wisps * .75 - .12);
-          float alpha = body * .9 * smoothstep(60., 420., vDepth) * smoothstep(${(FIELD * 0.5).toFixed(1)}, ${(FIELD * 0.4).toFixed(1)}, vDepth);
+          float shape = length(vUv) + (noise(vUv * 2.6 + vLook.x) - .5) * .16;
+          float edge = fwidth(shape);
+          if (shape > 1. + edge) discard;
+          float alpha = (1. - smoothstep(1. - edge, 1. + edge, shape)) * smoothstep(60., 420., vDepth) * smoothstep(${(FIELD * 0.5).toFixed(1)}, ${(FIELD * 0.4).toFixed(1)}, vDepth);
           if (alpha < .01) discard;
-          float top = clamp(vLook.y + vUv.y * .35 + wisps * .25, 0., 1.);
-          vec3 sky = mix(uHorizon, uZenith, .35);
-          vec3 color = sky * uAmbient * mix(.5, .85, top) + uSunColor * mix(.06, .30, top) * (.55 + .45 * max(uSun.y, .25));
+          float top = vLook.y + vUv.y * .4 + (noise(vUv * 2.2 + vLook.x * 3.) - .5) * .08;
+          float band = fwidth(top), lit = smoothstep(.4 - band, .4 + band, top);
+          vec3 sky = mix(uHorizon, uZenith, .35), sun = uSunColor * (.55 + .45 * max(uSun.y, .25));
+          float day = smoothstep(-.05, .2, uSun.y);
+          vec3 paper = mix(sky, vec3(1.), .72 * day) * uAmbient * mix(.85, 1., day) + sun * .32, shade = mix(sky, vec3(.72, .74, .86), .55 * day) * uAmbient * mix(.55, .78, day) + sun * .12;
+          vec3 color = mix(shade, paper, lit);
+          float ink = smoothstep(1. - edge * 3.2, 1. - edge * 2.2, shape) * smoothstep(14000., 5000., vDepth);
+          color = mix(color, uInk * (.35 + .65 * uAmbient), ink);
           color = mix(color, uHorizon, 1. - exp(-uFog * uFog * vDepth * vDepth * .7));
           gl_FragColor = vec4(color, 1.);
           #include <tonemapping_fragment>
