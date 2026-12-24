@@ -189,6 +189,7 @@ export class SceneRenderer {
 
     const isCockpit = rig.view === 'cockpit', isRemote = REMOTE_VIEWS.has(rig.view);
     this.cockpit.root.visible = isCockpit;
+    aircraft.setCockpitView(isCockpit);
     const host = isRemote ? this.scene : this.nearScene;
     if (aircraft.root.parent !== host) host.add(aircraft.root);
     this.#frameCamera(pose);

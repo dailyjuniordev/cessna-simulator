@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { DEG } from '../core/units.ts';
 import { GeometryBuilder } from './GeometryBuilder.ts';
+import { addInkOutlines, createInkMaterial } from './inkOutline.ts';
+import { createMarkerMaterial } from './markerShading.ts';
 import { BODY, LIVERY, createLiveryTexture } from './livery.ts';
 import type { Controls } from '../sim/controls.ts';
 import type { SimState } from '../sim/Simulation.ts';
@@ -20,7 +22,7 @@ const AIRFOIL = [[0, 0], [0.025, 0.045], [0.1, 0.085], [0.25, 0.115], [0.45, 0.1
 export class AircraftModel {
   readonly root = new THREE.Group();
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private readonly materials: { paint: THREE.MeshStandardMaterial; dark: THREE.MeshStandardMaterial };
+  private readonly materials: { paint: THREE.MeshToonMaterial; dark: THREE.MeshToonMaterial };
   private flaps: THREE.Group[] = [];
   private ailerons: THREE.Group[] = [];
   private rudder: THREE.Group;
@@ -31,17 +33,23 @@ export class AircraftModel {
   private disc: THREE.Mesh;
   private navLights: THREE.Mesh[];
   private beacon: THREE.Mesh;
+  /** Garis tinta badan; disembunyikan di kokpit karena kamera ada di dalam badan. */
+  private fuselageOutline: THREE.Mesh;
 
   constructor() {
-    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05 });
-    const dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+    const paint = createMarkerMaterial({ vertexColors: true });
+    const dark = createMarkerMaterial({ vertexColors: true });
     this.materials = { paint, dark };
-    this.root.add(new THREE.Mesh(fuselageGeometry(), new THREE.MeshStandardMaterial({ map: createLiveryTexture(), roughness: 0.3, metalness: 0.05 })));
+    const fuselage = new THREE.Mesh(fuselageGeometry(), createMarkerMaterial({ map: createLiveryTexture() }));
+    this.root.add(fuselage);
     this.#addWings(paint);
     this.#addTail(paint);
     this.#addGear(paint, dark);
     this.#addPropeller();
     this.#addLights();
+    const glowing = new Set<THREE.Object3D>([...this.navLights, this.beacon, this.disc]);
+    const outlines = addInkOutlines(this.root, createInkMaterial(), (mesh) => glowing.has(mesh));
+    this.fuselageOutline = outlines.find((outline) => outline.parent === fuselage)!;
     this.shadow = createShadow();
   }
 
@@ -63,15 +71,15 @@ export class AircraftModel {
 
   #addTail(material: THREE.Material) {
     const b = new GeometryBuilder();
-    b.add(slab([[4.15, 0.4], [5.05, 1.72], [5.42, 1.74], [5.36, 0.32]], 0.07), LIVERY.coral);
+    b.add(slab([[4.15, 0.4], [5.05, 1.72], [5.42, 1.74], [5.36, 0.32]], 0.07), LIVERY.marker);
     b.add(slab([[3.3, 0.45], [4.4, 0.72], [4.3, 0.38]], 0.05), LIVERY.white);
     for (const side of [-1, 1]) b.add(flatPanel([[0.05, 4.55], [1.66, 4.82], [1.66, 5.2], [0.05, 5.2]], side, 0.34, 0.06), LIVERY.white);
     this.root.add(new THREE.Mesh(b.build(), material));
     this.rudder = new THREE.Group();
-    this.rudder.add(new THREE.Mesh(new GeometryBuilder().add(slab([[0, -0.02], [0.06, 1.36], [0.42, 1.36], [0.4, 0.05]], 0.05), LIVERY.teal).build(), material));
+    this.rudder.add(new THREE.Mesh(new GeometryBuilder().add(slab([[0, -0.02], [0.06, 1.36], [0.42, 1.36], [0.4, 0.05]], 0.05), LIVERY.ink).build(), material));
     this.rudder.position.set(0, 0.36, 5.4);
     this.elevator = new THREE.Group();
-    this.elevator.add(new THREE.Mesh(new GeometryBuilder().box(3.3, 0.045, 0.36, 0, 0, 0.18, LIVERY.white).box(0.3, 0.046, 0.37, 1.55, 0, 0.18, LIVERY.coral).box(0.3, 0.046, 0.37, -1.55, 0, 0.18, LIVERY.coral).build(), material));
+    this.elevator.add(new THREE.Mesh(new GeometryBuilder().box(3.3, 0.045, 0.36, 0, 0, 0.18, LIVERY.white).box(0.3, 0.046, 0.37, 1.55, 0, 0.18, LIVERY.marker).box(0.3, 0.046, 0.37, -1.55, 0, 0.18, LIVERY.marker).build(), material));
     this.elevator.position.set(0, 0.34, 5.21);
     this.root.add(this.rudder, this.elevator);
   }
@@ -83,7 +91,7 @@ export class AircraftModel {
       if (side) legs.add(rod(new THREE.Vector3(-side * 0.85, 0.52, -0.06), new THREE.Vector3(0, 0.06, 0), 0.045, 0.13), LIVERY.white);
       else legs.add(rod(new THREE.Vector3(0, 0.62, 0.02), new THREE.Vector3(0, 0.1, 0), 0.05, 0.05), '#c9ccce');
       legs.add(fairing, LIVERY.white, new THREE.Matrix4().makeScale(0.12, radius * 0.92, 0.42).setPosition(side * 0.02, 0.05, 0.06));
-      legs.add(fairing, LIVERY.coral, new THREE.Matrix4().makeScale(0.123, radius * 0.35, 0.43).setPosition(side * 0.02, 0.05, 0.065));
+      legs.add(fairing, LIVERY.ink, new THREE.Matrix4().makeScale(0.123, radius * 0.35, 0.43).setPosition(side * 0.02, 0.05, 0.065));
       const tyre = new THREE.Mesh(new GeometryBuilder().cylinder(radius, radius, 0.13, 0, 0, 0, '#17181a', [0, 0, Math.PI / 2], 20).cylinder(0.08, 0.08, 0.14, 0, 0, 0, '#a9adb0', [0, 0, Math.PI / 2], 10).build(), dark);
       wheel.add(new THREE.Mesh(legs.build(), material), tyre);
       wheel.position.set(x, y, z);
@@ -103,7 +111,7 @@ export class AircraftModel {
     }
     this.blades = new THREE.Mesh(blades.build(), this.materials.dark);
     this.disc = new THREE.Mesh(new THREE.CircleGeometry(0.965, 48), new THREE.MeshBasicMaterial({ map: discTexture(), transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
-    const spinner = new THREE.Mesh(new GeometryBuilder().add(new THREE.SphereGeometry(0.17, 20, 12), LIVERY.coral, new THREE.Matrix4().makeScale(1, 1, 1.75)).build(), this.materials.paint);
+    const spinner = new THREE.Mesh(new GeometryBuilder().add(new THREE.SphereGeometry(0.17, 20, 12), LIVERY.marker, new THREE.Matrix4().makeScale(1, 1, 1.75)).build(), this.materials.paint);
     this.propeller.add(this.blades, spinner);
     this.propeller.position.set(0, -0.08, -2.08); this.disc.position.copy(this.propeller.position);
     this.root.add(this.propeller, this.disc);
@@ -114,6 +122,9 @@ export class AircraftModel {
     this.navLights = [lamp(-5.52, 1.1, -0.35, '#ff2a1a'), lamp(5.52, 1.1, -0.35, '#25ff62'), lamp(0, 0.4, 5.82, '#ffffff')];
     this.beacon = lamp(0, 1.8, 5.2, '#ff3020');
   }
+
+  /** Kamera kokpit ada di dalam badan: garis tinta badan akan menutupi pandangan, jadi disembunyikan. */
+  setCockpitView(isCockpit: boolean) { this.fuselageOutline.visible = !isCockpit; }
 
   update(state: SimState, controls: Controls, dt: number) {
     const { surfaces, engine } = state;
@@ -175,14 +186,14 @@ function addWing(b: GeometryBuilder, side: number) {
   /** @param station [x, z tepi depan, chord, y] */
   const ring = (station: number[]) => { const [x, z, chord, y] = station; return AIRFOIL.map(([cx, cy]) => new THREE.Vector3(side * x, y + cy * chord * 0.95, z + cx * chord)); };
   for (let s = 0; s < stations.length - 1; s++) {
-    const inner = ring(stations[s]), outer = ring(stations[s + 1]), color = s === 2 ? LIVERY.coral : LIVERY.white;
+    const inner = ring(stations[s]), outer = ring(stations[s + 1]), color = s === 2 ? LIVERY.marker : LIVERY.white;
     for (let i = 0; i < AIRFOIL.length; i++) {
       const n = (i + 1) % AIRFOIL.length;
       if (side > 0) b.quad(inner[i], inner[n], outer[n], outer[i], color); else b.quad(inner[i], outer[i], outer[n], inner[n], color);
     }
   }
   const tip = ring(stations[3]), centre = tip.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(tip.length);
-  for (let i = 0; i < tip.length; i++) { const n = tip[(i + 1) % tip.length]; if (side > 0) b.quad(centre, tip[i], n, n, LIVERY.coral); else b.quad(centre, n, tip[i], tip[i], LIVERY.coral); }
+  for (let i = 0; i < tip.length; i++) { const n = tip[(i + 1) % tip.length]; if (side > 0) b.quad(centre, tip[i], n, n, LIVERY.marker); else b.quad(centre, n, tip[i], tip[i], LIVERY.marker); }
 }
 
 /** Panel berengsel di tepi depannya. */

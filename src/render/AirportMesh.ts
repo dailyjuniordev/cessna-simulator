@@ -4,6 +4,7 @@ import { clamp } from '../core/math.ts';
 import { DEG } from '../core/units.ts';
 import { AIRPORT_LAYOUT, taxiLinks } from '../world/World.ts';
 import { GeometryBuilder } from './GeometryBuilder.ts';
+import { createMarkerMaterial } from './markerShading.ts';
 import { headingToYaw, toScene } from './coordinates.ts';
 import type { Airport, Runway, RunwayEnd } from '../world/World.ts';
 
@@ -107,7 +108,7 @@ function createMaterials() {
   const ground = (factor: number) => new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -factor, polygonOffsetUnits: -factor * 4 });
   const dot = circleTexture();
   return {
-    pavement: ground(2), paint: ground(5), building: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    pavement: ground(2), paint: ground(5), building: createMarkerMaterial({ vertexColors: true }),
     lights: new THREE.PointsMaterial({ vertexColors: true, size: 3, sizeAttenuation: false, transparent: true, map: dot, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
     papi: new THREE.PointsMaterial({ vertexColors: true, size: 7, sizeAttenuation: false, transparent: true, map: dot, depthWrite: false, fog: false, toneMapped: false }),
   };
