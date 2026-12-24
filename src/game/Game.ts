@@ -3,6 +3,8 @@
  * Tidak ada fisika atau gambar di sini.
  */
 import { AudioEngine } from '../audio/AudioEngine.ts';
+import { loadSound, saveSound } from '../audio/soundPrefs.ts';
+import type { SoundPrefs } from '../audio/soundPrefs.ts';
 import { WALET_180 } from '../config/aircraft.ts';
 import { REALISM } from '../config/assists.ts';
 import { WEATHER } from '../config/weather.ts';
@@ -119,6 +121,7 @@ export class Game {
     this.governor = new FrameGovernor(this.setup.settings.quality, autoQuality());
     this.view = new SceneRenderer($('#view'), world, this.governor.level);
     this.audio = new AudioEngine();
+    Object.assign(this.audio, loadSound());
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
@@ -230,6 +233,7 @@ export class Game {
   configure(patch: Partial<Settings>) {
     const before = this.setup.settings;
     this.setup.update(patch);
+    if (patch.keys) this.input.sensitivity = patch.keys;
     if (patch.quality && patch.quality !== before.quality) {
       this.governor.choose(patch.quality, autoQuality());
       this.#applyGraphics();
@@ -336,12 +340,26 @@ export class Game {
         ['Lanjut terbang', () => this.#resume()],
         ['Semua kontrol', () => this.showControls(() => this.#pause())],
         [`Percepat waktu: ${speed}×`, () => { this.act('timeScale'); this.#pause(); }],
-        [this.audio.isMuted ? 'Suara: mati' : 'Suara: hidup', () => { this.audio.isMuted = !this.audio.isMuted; this.#pause(); }],
+        ['Pengaturan', () => this.showSettings()],
         ['Ulangi', () => this.fly({ brief: false })], ['Menu utama', () => this.toMenu()],
       ],
     });
   }
   #resume() { this.dialog.close(); this.loop.isPaused = false; }
+
+  /** Pengaturan dari menu Jeda; realisme hanya ditampilkan karena terkunci selama terbang. */
+  showSettings() {
+    this.loop.isPaused = true;
+    this.dialog.open({ title: 'Pengaturan', text: this.scenario.name, body: [{ type: 'settings' }], buttons: [['Kembali', () => this.#pause()]] });
+  }
+
+  get sound(): SoundPrefs { return { isMuted: this.audio.isMuted, volume: this.audio.volume }; }
+
+  /** Ubah suara sekarang juga dan simpan untuk sesi berikutnya. */
+  setSound(patch: Partial<SoundPrefs>) {
+    Object.assign(this.audio, patch);
+    saveSound(this.sound);
+  }
 
   #step(dt: number) {
     if (this.mode !== 'flying') return;
