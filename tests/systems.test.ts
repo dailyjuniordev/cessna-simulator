@@ -12,7 +12,8 @@ import { WindField } from '../src/sim/WindField.ts';
 import { DEG } from '../src/core/units.ts';
 import { CHECKLISTS } from '../src/config/checklists.ts';
 import { RUN_UP } from '../src/sim/runUp.ts';
-import { isFlooded } from '../src/sim/powerplant.ts';
+import { isFlooded, isMixtureForPower } from '../src/sim/powerplant.ts';
+import { crankingSound } from '../src/audio/cranking.ts';
 
 const DT = 1 / 120;
 const ROUGH = { windFromDeg: 60, windKt: 14, gustKt: 6, turbulence: 0.5, thermals: 0.6, qnhHpa: 1010, tempOffsetC: 14 };
@@ -170,6 +171,43 @@ test('Rem parkir menahan pesawat saat run-up dan gas penuh', () => {
     console.log(`  ${sim.state.engine.rpm.toFixed(0)} RPM: bergeser ${sim.state.position.x.toFixed(2)} m dalam 40 detik`);
     assert.ok(sim.state.position.x < 1);
   }
+});
+
+test('Suara starter: hanya saat starter memutar mesin yang mati, denyutnya mengikuti putaran', () => {
+  const sim = make({ engineRunning: false }), { switches } = sim.controls;
+  switches.starter = true; run(sim, 0.5);
+  assert.equal(crankingSound(sim).level, 0, 'tanpa listrik starter diam');
+  switches.master = true; run(sim, 1);
+  const cranking = crankingSound(sim);
+  console.log(`  memutar ${sim.state.engine.rpm.toFixed(0)} RPM, denyut ${cranking.pulseHz.toFixed(1)} Hz`);
+  assert.equal(cranking.level, 1);
+  assert.ok(Math.abs(cranking.pulseHz - sim.state.engine.rpm / 30) < 0.5);
+  switches.starter = false; run(sim, 0.2);
+  assert.equal(crankingSound(sim).level, 0);
+  const warm = make({});
+  warm.controls.switches.starter = true; run(warm, 0.5);
+  assert.equal(crankingSound(warm).level, 0, 'mesin sudah hidup');
+});
+
+test('Realistis: di 7.500 kaki campuran kaya membuang tenaga; dikurangi sampai RPM tertinggi', () => {
+  const sim = make({ altitudeM: 7500 * 0.3048, speedKt: 105 });
+  const cruise = CHECKLISTS.find((list) => list.name === 'Jelajah')!.items.find((item) => item.label === 'Campuran')!;
+  const hold = (seconds: number) => run(sim, seconds, () => { sim.controls.stick.pitch = Math.max(-1, Math.min(1, -sim.derived.climbFpm * 0.0008 - sim.state.rates.y)); });
+  sim.controls.throttle = 0.8; sim.controls.mixture = 1; hold(20);
+  const richRpm = sim.state.engine.rpm;
+  assert.equal(isMixtureForPower(sim.state.engine), false);
+  assert.equal(cruise.ok(sim), false);
+  let best = { mixture: 1, rpm: 0 };
+  for (let mixture = 1; mixture >= 0.55; mixture -= 0.025) {
+    sim.controls.mixture = mixture; hold(3);
+    if (sim.state.engine.rpm > best.rpm) best = { mixture, rpm: sim.state.engine.rpm };
+  }
+  sim.controls.mixture = best.mixture; hold(5);
+  console.log(`  kaya ${richRpm.toFixed(0)} RPM, terbaik ${sim.state.engine.rpm.toFixed(0)} RPM pada campuran ${best.mixture.toFixed(2)}`);
+  assert.ok(sim.state.engine.rpm - richRpm > 40);
+  assert.ok(isMixtureForPower(sim.state.engine) && cruise.ok(sim));
+  sim.controls.mixture = 0.55; hold(3);
+  assert.equal(isMixtureForPower(sim.state.engine), false, 'terlalu miskin');
 });
 
 test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {

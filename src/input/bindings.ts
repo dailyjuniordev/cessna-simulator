@@ -65,4 +65,5 @@ export const TASK_HINTS = {
   rudder: { keyboard: 'Q rudder kiri · E rudder kanan', touch: 'Seret bilah Rudder' },
   trim: { keyboard: '[ dan ] untuk trim', touch: 'Ketuk Trim ▲ / ▼' },
   systems: { keyboard: 'Tekan X atau tombol Sistem', touch: 'Ketuk Sistem di atas' },
+  mixture: { keyboard: '; kurangi campuran · \u2019 tambah', touch: 'Ketuk Sistem, lalu geser Campuran' },
 };

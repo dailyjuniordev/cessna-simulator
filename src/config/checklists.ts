@@ -2,7 +2,7 @@
  * Checklist berurutan seperti POH C172S, yang memeriksa dirinya sendiri dari keadaan pesawat.
  * Urutan larik adalah urutan penerbangan; `phase` menyatakan kapan checklist itu berlaku.
  */
-import { PRIME, isFlooded } from '../sim/powerplant.ts';
+import { PRIME, isFlooded, isMixtureForPower } from '../sim/powerplant.ts';
 import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 
@@ -13,6 +13,9 @@ const s = (sim: Simulation) => sim.controls.switches;
 const running = (sim: Simulation) => sim.state.engine.running;
 const airborne = (sim: Simulation) => !sim.state.onGround;
 const rich = (sim: Simulation) => sim.controls.mixture > 0.9;
+/** Di bawah ketinggian ini (kaki MSL) campuran kaya sudah benar; di atasnya dikurangi sampai RPM tertinggi. */
+const LEAN_ABOVE_FT = 3000;
+const leanedOrLow = (sim: Simulation) => sim.assists.autoMixture || isMixtureForPower(sim.state.engine) || (sim.derived.altitudeFt < LEAN_ABOVE_FT && rich(sim));
 const angleBetween = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
 const item = {
@@ -86,7 +89,7 @@ export const CHECKLISTS: Checklist[] = [
       { label: 'Kecepatan', want: '70–85 KIAS', ok: (sim) => sim.state.instruments.airspeedKt >= 68 && sim.state.instruments.airspeedKt <= 87 },
       item.flapsUp,
       { label: 'Gas', want: 'Penuh', ok: (sim) => sim.controls.throttle > 0.95 },
-      item.mixtureRich,
+      { label: 'Campuran', want: 'Kaya, atau RPM tertinggi di atas 3.000 kaki', ok: (sim) => rich(sim) || leanedOrLow(sim) },
       { label: 'Suhu oli', want: 'Di bawah 245 °F', ok: (sim) => sim.state.engine.oilTempF < 245 },
     ],
   },
@@ -94,6 +97,7 @@ export const CHECKLISTS: Checklist[] = [
     name: 'Jelajah', phase: (sim) => airborne(sim) && sim.derived.heightFt > 1000 && Math.abs(sim.derived.climbFpm) < 300,
     items: [
       { label: 'Gas', want: '2100–2500 RPM', ok: (sim) => sim.state.engine.rpm >= 2100 && sim.state.engine.rpm <= 2500 },
+      { label: 'Campuran', want: 'Kurangi sampai RPM tertinggi', ok: leanedOrLow },
       { label: 'Kecepatan', want: 'Di bawah 129 KIAS', ok: (sim) => sim.state.instruments.airspeedKt < 129 },
       { label: 'Suhu oli', want: 'Di bawah 245 °F', ok: (sim) => sim.state.engine.oilTempF < 245 },
       item.fuelBoth,
