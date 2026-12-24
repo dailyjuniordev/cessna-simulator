@@ -117,15 +117,14 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .paper .daily-card[aria-checked="true"] { background: var(--sky); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--paper-ink), 0 3px 0 6px var(--paper-ink); }
 .daily-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .daily-top b { font: 800 17px var(--ui); letter-spacing: -.01em; }
-.daily-top b::before { content: "☀"; margin-right: 8px; }
-.daily-streak { flex: none; padding: 1px 10px; border: 2px solid var(--paper-ink); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 700; color: var(--paper-ink); }
+.daily-top b { display: inline-flex; align-items: center; gap: 8px; }
+.daily-streak { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 1px 10px; border: 2px solid var(--paper-ink); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 700; color: var(--paper-ink); }
 .daily-text { font-size: 13.5px; line-height: 1.45; color: var(--paper-ink); }
 .daily-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .daily-chips i { padding: 1px 9px; border: 1.5px solid var(--paper-ink); border-radius: 999px; background: #ffffffb3; font-size: 12px; font-style: normal; font-weight: 700; color: var(--paper-ink); }
 .daily-best { justify-self: start; padding: 0 9px; border-radius: 6px; background: var(--marker); color: var(--paper-ink); font-size: 12.5px; font-weight: 800; transform: rotate(-.8deg); }
 .paper .daily-card.locked { cursor: not-allowed; background: #dde4ec; transform: none; }
 .paper .daily-card.locked::after { display: none; }
-.paper .daily-card.locked .daily-top b::before { content: "🔒"; }
 .paper .daily-card.nudge { animation: nudge .35s; }
 .option-toggle { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin-top: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .option-toggle input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; }

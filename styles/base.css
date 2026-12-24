@@ -40,6 +40,9 @@ button.primary { min-height: 56px; background: var(--marker); font: 800 20px var
 button.primary:hover { background: #ffdf66; }
 button.primary:active { transform: rotate(-.6deg) translateY(3px); box-shadow: 0 1px 0 var(--paper-ink); }
 /* Fokus keyboard: garis tinta utuh di atas tepi putih stiker. Merah putus-putus khusus petunjuk tugas. */
+/* Ikon pengganti emoji: ukuran mengikuti huruf, garis untuk bagian .line. */
+.glyph-icon { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; vertical-align: -.15em; }
+.glyph-icon .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 :focus-visible { outline: 3px solid var(--paper-ink); outline-offset: 2px; }
 select { width: 100%; min-height: 44px; padding: 0 10px; border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: #fff; color: var(--paper-ink); }
 input[type="range"] { width: 100%; height: 34px; accent-color: var(--paper-ink); }
@@ -186,9 +189,10 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 .rewards { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
 .reward { position: relative; display: grid; gap: 1px; padding: 10px 14px 10px 56px; border-radius: var(--wobble-sm); border: 2px solid var(--paper-ink); background: #fff; box-shadow: var(--press); font-size: 14px; }
 .reward b { font: 700 18px/1.1 var(--hand); color: var(--paper-soft); }
-.reward::before { position: absolute; left: 12px; top: 50%; translate: 0 -50%; rotate: -8deg; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--paper-ink); border-radius: 10px 12px 9px 13px; font-size: 16px; box-shadow: 0 0 0 2px #fff; }
-.reward.unlock::before { content: "🔓"; background: var(--marker); }
-.reward.stamp-new::before { content: "🛂"; background: var(--pink); }
+.reward-icon { position: absolute; left: 12px; top: 50%; translate: 0 -50%; rotate: -8deg; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--paper-ink); border-radius: 10px 12px 9px 13px; box-shadow: 0 0 0 2px #fff; }
+.reward-icon svg { width: 20px; height: 20px; color: var(--paper-ink); }
+.reward.unlock .reward-icon { background: var(--marker); }
+.reward.stamp-new .reward-icon { background: var(--pink); }
 
 .log-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
 .log-stats div { padding: 12px 14px; border-radius: var(--wobble-sm); border: 2px solid var(--paper-ink); background: #fff; box-shadow: var(--press); }
@@ -207,7 +211,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 @media (max-width: 520px) {
   .log-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .log-stats div { padding: 10px; border-radius: 14px; }
-  .log-stats dt { font-size: 11px; line-height: 1.25; }
+  .log-stats dt { font: 700 11px/1.25 var(--ui); }
   .log-stats dd { font-size: 19px; line-height: 1.2; }
   .log-stats dd small { display: block; font-size: 11px; }
   .passport { padding: 12px; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -215,7 +219,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 .conditions { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .conditions li { padding: 3px 12px; border: 2px solid var(--paper-ink); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 700; }
 .conditions li:first-child { background: var(--marker); transform: rotate(-2deg); }
-.reward.streak::before { content: "🔥"; background: #ffc59e; }
+.reward.streak .reward-icon { background: #ffc59e; }
 
 /* HP mendatar: dialog setinggi layar, isi bergulir di kiri, tombol berjajar di kolom kanan dekat jempol. */
 .phone #dialog { padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(8px, var(--safe-bottom)) max(12px, var(--safe-left)); }
