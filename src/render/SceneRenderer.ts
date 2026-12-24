@@ -62,6 +62,8 @@ export class SceneRenderer {
   light: Lighting;
   weather: Weather;
   clouds: Clouds;
+  /** Percobaan ?debug: lewati gambar 3D untuk melihat apakah fps dibatasi perangkat. */
+  isDrawingOff = false;
   rain: Rain;
   /** Garis jalur pesawat saat siaran ulang. */
   private trail: THREE.Line | null = null;
@@ -72,7 +74,9 @@ export class SceneRenderer {
     this.world = world;
     this.quality = quality;
     this.qualityName = qualityName;
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // `?aa=0` mematikan antialias, untuk percobaan kinerja dari kotak ?debug.
+    const antialias = new URLSearchParams(location.search).get('aa') !== '0';
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' });
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 0.72;
     this.gl.autoClear = false;
@@ -210,6 +214,7 @@ export class SceneRenderer {
     this.#placeShadow(sim, pose);
 
     this.gl.clear();
+    if (this.isDrawingOff) return;
     this.gl.render(this.scene, camera);
     this.gl.clearDepth();
     this.gl.render(this.nearScene, this.nearCamera);

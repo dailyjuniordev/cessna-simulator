@@ -10,9 +10,13 @@ export interface DebugSample {
 
 const REFRESH_SECONDS = 0.5;
 
+/** Satu percobaan yang bisa dinyalakan dari kotak; `toggle` mengembalikan apakah percobaan sedang aktif. */
+export interface DebugExperiment { label: string; toggle: () => boolean; isOn?: boolean }
+
 export const isDebug = () => new URLSearchParams(location.search).has('debug');
 
 export class DebugOverlay {
+  readonly #root: HTMLDivElement;
   readonly #box: HTMLPreElement;
   readonly #gl: THREE.WebGLRenderer;
   readonly #gpu: string;
@@ -23,10 +27,19 @@ export class DebugOverlay {
   #slowest = 0;
   #steps = 0;
 
-  constructor(gl: THREE.WebGLRenderer) {
+  constructor(gl: THREE.WebGLRenderer, experiments: DebugExperiment[]) {
     this.#gl = gl;
-    this.#box = Object.assign(document.createElement('pre'), { id: 'debug' });
-    document.body.append(this.#box);
+    this.#root = Object.assign(document.createElement('div'), { id: 'debug' });
+    this.#box = document.createElement('pre');
+    const tools = document.createElement('div');
+    for (const { label, toggle, isOn = false } of experiments) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+      button.setAttribute('aria-pressed', String(isOn));
+      button.addEventListener('click', () => button.setAttribute('aria-pressed', String(toggle())));
+      tools.append(button);
+    }
+    this.#root.append(this.#box, tools);
+    document.body.append(this.#root);
     const context = gl.getContext(), info = context.getExtension('WEBGL_debug_renderer_info');
     this.#gpu = String(info ? context.getParameter(info.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER));
   }

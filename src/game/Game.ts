@@ -2,7 +2,9 @@
  * Pengatur permainan: menghubungkan simulasi, tampilan, input, suara, dan aturan misi.
  * Tidak ada fisika atau gambar di sini.
  */
+import type * as THREE from 'three';
 import { DebugOverlay, isDebug } from './DebugOverlay.ts';
+import type { DebugExperiment } from './DebugOverlay.ts';
 import { AudioEngine } from '../audio/AudioEngine.ts';
 import { loadSound, saveSound } from '../audio/soundPrefs.ts';
 import type { SoundPrefs } from '../audio/soundPrefs.ts';
@@ -106,6 +108,8 @@ export class Game {
   showInstrumentsPhone = load('instruments-phone', false);
   isLandscapeTouch: boolean;
   readonly governor: FrameGovernor;
+  /** Percobaan ?debug: resolusi dikunci, pengatur otomatis berhenti menilai. */
+  #fixedResolution: number | null = null;
   /** Gambar dan detik yang terkumpul sejak `governor` terakhir menilai. */
   private frames = { count: 0, seconds: 0 };
   readonly ui: Store<UiState>;
@@ -133,7 +137,7 @@ export class Game {
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     this.prepare(this.setup.scenario);
-    const debug = isDebug() ? new DebugOverlay(this.view.gl) : null;
+    const debug = isDebug() ? new DebugOverlay(this.view.gl, this.#debugExperiments()) : null;
     this.loop = new FixedLoop({
       hz: PHYSICS_HZ,
       step: debug ? (dt) => { const start = performance.now(); this.#step(dt); debug.step(performance.now() - start); } : (dt) => this.#step(dt),
@@ -149,6 +153,40 @@ export class Game {
     this.ui = new Store(readUiState(this));
     this.#bindView();
     this.layout();
+  }
+
+  /** Percobaan kinerja untuk kotak ?debug: matikan satu bagian gambar dan lihat perubahan fps. */
+  #debugExperiments(): DebugExperiment[] {
+    const { view } = this;
+    /** Sembunyikan bagian gambar; keadaannya disimpan sendiri karena sebagian bagian diatur ulang tiap gambar. */
+    const hide = (label: string, parts: () => Array<{ visible: boolean }>) => {
+      let isHidden = false;
+      return { label, toggle: () => { isHidden = !isHidden; for (const part of parts()) part.visible = !isHidden; return isHidden; } };
+    };
+    const inkMaterials = () => {
+      const found = new Set<THREE.Material>();
+      for (const scene of [view.scene, view.nearScene]) scene.traverse((node) => { if (node.name === 'ink-outline') found.add((node as THREE.Mesh).material as THREE.Material); });
+      return [...found];
+    };
+    return [
+      { label: 'Tanpa 3D', toggle: () => (view.isDrawingOff = !view.isDrawingOff) },
+      hide('Tanpa awan', () => [view.clouds.group]),
+      hide('Tanpa tinta', inkMaterials),
+      hide('Tanpa medan', () => [view.terrain.group]),
+      hide('Tanpa gedung', () => [view.scenery.group, ...view.airports.map((airport) => airport.group)]),
+      { label: 'Resolusi 50%', toggle: () => {
+        this.#fixedResolution = this.#fixedResolution === null ? 0.5 : null;
+        this.governor.resolution = this.#fixedResolution ?? 1;
+        view.setResolution(this.governor.resolution);
+        return this.#fixedResolution !== null;
+      } },
+      { label: 'Tanpa antialias', isOn: new URLSearchParams(location.search).get('aa') === '0', toggle: () => {
+        const url = new URL(location.href);
+        url.searchParams.set('aa', url.searchParams.get('aa') === '0' ? '1' : '0');
+        location.href = url.href;
+        return true;
+      } },
+    ];
   }
 
   /** Susun simulasi dan pemandangan untuk satu misi; dipakai menu dan awal penerbangan. */
@@ -531,7 +569,7 @@ export class Game {
     frames.seconds += dt;
     if (frames.seconds <= 0) return;
     frames.count++;
-    if (frames.seconds < GOVERNOR_PERIOD) return;
+    if (frames.seconds < GOVERNOR_PERIOD || this.#fixedResolution !== null) return;
     const isChanged = this.governor.review(frames.count / frames.seconds);
     this.#restartFrames(isChanged);
     if (isChanged) this.#applyGraphics({ canRebuild: this.mode !== 'flying' || this.#isLighter(this.governor.level) });
