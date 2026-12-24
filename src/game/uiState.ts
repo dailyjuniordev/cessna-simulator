@@ -41,6 +41,8 @@ export interface UiState {
   showInstruments: boolean;
   /** Panel instrumen sedang tampil, termasuk di kokpit. */
   isPanelShown: boolean;
+  /** Kelas CSS dek: `has-panel`, `compact`, atau kosong. */
+  deckClass: string;
   parkingBrake: boolean;
   isRealistic: boolean;
   drawer: DrawerName | null;
@@ -76,6 +78,7 @@ export function readUiState(game: Game): UiState {
     scenarioId: game.scenario.id,
     showInstruments: game.instrumentsOn,
     isPanelShown: game.isPanelShown,
+    deckClass: game.deckClass,
     parkingBrake: sim.controls.switches.parkingBrake,
     isRealistic: game.setup.settings.realism === 'realistis',
     drawer: isFlying ? game.drawer : null,

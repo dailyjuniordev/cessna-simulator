@@ -39,12 +39,10 @@ const percent = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 
 export function Deck() {
   const game = useGame();
-  const view = useUi((state) => state.view), showInstruments = useUi((state) => state.showInstruments);
+  const className = useUi((state) => state.deckClass);
   const isPanelShown = useUi((state) => state.isPanelShown), isRealistic = useUi((state) => state.isRealistic);
   const focus = useUi((state) => state.task?.action ?? null);
   const phone = isPhone();
-  // HP: instrumen hanya lewat tombol Instrumen, juga di kokpit, supaya tengah layar tetap lega.
-  const className = phone ? (isPanelShown ? 'compact' : '') : view === 'cockpit' ? 'has-panel' : showInstruments ? 'compact' : '';
   // HP: rudder dibantu otomatis di Santai dan Standar, jadi penggesernya hanya tampil di Realistis atau saat tugas memintanya.
   const hasRudder = !phone || isRealistic || focus === 'rudder';
   const root = useRef<HTMLDivElement>(null);

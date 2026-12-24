@@ -238,3 +238,5 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
 #debug div { display: flex; flex-wrap: wrap; gap: 4px; max-width: 360px; }
 #debug button { min-height: 30px; padding: 0 8px; border: 1px solid #fff8; border-radius: 6px; background: transparent; box-shadow: none; color: #fff; font: 700 11px var(--ui); pointer-events: auto; }
 #debug button[aria-pressed="true"] { background: var(--marker); color: var(--paper-ink); }
+/* HP: sakelar briefing menempel di bawah isi yang bergulir supaya tidak terlewat. */
+.phone #dialog-body .brief-toggle { position: sticky; bottom: -10px; z-index: 1; margin-top: 4px; padding: 2px 0 6px; background: var(--paper); }
