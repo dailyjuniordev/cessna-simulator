@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { DEG } from '../core/units.ts';
 import { GeometryBuilder } from './GeometryBuilder.ts';
 import { addInkOutlines, createInkMaterial } from './inkOutline.ts';
+import { createMarkerMaterial } from './markerShading.ts';
 import { BODY, LIVERY, createLiveryTexture } from './livery.ts';
 import type { Controls } from '../sim/controls.ts';
 import type { SimState } from '../sim/Simulation.ts';
@@ -21,7 +22,7 @@ const AIRFOIL = [[0, 0], [0.025, 0.045], [0.1, 0.085], [0.25, 0.115], [0.45, 0.1
 export class AircraftModel {
   readonly root = new THREE.Group();
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private readonly materials: { paint: THREE.MeshStandardMaterial; dark: THREE.MeshStandardMaterial };
+  private readonly materials: { paint: THREE.MeshToonMaterial; dark: THREE.MeshToonMaterial };
   private flaps: THREE.Group[] = [];
   private ailerons: THREE.Group[] = [];
   private rudder: THREE.Group;
@@ -36,10 +37,10 @@ export class AircraftModel {
   private fuselageOutline: THREE.Mesh;
 
   constructor() {
-    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05 });
-    const dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+    const paint = createMarkerMaterial({ vertexColors: true });
+    const dark = createMarkerMaterial({ vertexColors: true });
     this.materials = { paint, dark };
-    const fuselage = new THREE.Mesh(fuselageGeometry(), new THREE.MeshStandardMaterial({ map: createLiveryTexture(), roughness: 0.3, metalness: 0.05 }));
+    const fuselage = new THREE.Mesh(fuselageGeometry(), createMarkerMaterial({ map: createLiveryTexture() }));
     this.root.add(fuselage);
     this.#addWings(paint);
     this.#addTail(paint);
