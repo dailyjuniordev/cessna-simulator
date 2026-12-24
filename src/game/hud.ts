@@ -1,4 +1,5 @@
 /** Teks HUD yang dihitung dari keadaan pesawat: angin, label peringatan, dan checklist. Tanpa DOM. */
+import { isFlooded } from '../sim/powerplant.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { windReport, windText } from '../sim/windReport.ts';
 import type { NavReading } from './Navigation.ts';
@@ -39,7 +40,7 @@ export function flightChips(sim: Simulation, nav: NavReading, timeScale: number,
   const list: Chip[] = [];
   const add = (label: string, level: ChipLevel = '') => list.push({ label, level });
   if (instruments.isStallWarning && !state.onGround) add('STALL', 'warn');
-  if (!engine.running) add('Mesin mati', 'warn');
+  if (!engine.running) add(isFlooded(engine, sim.assists.autoPrime) ? 'Mesin kebanjiran' : 'Mesin mati', 'warn');
   else if (engine.oilPressure < 20) add('Tekanan oli', 'warn');
   if (electrical.hasPower && electrical.volts < 24.5) add('Volt rendah', 'caution');
   if (Math.min(fuel.left, fuel.right) < 5) add('Bahan bakar tipis', 'caution');

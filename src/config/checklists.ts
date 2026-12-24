@@ -2,7 +2,7 @@
  * Checklist berurutan seperti POH C172S, yang memeriksa dirinya sendiri dari keadaan pesawat.
  * Urutan larik adalah urutan penerbangan; `phase` menyatakan kapan checklist itu berlaku.
  */
-import { PRIME } from '../sim/powerplant.ts';
+import { PRIME, isFlooded } from '../sim/powerplant.ts';
 import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 
@@ -36,7 +36,7 @@ export const CHECKLISTS: Checklist[] = [
       item.mixtureRich,
       {
         label: 'Pompa bantu', want: `ON ${PRIME.seconds}–5 detik, lalu OFF`,
-        ok: (sim) => sim.assists.autoPrime || (!s(sim).fuelPump && (sim.state.engine.prime >= PRIME.needed || sim.state.engine.oilTempF > PRIME.warmOilF)),
+        ok: (sim) => sim.assists.autoPrime || (!s(sim).fuelPump && !isFlooded(sim.state.engine, false) && (sim.state.engine.prime >= PRIME.needed || sim.state.engine.oilTempF > PRIME.warmOilF)),
       },
       { label: 'Gas', want: 'Buka sedikit', ok: (sim) => sim.controls.throttle > 0.05 && sim.controls.throttle < 0.35 },
       { label: 'Magneto', want: 'KEDUANYA', ok: (sim) => s(sim).magnetos === 3 },
@@ -132,8 +132,10 @@ export const CHECKLISTS: Checklist[] = [
     name: 'Mematikan mesin', phase: (sim) => sim.state.onGround && sim.state.landed && sim.derived.groundSpeedKt < 1,
     items: [
       item.parkingBrakeSet,
+      { label: 'Gas', want: 'Langsam', ok: (sim) => sim.controls.throttle < 0.15 },
       { label: 'Avionik', want: 'OFF', ok: (sim) => !s(sim).avionics },
       { label: 'Lampu', want: 'OFF', ok: (sim) => !s(sim).navLights && !s(sim).landingLight },
+      { label: 'Uji grounding magneto', want: 'OFF sebentar, lalu KEDUANYA', ok: (sim) => sim.state.runUp.groundingPassed },
       { label: 'Campuran', want: 'Idle cut-off', ok: (sim) => sim.controls.mixture < 0.05 },
       { label: 'Magneto', want: 'OFF', ok: (sim) => s(sim).magnetos === 0 },
       { label: 'Master', want: 'OFF', ok: (sim) => !s(sim).master },
