@@ -1,7 +1,8 @@
 /** Daftar tombol dan panduan kontrol. */
 import { Fragment } from 'react';
 import { isPhone, isTouchDevice } from '../core/device.ts';
-import { CONTROL_GUIDE, ESSENTIALS } from '../input/bindings.ts';
+import { CONTROL_GUIDE, ESSENTIALS, phoneRows } from '../input/bindings.ts';
+import { useSetup } from './gameContext.ts';
 import type { GuideGroup } from '../input/bindings.ts';
 
 /** Pecah label seperti "A D / ← →" menjadi tombol terpisah; label kata seperti "Num 2" atau "Seret mouse" tetap utuh. */
@@ -17,13 +18,10 @@ function KeyCaps({ label }: { label: string }) {
   });
 }
 
-/** Di HP tombol Parkir digantikan chip Rem parkir di atas. */
-const label = (key: string) => (key === 'Parkir' && isPhone() ? 'Chip Rem parkir' : key);
-
 export function KeyRows({ rows, className = 'keys' }: { rows: Array<[string, string]>; className?: string }) {
   return (
     <dl className={className}>
-      {rows.map(([key, use]) => [label(key), use]).map(([key, use]) => <div key={key}><dt><KeyCaps label={key} /></dt><dd>{use}</dd></div>)}
+      {rows.map(([key, use]) => <div key={key}><dt><KeyCaps label={key} /></dt><dd>{use}</dd></div>)}
     </dl>
   );
 }
@@ -37,11 +35,21 @@ function Guide({ groups }: { groups: GuideGroup[] }) {
 }
 
 /** Kontrol terpenting untuk perangkat yang sedang dipakai. */
-export const Essentials = () => <KeyRows rows={ESSENTIALS[isTouchDevice() ? 'touch' : 'keyboard']} className="keys compact" />;
+export function Essentials() {
+  const forDevice = useDeviceRows();
+  return <KeyRows rows={forDevice(ESSENTIALS[isTouchDevice() ? 'touch' : 'keyboard'])} className="keys compact" />;
+}
+
+/** Di HP, baris kontrol sentuh disesuaikan dengan tata letak HP dan realisme. */
+function useDeviceRows() {
+  const isRealistic = useSetup().settings.realism === 'realistis';
+  return (rows: Array<[string, string]>) => (isPhone() ? phoneRows(rows, isRealistic) : rows);
+}
 
 /** Semua kontrol: layar sentuh, atau keyboard ditambah gamepad. */
 export function ControlGuide() {
-  if (isTouchDevice()) return <Guide groups={CONTROL_GUIDE.touch} />;
+  const forDevice = useDeviceRows();
+  if (isTouchDevice()) return <Guide groups={CONTROL_GUIDE.touch.map((group) => ({ ...group, rows: forDevice(group.rows) }))} />;
   return (
     <>
       <Guide groups={CONTROL_GUIDE.keyboard} />
