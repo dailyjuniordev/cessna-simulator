@@ -25,9 +25,8 @@ export interface SetupState {
   progressVersion: number;
 }
 
-const isPhone = matchMedia('(pointer: coarse)').matches;
 const DEFAULTS: Settings = {
-  scenario: 'perdana', realism: isPhone ? 'santai' : 'standar', autoTrim: true, keys: 'normal', quality: 'auto',
+  scenario: 'perdana', realism: 'santai', autoTrim: true, keys: 'normal', quality: 'auto',
   free: { runway: 'WIHH 24', place: 'runway', weather: 'cerah', hour: 9, fuel: 40, passengers: 0 },
 };
 

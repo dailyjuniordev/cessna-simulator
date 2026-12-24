@@ -1,6 +1,6 @@
 /** Menilai pendaratan dari data penerbangan: 100 poin menurut spesifikasi. */
 import { clamp, wrap180 } from '../core/math.ts';
-import { NM } from '../core/units.ts';
+import { FT, NM } from '../core/units.ts';
 import type { Simulation, SimEvent } from '../sim/Simulation.ts';
 import type { World } from '../world/World.ts';
 
@@ -21,6 +21,13 @@ export interface LandingResult {
 const AIM_POINT = 300, TARGET_SPEED = 65;
 /** Poin penuh sampai `good`, nol mulai `bad`. */
 const grade = (value: number, good: number, bad: number, points: number) => Math.round(points * clamp((bad - value) / (bad - good), 0, 1));
+
+/**
+ * Nilai titik sentuh, `meters` dari target (positif = setelahnya). Mengikuti standar ujian pilot FAA:
+ * poin penuh dari target sampai 400 kaki setelahnya. Menyentuh sebelum target lebih cepat kehilangan poin.
+ */
+export const touchPointScore = (meters: number, points: number) =>
+  meters >= 0 ? grade(meters, 400 * FT, 600, points) : grade(-meters, 10, 150, points);
 
 export class LandingJudge {
   readonly world: World;
@@ -61,7 +68,7 @@ export class LandingJudge {
     const rows = [row('Laju turun saat menyentuh', `${Math.round(landing.fpm)} kaki/menit`, grade(landing.fpm, 120, 600, 30), 30)];
     if (isOnRunway) {
       const point = -near.before - AIM_POINT, turned = Math.abs(wrap180(landing.headingDeg - near.headingDeg));
-      rows.push(row('Titik sentuh', `${Math.abs(Math.round(point))} m ${point >= 0 ? 'setelah' : 'sebelum'} target`, grade(Math.abs(point), 60, 600, 20), 20));
+      rows.push(row('Titik sentuh', `${Math.abs(Math.round(point))} m ${point >= 0 ? 'setelah' : 'sebelum'} target`, touchPointScore(point, 20), 20));
       rows.push(row('Garis tengah', `meleset ${Math.abs(near.right).toFixed(1)} m`, grade(Math.abs(near.right), 2, 18, 15), 15));
       rows.push(row('Kecepatan pendekatan', `${Math.round(speed)} knot`, grade(Math.abs(speed - TARGET_SPEED), 5, 22, 15), 15));
       rows.push(row('Sudut 3° terjaga', `${Math.round(steady * 100)}% waktu`, grade(1 - steady, 0.3, 1, 10), 10));
