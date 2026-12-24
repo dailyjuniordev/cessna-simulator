@@ -54,6 +54,19 @@ export const ESSENTIALS: Record<'keyboard' | 'touch', Array<[string, string]>> =
   touch: [['Parkir', 'Lepas rem parkir'], ['Tuas Gas', 'Seret ke atas untuk tambah gas'], ['Stik bulat', 'Seret ke bawah untuk naik, ke samping untuk belok'], ['Flap + / Flap −', 'Flap turun / naik'], ['Rem', 'Tahan untuk mengerem']],
 };
 
+/**
+ * Daftar kontrol sentuh untuk HP: Parkir menjadi chip Rem parkir, tombol Instrumen ada di bawah,
+ * Sistem/Checklist/Kontrol ada di ⋯, dan bilah Rudder hanya tampil di Realistis.
+ */
+export function phoneRows(rows: Array<[string, string]>, isRealistic: boolean): Array<[string, string]> {
+  return rows.flatMap(([key, use]): Array<[string, string]> => {
+    if (key === 'Bilah Rudder') return isRealistic ? [[key, use]] : [];
+    if (key === 'Parkir') return [['Chip Rem parkir', use]];
+    if (key === 'Tombol atas') return [[key, 'Kamera, Peta, Jeda. Sistem, Checklist, Kontrol ada di ⋯'], ['Instrumen', 'Buka/tutup baris instrumen di bawah']];
+    return [[key, use]];
+  });
+}
+
 /** Petunjuk tombol untuk tugas misi, menurut `step.action`. */
 export const TASK_HINTS = {
   parkingBrake: { keyboard: 'Tekan P', touch: 'Ketuk Parkir' },

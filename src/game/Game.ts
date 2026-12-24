@@ -3,6 +3,8 @@
  * Tidak ada fisika atau gambar di sini.
  */
 import type * as THREE from 'three';
+import { deckClass, INSTRUMENT_DEFAULTS, instrumentLayout, isPanelShown } from './instruments.ts';
+import type { InstrumentLayout } from './instruments.ts';
 import { DebugOverlay, isDebug } from './DebugOverlay.ts';
 import type { DebugExperiment } from './DebugOverlay.ts';
 import { AudioEngine } from '../audio/AudioEngine.ts';
@@ -101,12 +103,10 @@ export class Game {
   replay: { player: ReplayPlayer; saved: SimSnapshot; returnTo: DialogContent; view: ViewId } | null = null;
   runner: ScenarioRunner;
   rudderCoach: RudderCoach;
-  showInstruments: boolean;
-  /** Di HP mendatar instrumen ringkas menutup pesawat, jadi mati dulu; pilihan ini tidak disimpan. */
-  showInstrumentsLandscape = false;
-  /** Baris instrumen di HP; diingat, dan tertutup sampai pemain membukanya. */
-  showInstrumentsPhone = load('instruments-phone', false);
-  isLandscapeTouch: boolean;
+  /** Jenis layar untuk aturan instrumen; diperiksa ulang tiap `layout()`. */
+  instrumentLayout: InstrumentLayout;
+  /** Pilihan Instrumen nyala/mati, terpisah untuk tiap jenis layar. */
+  readonly #instruments = Object.fromEntries(Object.entries(INSTRUMENT_DEFAULTS).map(([layout, { isOn, key }]) => [layout, key ? load(key, isOn) : isOn])) as Record<InstrumentLayout, boolean>;
   readonly governor: FrameGovernor;
   /** Percobaan ?debug: resolusi dikunci, pengatur otomatis berhenti menilai. */
   #fixedResolution: number | null = null;
@@ -148,8 +148,7 @@ export class Game {
       } : (dt, blend) => this.#render(dt, blend),
     });
     this.loop.isPaused = true;
-    this.showInstruments = load('instruments', true);
-    this.isLandscapeTouch = this.#isLandscapeTouch();
+    this.instrumentLayout = this.#readInstrumentLayout();
     this.ui = new Store(readUiState(this));
     this.#bindView();
     this.layout();
@@ -334,10 +333,7 @@ export class Game {
       case 'pause': this.dialog.isOpen ? this.#resume() : this.#pause(); break;
       case 'help': this.showControls(); break;
       case 'instruments':
-        if (isPhone()) { this.showInstrumentsPhone = !this.showInstrumentsPhone; save('instruments-phone', this.showInstrumentsPhone); }
-        else if (this.isLandscapeTouch) this.showInstrumentsLandscape = !this.showInstrumentsLandscape;
-        else { this.showInstruments = !this.showInstruments; save('instruments', this.showInstruments); }
-        this.#setView(this.view.rig.view); break;
+        this.#toggleInstruments(); break;
     }
   }
 
@@ -622,17 +618,25 @@ export class Game {
     matchMedia('(orientation: portrait)').addEventListener('change', (event) => { if (event.matches && isPhone() && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
   }
 
-  #isLandscapeTouch() { return document.body.classList.contains('touch') && innerWidth > innerHeight; }
+  #readInstrumentLayout() { return instrumentLayout({ isPhone: isPhone(), isTouch: isTouchDevice(), isLandscape: innerWidth > innerHeight }); }
 
-  get instrumentsOn() { return isPhone() ? this.showInstrumentsPhone : this.isLandscapeTouch ? this.showInstrumentsLandscape : this.showInstruments; }
-  /** Panel instrumen sedang tampil: selalu di kokpit, kecuali di HP yang memakai tombol Instrumen. */
-  get isPanelShown() { return isPhone() ? this.showInstrumentsPhone : this.view.rig.view === 'cockpit' || this.instrumentsOn; }
+  #toggleInstruments() {
+    const layout = this.instrumentLayout, isOn = !this.#instruments[layout], { key } = INSTRUMENT_DEFAULTS[layout];
+    this.#instruments[layout] = isOn;
+    if (key) save(key, isOn);
+    this.#setView(this.view.rig.view);
+  }
+
+  /** Pilihan Instrumen untuk jenis layar saat ini. */
+  get instrumentsOn() { return this.#instruments[this.instrumentLayout]; }
+  get isPanelShown() { return isPanelShown(this.instrumentLayout, this.instrumentsOn, this.view.rig.view); }
+  get deckClass() { return deckClass(this.instrumentLayout, this.instrumentsOn, this.view.rig.view); }
 
   /** Beri tahu kamera bagian layar mana yang tertutup menu atau panel. */
   layout() {
-    const isLandscapeTouch = this.#isLandscapeTouch();
-    if (isLandscapeTouch !== this.isLandscapeTouch) {
-      this.isLandscapeTouch = isLandscapeTouch;
+    const layout = this.#readInstrumentLayout();
+    if (layout !== this.instrumentLayout) {
+      this.instrumentLayout = layout;
       if (this.mode !== 'menu') this.#setView(this.view.rig.view);
     }
     const { covered } = this.view, isPortrait = innerWidth < innerHeight;
