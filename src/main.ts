@@ -4,6 +4,7 @@ import { TerrainData } from './world/TerrainData.ts';
 import { World } from './world/World.ts';
 import { $ } from './core/dom.ts';
 import { mountUi } from './app/mount.tsx';
+import { isPhoneScreen, isTouchDevice } from './core/device.ts';
 import { setupPwa } from './core/pwa.ts';
 import type { GameSnapshot } from './game/Game.ts';
 
@@ -15,7 +16,10 @@ interface HotReload {
 }
 const hot = (window as Window & { claude?: { hot?: HotReload } }).claude?.hot;
 
-if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+/** `?touch` di localhost meniru HP sentuh untuk diuji di browser desktop. */
+const isDevTouch = location.hostname === 'localhost' && new URLSearchParams(location.search).has('touch');
+if (isDevTouch || matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+if (isTouchDevice() && (isDevTouch ? isPhoneScreen(innerWidth, innerHeight) : isPhoneScreen(screen.width, screen.height))) document.body.classList.add('phone');
 setupPwa();
 
 async function boot(saved: GameSnapshot | null | undefined) {

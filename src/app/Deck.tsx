@@ -1,6 +1,7 @@
 /** Dek bawah: panel instrumen, ditambah tuas gas, tombol, rudder, dan stik di layar sentuh. */
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { isPhone } from '../core/device.ts';
 import { clamp } from '../core/math.ts';
 import { CanvasSlot } from './CanvasSlot.tsx';
 import { useGame, useUi } from './gameContext.ts';
@@ -39,8 +40,13 @@ const percent = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 export function Deck() {
   const game = useGame();
   const view = useUi((state) => state.view), showInstruments = useUi((state) => state.showInstruments);
+  const isPanelShown = useUi((state) => state.isPanelShown), isRealistic = useUi((state) => state.isRealistic);
   const focus = useUi((state) => state.task?.action ?? null);
-  const className = view === 'cockpit' ? 'has-panel' : showInstruments ? 'compact' : '';
+  const phone = isPhone();
+  // HP: instrumen hanya lewat tombol Instrumen, juga di kokpit, supaya tengah layar tetap lega.
+  const className = phone ? (isPanelShown ? 'compact' : '') : view === 'cockpit' ? 'has-panel' : showInstruments ? 'compact' : '';
+  // HP: rudder dibantu otomatis di Santai dan Standar, jadi penggesernya hanya tampil di Realistis atau saat tugas memintanya.
+  const hasRudder = !phone || isRealistic || focus === 'rudder';
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => game.layout());
@@ -50,8 +56,8 @@ export function Deck() {
   useLayoutEffect(() => game.layout(), [game, className]);
   /** Tanda petunjuk tugas pada kontrol yang sedang dibutuhkan; CSS-nya memakai atribut data-focus. */
   const hint = (...actions: string[]) => (focus && actions.includes(focus) ? 'hint' : undefined);
-  const pad = (action: string, label: string, focusOn?: string) => (
-    <button type="button" data-focus={focusOn} className={focusOn ? hint(focusOn) : undefined} onClick={() => game.act(action)}>{label}</button>
+  const pad = (action: string, label: string, focusOn?: string, extra?: string) => (
+    <button type="button" data-focus={focusOn} className={[extra, focusOn ? hint(focusOn) : undefined].filter(Boolean).join(' ') || undefined} onClick={() => game.act(action)}>{label}</button>
   );
   return (
     <div id="deck" ref={root} className={className || undefined}>
@@ -63,11 +69,16 @@ export function Deck() {
           {pad('trimUp', 'Trim ▲', 'trim')}
           {pad('trimDown', 'Trim ▼')}
           <Brake className={hint('brakes')} />
-          {pad('parkingBrake', 'Parkir', 'parkingBrake')}
+          {pad('parkingBrake', 'Parkir', 'parkingBrake', 'parking-pad')}
         </div>
       </div>
       <CanvasSlot canvas={game.canvases.panel} />
-      <Rudder className={hint('rudder')} />
+      {phone && (
+        <button type="button" id="phone-instruments" aria-pressed={isPanelShown} title="Instrumen" onClick={() => game.act('instruments')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-9 9h2a7 7 0 0 1 14 0h2a9 9 0 0 0-9-9zm4.2 4.4-4.9 3.7a1.6 1.6 0 1 0 1.8 2.1z" /></svg>Instrumen
+        </button>
+      )}
+      {hasRudder && <Rudder className={hint('rudder')} />}
       <Stick className={hint('pitch', 'roll')} />
     </div>
   );

@@ -50,3 +50,10 @@
   .replay-tools { flex-wrap: nowrap; }
   #replay .replay-done { margin-left: 0; }
 }
+
+/* HP mendatar: bilah ringkas di bawah, angka dan tombol di satu baris dengan penggeser. */
+.phone #replay { left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right)); bottom: max(8px, var(--safe-bottom)); padding: 6px 10px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "head head head" "play track tools"; gap: 4px 8px; }
+.phone .replay-head { flex-wrap: nowrap; }
+.phone .replay-moment { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.phone .replay-readout dt { font-size: 13px; }
+.phone .replay-readout dd { font-size: 15px; }

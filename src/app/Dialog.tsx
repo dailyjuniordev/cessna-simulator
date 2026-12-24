@@ -27,6 +27,7 @@ export function Dialog() {
   useLayoutEffect(() => {
     if (!content) return;
     sheet.current!.scrollTop = 0;
+    sheet.current!.querySelector('#dialog-body')!.scrollTop = 0;
     buttons.current!.querySelector('button')?.focus({ preventScroll: true });
   }, [content]);
 

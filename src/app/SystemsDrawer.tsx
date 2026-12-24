@@ -7,6 +7,7 @@ import type { SystemsView, ToggleSwitch } from '../game/systems.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { useGame, useUi } from './gameContext.ts';
+import { CloseDrawer } from './CloseDrawer.tsx';
 import { GraphicsPicker, useGraphicsSummary } from './Graphics.tsx';
 import { holdButton } from './holdButton.ts';
 import { Segments } from './Segments.tsx';
@@ -19,6 +20,7 @@ export function SystemsDrawer() {
   const view = useUi((state) => state.systems), isOpen = useUi((state) => state.drawer === 'systems');
   return (
     <aside id="systems" className="drawer" hidden={!isOpen}>
+      <CloseDrawer name="systems" />
       {view && <Systems view={view} />}
     </aside>
   );

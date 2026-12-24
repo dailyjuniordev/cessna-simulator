@@ -1,6 +1,7 @@
 /** Pengaturan: penerbangan, kontrol, tampilan dan suara, serta sumber data. Dipakai di tab menu dan di menu Jeda. */
 import { useEffect, useId, useState } from 'react';
 import { REALISM } from '../config/assists.ts';
+import { isPhone } from '../core/device.ts';
 import { load, save } from '../core/storage.ts';
 import { KEY_SENSITIVITY } from '../input/bindings.ts';
 import { useGame, useSetup } from './gameContext.ts';
@@ -11,6 +12,7 @@ import { Segments, labelled } from './Segments.tsx';
 export function Settings({ isFlying = false }: { isFlying?: boolean }) {
   const game = useGame(), { settings } = useSetup();
   const [isBriefing, setBriefing] = useState(() => load('briefing', true));
+  const [isFullscreen, setFullscreen] = useState(() => load('fullscreen', true));
   const [sound, setSound] = useState(() => game.sound);
   const volumeId = useId();
   const realism = REALISM[settings.realism];
@@ -71,6 +73,12 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
             <input id={volumeId} type="range" min="0" max="100" step="5" value={Math.round(sound.volume * 100)} disabled={sound.isMuted} onChange={(event) => changeSound({ volume: Number(event.target.value) / 100 })} />
           </label>
         </div>
+        {isPhone() && (
+          <label className="option-toggle">
+            <input type="checkbox" checked={isFullscreen} onChange={(event) => { setFullscreen(event.target.checked); save('fullscreen', event.target.checked); }} />
+            <span>Layar penuh saat terbang <small>Menyembunyikan bilah browser dan mengunci layar mendatar, bila browser mendukung.</small></span>
+          </label>
+        )}
       </section>
 
       {!isFlying && (
