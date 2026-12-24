@@ -27,3 +27,10 @@ test('Garis tinta: menempel sebagai anak tiap mesh, kecuali yang dilewati', () =
   outlines[0].traverseAncestors((node) => { if (!node.visible) isShown = false; });
   assert.equal(isShown, false, 'ikut tersembunyi bersama induknya');
 });
+
+test('Garis tinta: tebalnya ikut sudut pandang kamera, jadi tidak membengkak saat kamera di-zoom', () => {
+  const material = createInkMaterial(), shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: 'void main() {\n#include <begin_vertex>\n}', fragmentShader: '' };
+  material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer);
+  assert.match(shader.vertexShader, /inkDistance \/ projectionMatrix\[1\]\[1\]/);
+  assert.doesNotMatch(shader.vertexShader, /#include <begin_vertex>/);
+});

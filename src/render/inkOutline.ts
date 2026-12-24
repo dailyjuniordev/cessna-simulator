@@ -1,14 +1,14 @@
 /**
  * Garis tinta di tepi pesawat, seperti stiker yang digambar pulpen: teknik inverted hull.
  * Tiap bagian mendapat salinan yang hanya digambar sisi belakangnya, digembungkan sepanjang normal yang dihaluskan
- * sebanding jaraknya dari kamera, jadi lebar garis di layar tetap kira-kira sama dari dekat maupun jauh.
+ * sebanding jarak kamera dan lebar sudut pandang, jadi lebar garis di layar tetap sama dari dekat maupun jauh, dan saat kamera di-zoom.
  */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THEME } from '../config/theme.ts';
 
-/** Lebar garis per meter jarak kamera: sekitar 2 piksel pada layar setinggi 720 piksel dengan sudut pandang 55°. */
-export const INK_WIDTH = 0.0032;
+/** Lebar garis sebagai bagian dari setengah tinggi layar: sekitar 2 piksel pada layar setinggi 720 piksel, berapa pun sudut pandangnya. */
+export const INK_WIDTH = 0.006;
 
 export function createInkMaterial(width = INK_WIDTH) {
   const material = new THREE.MeshBasicMaterial({ color: THEME.ink, side: THREE.BackSide });
@@ -18,7 +18,7 @@ export function createInkMaterial(width = INK_WIDTH) {
       '#include <begin_vertex>',
       `vec3 transformed = vec3( position );
       float inkDistance = length( ( modelViewMatrix * vec4( position, 1.0 ) ).xyz );
-      transformed += normalize( normal ) * uInkWidth * inkDistance;`,
+      transformed += normalize( normal ) * uInkWidth * inkDistance / projectionMatrix[1][1];`,
     );
   };
   material.customProgramCacheKey = () => 'ink-outline';
