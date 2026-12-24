@@ -44,7 +44,7 @@ export const CONTROL_GUIDE: Record<Device, GuideGroup[]> = {
   touch: [
     { title: 'Kemudi', rows: [['Stik bulat', 'Seret ke bawah: hidung naik. Ke atas: hidung turun. Kiri/kanan: miring untuk berbelok'], ['Bilah Rudder', 'Seret kiri/kanan untuk memutar hidung'], ['Trim ▲ ▼', 'Kurangi beban kemudi']] },
     { title: 'Mesin, rem, flap', rows: [['Tuas Gas', 'Seret ke atas untuk tambah gas'], ['Rem', 'Tahan untuk mengerem'], ['Parkir', 'Rem parkir nyala/mati'], ['Flap + / Flap −', 'Turunkan / naikkan flap']] },
-    { title: 'Layar', rows: [['Seret layar', 'Lihat sekeliling'], ['Cubit', 'Perbesar/perkecil'], ['Tombol atas', 'Kamera, Instrumen, Peta, Sistem, Checklist, Kontrol, Jeda']] },
+    { title: 'Layar', rows: [['Seret layar', 'Lihat sekeliling'], ['Cubit', 'Perbesar/perkecil'], ['Tombol atas', 'Peta, Checklist, Sistem, Instrumen, Kamera, Jeda']] },
   ],
 };
 
@@ -56,13 +56,13 @@ export const ESSENTIALS: Record<'keyboard' | 'touch', Array<[string, string]>> =
 
 /**
  * Daftar kontrol sentuh untuk HP: Parkir menjadi chip Rem parkir, tombol Instrumen ada di bawah,
- * Sistem/Checklist/Kontrol ada di ⋯, dan bilah Rudder hanya tampil di Realistis.
+ * bilah Rudder hanya tampil di Realistis.
  */
 export function phoneRows(rows: Array<[string, string]>, isRealistic: boolean): Array<[string, string]> {
   return rows.flatMap(([key, use]): Array<[string, string]> => {
     if (key === 'Bilah Rudder') return isRealistic ? [[key, use]] : [];
     if (key === 'Parkir') return [['Chip Rem parkir', use]];
-    if (key === 'Tombol atas') return [[key, 'Kamera, Peta, Jeda. Sistem, Checklist, Kontrol ada di ⋯'], ['Instrumen', 'Buka/tutup baris instrumen di bawah']];
+    if (key === 'Tombol atas') return [[key, 'Peta, Checklist, Sistem, Kamera, Jeda'], ['Instrumen', 'Buka/tutup baris instrumen di bawah']];
     return [[key, use]];
   });
 }

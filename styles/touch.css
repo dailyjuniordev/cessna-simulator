@@ -61,36 +61,26 @@
 .touch #deck.compact #panel { width: 100%; height: min(80px, 20vw, 14vh); }
 @media (orientation: landscape) { .touch #deck.compact #panel { height: min(76px, 22vh); } }
 
-#toolbar .more { display: none; }
 .touch #task { pointer-events: auto; cursor: pointer; }
 .touch #task.collapsed { gap: 8px; padding-block: 6px; }
 .touch #task.collapsed #task-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .touch #task.collapsed > div { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .touch #task.collapsed #task-keys { white-space: nowrap; }
-/* HP mendatar: angka lebih ringkas, Sistem/Checklist/Kontrol masuk ke tombol ⋯ seperti di HP tegak. */
+/* HP mendatar: angka dan toolbar lebih ringkas supaya sebaris. */
 @media (max-width: 960px) and (orientation: landscape) {
   .touch #readout { padding-inline: 2px; flex-shrink: 0; }
-  .touch #toolbar { min-width: 0; }
   .touch #readout div { padding: 0 7px; min-width: 44px; }
   .touch #readout dt { font: 700 10.5px/1.1 var(--ui); letter-spacing: 0; }
   .touch #readout dd { font-size: 17px; }
-  .touch #toolbar { flex-wrap: wrap; justify-content: flex-end; }
-  .touch #toolbar button { padding: 0 11px; font-size: 13.5px; }
-  .touch #toolbar .secondary { display: none; }
-  .touch #toolbar .more { display: block; flex: 0 0 44px; padding: 0; font-size: 18px; letter-spacing: 1px; }
-  /* Saat dibuka: ⋯ tetap di ujung baris pertama, tombol tambahan di baris kedua rata kanan. */
-  .touch #toolbar.expanded::after { content: ""; flex-basis: 100%; order: 1; }
-  /* Baris kedua melayang di atas chip dan tugas, tidak mendorong dek keluar layar. */
-  .touch #toolbar.expanded { position: relative; z-index: 3; margin-bottom: -48px; }
-  .touch #toolbar.expanded .secondary { display: block; order: 2; padding: 0 9px; }
-  .touch #toolbar.expanded .more { background: var(--paper-deep); }
-  .touch #toolbar .more.holds-open { background: var(--marker); }
+  .touch #toolbar button { min-width: 52px; padding: 0 3px; font-size: 10.5px; }
+  .touch #toolbar svg { width: 20px; height: 20px; }
 }
-/* HP mendatar paling sempit: tombol Instrumen (kamera luar) ikut masuk ke ⋯. */
-@media (max-width: 620px) and (orientation: landscape) {
-  .touch #toolbar:not(.expanded) #instruments-button { display: none; }
-  .touch #toolbar.expanded #instruments-button { order: 2; }
-  .touch #toolbar.expanded .secondary, .touch #toolbar.expanded #instruments-button { padding: 0 6px; font-size: 12.5px; }
+/* HP mendatar paling sempit: jarak antar tombol dirapatkan. */
+@media (max-width: 640px) and (orientation: landscape) {
+  .touch #toolbar button { min-width: 44px; padding: 0 1px; font-size: 10px; }
+  .touch #readout div { padding: 0 5px; }
+  .touch #toolbar > div { gap: 0; }
+  .touch #toolbar > div + div { margin-left: 2px; padding-left: 2px; }
 }
 /* HP mendatar sangat pendek (≤ 340 px): tombol 40 px supaya dek tetap muat di bawah kartu tugas. */
 @media (orientation: landscape) and (max-height: 340px) {
@@ -121,7 +111,7 @@
 .phone #flight { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; align-items: start; }
 .phone #topbar { grid-column: 1 / -1; grid-row: 1; padding-top: max(6px, var(--safe-top)); }
 .phone #readout { padding-block: 2px 3px; }
-.phone #toolbar { padding: 3px; }
+.phone #toolbar { padding: 2px 3px; }
 .phone #toolbar button { min-height: 44px; }
 .phone #instruments-button { display: none !important; }
 /* Chip memakai sisa tinggi saja: yang tidak muat memudar di bawah, tidak mendorong dek kemudi keluar layar. */
@@ -153,7 +143,7 @@
 .phone #stick { grid-area: stick; width: 130px; }
 .phone #deck.compact #panel { grid-area: panel; justify-self: center; width: min(100%, 460px); height: min(70px, 18vh); border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: #1f2a44d9; box-shadow: var(--sticker-low); }
 #phone-instruments { grid-area: gauges; justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; box-shadow: var(--sticker-low); font: 700 13px var(--ui); }
-#phone-instruments svg { width: 18px; height: 18px; fill: currentColor; }
+#phone-instruments svg { width: 18px; height: 18px; }
 #phone-instruments[aria-pressed="true"] { background: var(--marker); }
 .phone #rudder { grid-area: rudder; justify-self: center; width: min(100%, 360px); height: 44px; }
 .phone #rudder i { height: 30px; }
@@ -165,8 +155,6 @@
 .phone #map-canvas { flex: 1; height: 100%; }
 .phone .map-tools { top: 56px; right: max(8px, var(--safe-right)); }
 .drawer-close { position: absolute; z-index: 1; top: max(8px, var(--safe-top)); right: max(8px, var(--safe-right)); width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
-.phone #toolbar.expanded { display: grid; grid-template-columns: repeat(4, auto); border-radius: 22px; }
-.phone #toolbar.expanded::after { display: none; }
 .phone #chips span { max-width: 26vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Layar sentuh: setiap target sentuh minimal 44 px, juga di layar pendek yang memadatkan menu. */
