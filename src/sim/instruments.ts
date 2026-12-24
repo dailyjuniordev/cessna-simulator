@@ -60,7 +60,7 @@ export function stepInstruments(inst: InstrumentState, truth: SensorTruth, syste
 
   // --- Kompas magnetik: salah saat berbelok dan berakselerasi (belahan bumi selatan) ---
   const turnError = 12 * Math.sin(truth.euler.roll) * Math.cos(truth.euler.yaw);
-  const accelError = -1.6 * truth.acceleration.x * Math.sin(truth.euler.yaw);
+  const accelError = 1.6 * truth.acceleration.x * Math.sin(truth.euler.yaw);
   const compassTarget = wrap360(trueHeading + turnError + clamp(accelError, -8, 8));
   inst.compassDeg = wrap360(inst.compassDeg + wrap180(compassTarget - inst.compassDeg) * (1 - Math.exp(-dt / 0.8)));
 

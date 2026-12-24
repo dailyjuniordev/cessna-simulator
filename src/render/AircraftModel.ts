@@ -105,7 +105,7 @@ export class AircraftModel {
     const blades = new GeometryBuilder();
     for (const turn of [0, Math.PI]) {
       const blade = new THREE.BoxGeometry(0.15, 0.94, 0.025, 1, 6), p = blade.attributes.position;
-      for (let i = 0; i < p.count; i++) { const reach = p.getY(i) + 0.47, twist = 0.95 - reach * 0.75, x = p.getX(i) * (1 - (reach - 0.5) ** 2 * 1.4), z = p.getZ(i); p.setXYZ(i, x * Math.cos(twist) - z * Math.sin(twist), reach + 0.02, x * Math.sin(twist) + z * Math.cos(twist)); }
+      for (let i = 0; i < p.count; i++) { const reach = p.getY(i) + 0.47, twist = reach * 0.75 - 0.95, x = p.getX(i) * (1 - (reach - 0.5) ** 2 * 1.4), z = p.getZ(i); p.setXYZ(i, x * Math.cos(twist) - z * Math.sin(twist), reach + 0.02, x * Math.sin(twist) + z * Math.cos(twist)); }
       blade.computeVertexNormals();
       blades.add(blade, '#2b2d2f', new THREE.Matrix4().makeRotationZ(turn));
     }
@@ -129,7 +129,7 @@ export class AircraftModel {
   update(state: SimState, controls: Controls, dt: number) {
     const { surfaces, engine } = state;
     this.elevator.rotation.x = surfaces.elevator;
-    this.rudder.rotation.y = surfaces.rudder;
+    this.rudder.rotation.y = -surfaces.rudder;
     this.ailerons[0].rotation.x = surfaces.aileron; this.ailerons[1].rotation.x = -surfaces.aileron;
     for (const flap of this.flaps) flap.rotation.x = surfaces.flaps * DEG;
     this.propeller.rotation.z -= Math.min((engine.rpm / 60) * 2 * Math.PI * dt, 2.2);
