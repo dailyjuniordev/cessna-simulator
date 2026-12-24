@@ -181,6 +181,7 @@ export class Simulation {
     stepPowerplant(aircraft, s.engine, {
       throttle: controls.throttle, mixture: controls.mixture, magnetos: switches.magnetos, starter: switches.starter,
       hasFuel, hasStarterPower: s.electrical.hasPower, failed: failures.engine, autoMixture: assists.autoMixture,
+      fuelPump: switches.fuelPump && s.electrical.hasPower, autoPrime: assists.autoPrime,
     }, air, Math.max(relative.x, 0), dt);
 
     // 4. Gaya aerodinamika dan propeller

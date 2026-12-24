@@ -33,9 +33,12 @@ test('Start dingin: checklist pindah ke "Setelah start" begitu mesin hidup dan s
   const sim = make({ engineRunning: false }), tracker = new ChecklistTracker(), { switches } = sim.controls;
   fly(sim, tracker, 1);
   assert.equal(name(tracker, sim), 'Start mesin');
-  Object.assign(switches, { master: true, alternator: true, navLights: true, magnetos: 3, starter: true });
+  Object.assign(switches, { master: true, alternator: true, navLights: true, magnetos: 3 });
   sim.controls.mixture = 1; sim.controls.throttle = 0.12;
-  fly(sim, tracker, 2.5);
+  switches.fuelPump = true; fly(sim, tracker, 3.5); switches.fuelPump = false;
+  fly(sim, tracker, 0.5);
+  assert.ok(tracker.view(sim).items.find((item) => item.label === 'Pompa bantu')!.ok);
+  switches.starter = true; fly(sim, tracker, 2.5);
   switches.starter = false;
   fly(sim, tracker, 3);
   assert.ok(sim.state.engine.running);

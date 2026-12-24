@@ -2,6 +2,7 @@
  * Checklist berurutan seperti POH C172S, yang memeriksa dirinya sendiri dari keadaan pesawat.
  * Urutan larik adalah urutan penerbangan; `phase` menyatakan kapan checklist itu berlaku.
  */
+import { PRIME } from '../sim/powerplant.ts';
 import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 
@@ -33,6 +34,10 @@ export const CHECKLISTS: Checklist[] = [
       { label: 'Master dan alternator', want: 'ON', ok: (sim) => s(sim).master && s(sim).alternator },
       { label: 'Lampu navigasi', want: 'ON', ok: (sim) => s(sim).navLights },
       item.mixtureRich,
+      {
+        label: 'Pompa bantu', want: `ON ${PRIME.seconds}–5 detik, lalu OFF`,
+        ok: (sim) => sim.assists.autoPrime || (!s(sim).fuelPump && (sim.state.engine.prime >= PRIME.needed || sim.state.engine.oilTempF > PRIME.warmOilF)),
+      },
       { label: 'Gas', want: 'Buka sedikit', ok: (sim) => sim.controls.throttle > 0.05 && sim.controls.throttle < 0.35 },
       { label: 'Magneto', want: 'KEDUANYA', ok: (sim) => s(sim).magnetos === 3 },
       { label: 'Starter', want: 'Tahan sampai hidup', ok: running },

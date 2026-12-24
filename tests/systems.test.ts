@@ -79,7 +79,9 @@ test('Start dingin mengikuti checklist', () => {
   switches.starter = true; run(sim, 2);
   assert.equal(sim.state.engine.running, false, 'starter tidak bekerja tanpa master');
   Object.assign(switches, { master: true, alternator: true, magnetos: 3 });
-  sim.controls.mixture = 1; sim.controls.throttle = 0.12; run(sim, 2.5);
+  sim.controls.mixture = 1; sim.controls.throttle = 0.12;
+  switches.fuelPump = true; run(sim, 3.5); switches.fuelPump = false;
+  run(sim, 2.5);
   switches.starter = false; sim.controls.throttle = 0; run(sim, 15);
   assert.ok(sim.state.engine.running);
   console.log(`  langsam ${sim.state.engine.rpm.toFixed(0)} RPM, ${sim.state.electrical.volts.toFixed(1)} V, oli ${sim.state.engine.oilPressure.toFixed(0)} PSI`);
@@ -88,6 +90,37 @@ test('Start dingin mengikuti checklist', () => {
   Object.assign(switches, { avionics: true, navLights: true, landingLight: true }); run(sim, 60);
   console.log(`  langsam dengan lampu dan avionik ${sim.state.electrical.volts.toFixed(2)} V, ${sim.state.electrical.amps.toFixed(1)} A`);
   assert.ok(sim.state.electrical.volts >= 24.5, 'beban taksi saat langsam hanya menguras sedikit');
+});
+
+const coldStart = (sim: Simulation, primeSeconds: number, waitSeconds = 0) => {
+  Object.assign(sim.controls.switches, { master: true, alternator: true, magnetos: 3 });
+  sim.controls.mixture = 1; sim.controls.throttle = 0.12;
+  sim.controls.switches.fuelPump = primeSeconds > 0; run(sim, primeSeconds);
+  sim.controls.switches.fuelPump = false; run(sim, waitSeconds);
+  sim.controls.switches.starter = true; run(sim, 4);
+  sim.controls.switches.starter = false; run(sim, 1);
+  return sim.state.engine.running;
+};
+
+test('Realistis: mesin dingin hanya hidup setelah di-prime dengan pompa bantu', () => {
+  assert.equal(coldStart(make({ engineRunning: false }), 0), false, 'tanpa priming');
+  assert.equal(coldStart(make({ engineRunning: false }), 1), false, 'priming terlalu singkat');
+  assert.equal(coldStart(make({ engineRunning: false }), 3.5), true, 'priming 3,5 detik');
+  assert.equal(coldStart(make({ engineRunning: false }), 3.5, 120), false, 'bahan bakar menguap setelah dua menit');
+});
+
+test('Santai dan Standar: priming otomatis', () => {
+  assert.equal(coldStart(make({ engineRunning: false }, 'santai'), 0), true);
+  assert.equal(coldStart(make({ engineRunning: false }, 'standar'), 0), true);
+});
+
+test('Mesin yang masih hangat hidup lagi tanpa priming', () => {
+  const sim = make({});
+  run(sim, 2);
+  sim.controls.mixture = 0; run(sim, 5);
+  assert.equal(sim.state.engine.running, false);
+  assert.ok(sim.state.engine.oilTempF > 120);
+  assert.equal(coldStart(sim, 0), true);
 });
 
 test('Run-up: tiap magneto turun 50–150 RPM, selisih kiri-kanan kecil, checklist tercentang', () => {
