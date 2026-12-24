@@ -167,3 +167,18 @@ fieldset { margin: 0; padding: 0; border: 0; }
   #menu > footer #fly { flex: 1; min-height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .settings-group.flash { animation: none; outline: 3px solid var(--marker); } }
+
+/* HP mendatar: panel menu lebih sempit; kartu misi hanya menampilkan ringkasan bila dipilih, atau setelah diketuk saat terkunci. */
+.phone #menu { width: min(48vw, 420px); }
+.phone #menu > header, .phone .scroll-area, .phone #menu > footer { padding-inline: 16px; }
+.phone .menu-panel { gap: 16px; }
+.phone .scenarios button { grid-template-columns: 40px 1fr auto; gap: 0 10px; padding: 8px 10px; }
+.phone .scenarios .mission-icon { grid-row: span 1; width: 40px; height: 40px; border-radius: 12px 14px 11px 15px; }
+.phone .scenarios .mission-icon svg { width: 22px; height: 22px; }
+.phone .scenarios b { font-size: 15px; }
+.phone .scenarios button:not([aria-checked="true"]):not(.nudge) .summary { display: none; }
+.phone .scenarios button[aria-checked="true"] .mission-icon, .phone .scenarios button.nudge .mission-icon { grid-row: span 2; }
+.phone .scenarios .summary { font-size: 13px; }
+.phone .paper .daily-card { padding: 10px 14px; gap: 4px; }
+.phone .paper .daily-card:not([aria-checked="true"]):not(.nudge) :is(.daily-text, .daily-chips, .daily-best) { display: none; }
+.phone .scribble { top: -12px; font-size: 17px; }
