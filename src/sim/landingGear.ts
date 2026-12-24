@@ -1,5 +1,5 @@
 /** Suspensi, ban, rem, dan benturan badan pesawat dengan tanah. */
-import { add, bodyToWorld, clamp, cross, scale, vec, worldToBody } from '../core/math.ts';
+import { add, bodyToWorld, clamp, cross, lerp, scale, vec, worldToBody } from '../core/math.ts';
 import type { AircraftConfig } from '../config/aircraft.ts';
 import type { Quat, Vec3 } from '../core/math.ts';
 
@@ -16,6 +16,12 @@ const SURFACES: Record<string, { rolling: number; grip: number }> = {
 };
 
 /** Gaya roda dalam sumbu badan untuk satu sub-langkah. */
+/**
+ * Bagian cengkeraman ban yang dipakai rem: `share` saat bergulir, `staticShare` di bawah `staticSpeed` (m/s).
+ * Rem mencapai cengkeraman penuh pada `gripSpeed` (m/s).
+ */
+const BRAKE = { share: 0.5, staticShare: 0.85, staticSpeed: 0.5, gripSpeed: 0.02 };
+
 export function computeGear(config: AircraftConfig, body: RigidBody, ground: GroundSample, input: { steer: number; brakeLeft: number; brakeRight: number }) {
   let force = vec(), moment = vec();
   const contacts: boolean[] = [];
@@ -43,7 +49,10 @@ export function computeGear(config: AircraftConfig, body: RigidBody, ground: Gro
 
     const brake = wheel.brake === 'left' ? input.brakeLeft : wheel.brake === 'right' ? input.brakeRight : 0;
     const slip = sideSpeed / (Math.abs(rollSpeed) + 0.5);
-    let along = -load * (friction.rolling + brake * friction.grip * 0.5) * clamp(rollSpeed / 0.15, -1, 1);
+    // Rem mencengkeram hampir seketika dan lebih kuat saat roda nyaris diam (gesek statis),
+    // supaya rem parkir menahan pesawat sampai gas penuh. Gesekan gelinding tetap halus.
+    const brakeShare = lerp(BRAKE.staticShare, BRAKE.share, clamp(Math.abs(rollSpeed) / BRAKE.staticSpeed, 0, 1));
+    let along = -load * (friction.rolling * clamp(rollSpeed / 0.15, -1, 1) + brake * friction.grip * brakeShare * clamp(rollSpeed / BRAKE.gripSpeed, -1, 1));
     let across = -load * friction.grip * clamp(slip / 0.14, -1, 1);
     const demand = Math.hypot(along, across), available = load * friction.grip;
     if (demand > available) { along *= available / demand; across *= available / demand; }

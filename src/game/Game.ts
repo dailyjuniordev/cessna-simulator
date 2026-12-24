@@ -382,7 +382,7 @@ export class Game {
       this.loop.isPaused = true;
       const done = this.progress.complete(this.scenario.id, { stars: 3 });
       this.setup.progressChanged();
-      this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: [{ type: 'rewards', outcome: done, unlockedName: this.#name(done.unlocked) }], buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
+      this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: [{ type: 'rewards', outcome: PATH.includes(this.scenario.id) ? done : null, unlockedName: this.#name(done.unlocked) }], buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
       return;
     }
     const result = this.judge.result();
