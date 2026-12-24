@@ -12,7 +12,7 @@ import { DAILY_ID } from '../game/daily.ts';
 import type { FreeFlight } from '../game/FlightSetup.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { useGame, useSetup, useUi } from './gameContext.ts';
-import { GearIcon, MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
+import { GearIcon, Glyph, MissionIcon, PlaneIcon, ScribbleArrow } from './icons.tsx';
 import { Settings } from './Settings.tsx';
 import { Stars } from './Stars.tsx';
 import { tabAfter } from './tabs.ts';
@@ -137,7 +137,7 @@ export function Menu() {
       </div>
       <footer>
         <button type="button" className="realism-chip" onClick={openRealism}>
-          Realisme: <b>{REALISM[settings.realism].label}</b><span aria-hidden="true">✎</span>
+          Realisme: <b>{REALISM[settings.realism].label}</b><span><Glyph name="pencil" /></span>
         </button>
         <button id="fly" type="button" className="primary" onClick={() => game.fly()}>
           <span>Terbang</span>
@@ -156,7 +156,7 @@ function DailyCard({ isChecked, onClick }: { isChecked: boolean; onClick: (event
   const day = new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <button type="button" role="radio" className={`daily-card${isLocked ? ' locked' : ''}`} aria-checked={isChecked} aria-disabled={isLocked} onClick={onClick}>
-      <span className="daily-top"><b>Tantangan hari ini</b><span className="daily-streak">{streak ? `🔥 ${streak} hari` : day}</span></span>
+      <span className="daily-top"><b><Glyph name={isLocked ? 'lock' : 'sun'} />Tantangan hari ini</b><span className="daily-streak">{streak ? <><Glyph name="flame" />{streak} hari</> : day}</span></span>
       {isLocked ? (
         <span className="daily-text">Terbuka setelah dapat 1 bintang di Mendarat di Halim. Tiap hari ada bandara, cuaca, dan angin baru.</span>
       ) : (

@@ -1,6 +1,22 @@
 /** Ikon SVG 24×24 untuk menu. */
 import { PLANE_PATH } from '../config/theme.ts';
 
+const LOCK_PATH = 'M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z';
+
+/** Ikon kecil pengganti emoji, berisi warna teks (currentColor) seperti ikon menu lainnya. */
+const GLYPHS = {
+  lock: <path d={LOCK_PATH} />,
+  unlock: <path d="M7 10V7a5 5 0 0 1 9.6-2l-1.9.8A3 3 0 0 0 9 7v3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" />,
+  flame: <path d="M12 2c1 3.4 5.5 5.8 5.5 11a5.5 5.5 0 0 1-11 0c0-2.4 1-4 2.3-5.3.2 1.7.9 2.8 2 3.3C10.4 8 10.6 5 12 2zm0 12.2c-.9 1-1.6 1.9-1.6 3a1.6 1.6 0 0 0 3.2 0c0-1.1-.7-2-1.6-3z" />,
+  stamp: <path d="M9.5 3h5l-.7 7.5H17a2 2 0 0 1 2 2V16H5v-3.5a2 2 0 0 1 2-2h3.2zM5 18h14v2.5H5z" />,
+  sun: <><circle cx="12" cy="12" r="4.2" /><path className="line" d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
+  pencil: <path d="M15.2 3.6l5.2 5.2L9 20.2 3 21l.8-6zM5.6 15.3l-.4 3.5 3.5-.4z" />,
+} satisfies Record<string, React.ReactNode>;
+
+export function Glyph({ name }: { name: keyof typeof GLYPHS }) {
+  return <svg className="glyph-icon" viewBox="0 0 24 24" aria-hidden="true">{GLYPHS[name]}</svg>;
+}
+
 export const PlaneIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PLANE_PATH} /></svg>;
 export const GearIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -25,7 +41,7 @@ export function MissionIcon({ id }: { id: string }) {
   return (
     <span className="mission-icon" aria-hidden="true" style={{ '--from': colors[0], '--to': colors[1] } as React.CSSProperties}>
       <svg viewBox="0 0 24 24">{art}</svg>
-      <span className="lock-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" /></svg></span>
+      <span className="lock-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOCK_PATH} /></svg></span>
     </span>
   );
 }

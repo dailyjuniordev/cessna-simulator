@@ -19,7 +19,8 @@
 #r-wind-box dd { white-space: nowrap; --swatch: #d6e3ec; }
 #r-wind-box.gusty dt { color: var(--signal); }
 #r-wind-box.gusty dd { --swatch: var(--marker); }
-#r-wind-box.gusty .wind-arrow { animation: gust-wobble 1.6s ease-in-out infinite; }
+/* Gerak hanya memberi tahu hembusan baru muncul (3 kali), lalu panah diam; label angin tetap menyebutnya. */
+#r-wind-box.gusty .wind-arrow { animation: gust-wobble 1.6s ease-in-out 3; }
 @keyframes gust-wobble { 50% { translate: 2px 0; } }
 
 #toolbar { display: flex; gap: 4px; margin-left: auto; padding: 5px; border-radius: 999px; }
@@ -34,7 +35,8 @@
 #chips .nav::before { background: var(--pink); }
 #chips .caution { background: var(--marker); }
 #chips .caution::before { content: "!"; width: auto; height: auto; border: 0; background: none; font-weight: 800; }
-#chips .warn { background: var(--signal-deep); color: #fff; animation: warn-shake 1.2s ease-in-out infinite; }
+/* Goyang menarik mata ke peringatan baru, berhenti setelah 3 kali; warna merah tetap menandainya. */
+#chips .warn { background: var(--signal-deep); color: #fff; animation: warn-shake 1.2s ease-in-out 3; }
 #chips .warn::before { content: "!"; width: auto; height: auto; border: 0; background: none; font-weight: 800; }
 @keyframes warn-shake { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: -3deg; } 85% { rotate: 3deg; } }
 
@@ -91,7 +93,8 @@
 .touch-only { display: none; }
 
 /* Petunjuk tugas: kontrol yang dibutuhkan dilingkari seperti coretan pulpen merah. */
-[data-focus].hint, #toolbar .hint { outline: 3px dashed var(--signal); outline-offset: 3px; animation: hint-wiggle 1.4s ease-in-out infinite; }
+/* Garis putus petunjuk tetap terlihat selama tugas berlaku; denyutnya hanya 4 kali supaya tidak terus mengganggu. */
+[data-focus].hint, #toolbar .hint { outline: 3px dashed var(--signal); outline-offset: 3px; animation: hint-wiggle 1.4s ease-in-out 4; }
 @keyframes hint-wiggle { 50% { outline-offset: 6px; } }
 
 @media (max-width: 760px) {

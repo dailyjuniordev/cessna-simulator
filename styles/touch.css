@@ -72,7 +72,7 @@
   .touch #readout { padding-inline: 2px; flex-shrink: 0; }
   .touch #toolbar { min-width: 0; }
   .touch #readout div { padding: 0 7px; min-width: 44px; }
-  .touch #readout dt { font-size: 9.5px; letter-spacing: .05em; }
+  .touch #readout dt { font: 700 10.5px/1.1 var(--ui); letter-spacing: 0; }
   .touch #readout dd { font-size: 17px; }
   .touch #toolbar { flex-wrap: wrap; justify-content: flex-end; }
   .touch #toolbar button { padding: 0 11px; font-size: 13.5px; }
@@ -108,6 +108,7 @@
   .phone #rotate p { max-width: 300px; font-size: 15px; line-height: 1.5; color: var(--paper-soft); }
 }
 .rotate-phone { width: 132px; height: 132px; overflow: visible; }
+/* Peraga putar HP sengaja berulang: ini satu-satunya isi layar dan menunjukkan gerakan yang diminta. */
 .rotate-body { fill: var(--marker); stroke: var(--paper-ink); stroke-width: 4; transform-origin: 60px 60px; animation: rotate-phone 2.4s ease-in-out infinite; }
 .rotate-dot { fill: var(--paper-ink); transform-origin: 60px 60px; animation: rotate-phone 2.4s ease-in-out infinite; }
 .rotate-arrow, .rotate-head { fill: none; stroke: var(--paper-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -134,7 +135,7 @@
 #parking-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 999px; box-shadow: var(--sticker-low); font: 700 12.5px var(--ui); }
 #parking-chip::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--paper-ink); border-radius: 50%; background: #fff; }
 #parking-chip[aria-pressed="true"]::before { background: var(--signal); }
-#parking-chip.warn { background: var(--signal-deep); color: #fff; animation: warn-shake 1.2s ease-in-out infinite; }
+#parking-chip.warn { background: var(--signal-deep); color: #fff; animation: warn-shake 1.2s ease-in-out 3; }
 #parking-chip.warn::before { border-color: #fff; }
 
 .phone #deck, .phone #deck.compact, .phone #deck.has-panel {
