@@ -2,8 +2,12 @@
 import { DEG, FT, NM } from '../core/units.ts';
 import type { Scenario } from '../config/scenarios.ts';
 import type { Simulation, StartState } from '../sim/Simulation.ts';
+import { AIRPORT_LAYOUT } from '../world/World.ts';
 import type { World } from '../world/World.ts';
 import type { NavReading } from './Navigation.ts';
+
+/** Jarak apron dari tepi taxiway (m), tempat pesawat diparkir. */
+const APRON_PARK = 60;
 
 /** Trim lepas landas: tanpa dipegang, pesawat menanjak di sekitar 75–80 knot. */
 const TAKEOFF_TRIM = 0.6;
@@ -22,6 +26,12 @@ export function resolveStart(world: World, scenario: Scenario): StartState {
     const { along, right } = start.offsetNm ?? { along: -1, right: 0 };
     return { ...common, position: offset(along * NM, right * NM), headingDeg: start.headingDeg ?? end.headingDeg, altitudeM: start.altitudeFt ? start.altitudeFt * FT : airport.elevation + 3000 * FT, speedKt: start.speedKt ?? 100, trim: 0.16 };
   }
+  if (start.place === 'apron') {
+    const main = airport.runways[0].low, side = airport.apronSide, mainCos = Math.cos(main.headingDeg * DEG), mainSin = Math.sin(main.headingDeg * DEG);
+    const along = airport.runways[0].length * AIRPORT_LAYOUT.apronAt, right = side * (AIRPORT_LAYOUT.taxiwayOffset + APRON_PARK);
+    const position = { x: main.x + mainCos * along - mainSin * right, y: main.y + mainSin * along + mainCos * right };
+    return { ...common, position, headingDeg: main.headingDeg - side * 90, engineRunning: false, trim: TAKEOFF_TRIM };
+  }
   return { ...common, position: offset(18, 0), engineRunning: start.place !== 'cold', trim: TAKEOFF_TRIM };
 }
 
@@ -33,7 +43,16 @@ export class ScenarioRunner {
   private held = 0;
   private stopped = 0;
 
-  constructor(scenario: Scenario) { this.scenario = scenario; }
+  private world: World | null;
+
+  /** `world` mengisi `ground` di konteks langkah: posisi relatif terhadap landasan mulai. */
+  constructor(scenario: Scenario, world: World | null = null) { this.scenario = scenario; this.world = world; }
+
+  #ground(sim: Simulation) {
+    if (!this.world) return null;
+    const { start } = this.scenario, { runway, end } = this.world.runwayEnd(start.airport, start.runway);
+    return { ...this.world.runwayPosition(end, sim.state.position.x, sim.state.position.y), length: runway.length };
+  }
 
   get step() { return this.scenario.steps[this.index] ?? null; }
 
@@ -43,13 +62,13 @@ export class ScenarioRunner {
     if (failure && this.elapsed > failure.afterSeconds) sim.failures[failure.system] = true;
 
     // Berhenti total setelah mendarat menutup penerbangan.
-    const hasLanded = sim.state.onGround && sim.derived.groundSpeedKt < 2 && sim.state.distanceM > 400;
+    const hasLanded = sim.state.onGround && sim.state.landed && sim.derived.groundSpeedKt < 2;
     this.stopped = hasLanded ? this.stopped + dt : 0;
     if (this.stopped > 1.6) { this.stopped = -1e9; return 'stopped'; }
 
     const current = this.step;
     if (!current) return null;
-    const context = { sim, inst: sim.state.instruments, derived: sim.derived, nav, elapsed: this.elapsed };
+    const context = { sim, inst: sim.state.instruments, derived: sim.derived, nav, elapsed: this.elapsed, ground: this.#ground(sim) };
     this.held = current.done(context) ? this.held + dt : 0;
     if (this.held < (current.hold ?? 0.2)) return null;
     this.index++; this.held = 0;

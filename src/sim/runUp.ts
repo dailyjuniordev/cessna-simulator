@@ -34,5 +34,6 @@ export function stepRunUp(runUp: RunUpState, engine: EngineState, magnetos: numb
 export function runUpResult(runUp: RunUpState) {
   const { dropRight: r, dropLeft: l } = runUp;
   const isGood = (drop: number | null) => drop !== null && drop > 0 && drop <= RUN_UP.maxDrop;
-  return { right: isGood(r), left: isGood(l), matched: r !== null && l !== null && Math.abs(r - l) <= RUN_UP.maxDifference };
+  const right = isGood(r), left = isGood(l), matched = r !== null && l !== null && Math.abs(r - l) <= RUN_UP.maxDifference;
+  return { right, left, matched, passed: right && left && matched };
 }

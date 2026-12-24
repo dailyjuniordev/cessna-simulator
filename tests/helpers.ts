@@ -41,7 +41,7 @@ export async function play(id: string | Scenario, realism: RealismLevel, seconds
   const weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
   const sim = new Simulation({ aircraft: WALET_180, terrain: w, wind: new WindField(weather), assists: REALISM[realism], start: resolveStart(w, scenario) });
   sim.controls.throttle = scenario.start.throttle ?? 0;
-  const navigation = new Navigation(w), runner = new ScenarioRunner(scenario), judge = new LandingJudge(w), log: SimEvent[] = [];
+  const navigation = new Navigation(w), runner = new ScenarioRunner(scenario, w), judge = new LandingJudge(w), log: SimEvent[] = [];
   navigation.setTarget(scenario.target?.airport ?? null, scenario.target?.runway);
   let lowest = Infinity;
   for (let t = 0; t < seconds; t += DT) {

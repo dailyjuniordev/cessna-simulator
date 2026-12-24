@@ -3,7 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clamp, wrap180 } from '../src/core/math.ts';
 import { engageAutopilot } from '../src/sim/autopilot.ts';
+import { alignHeading } from '../src/sim/instruments.ts';
 import { dailyChallenge } from '../src/game/daily.ts';
+import { SCENARIOS } from '../src/config/scenarios.ts';
+import { resolveStart } from '../src/game/ScenarioRunner.ts';
 import { DT, bankStick, loadWorld, pitchStick, play } from './helpers.ts';
 import type { NavReading } from '../src/game/Navigation.ts';
 import type { Simulation } from '../src/sim/Simulation.ts';
@@ -106,4 +109,69 @@ test('Halim ke Bandung: autopilot NAV aman dari gunung dan sampai', async () => 
   console.log(`  ${run.outcome} dalam ${(run.t / 60).toFixed(0)} menit, jarak terendah ke tanah ${run.lowest.toFixed(0)} kaki, langkah ${run.runner.index}`);
   assert.equal(run.outcome, 'sampai');
   assert.ok(run.lowest > 700);
+});
+
+test('Dari apron ke udara: start, taxi, run-up, dan lepas landas dalam mode Realistis', async () => {
+  const w = await loadWorld(), { runway, end } = w.runwayEnd('WIHH', '24'), L = runway.length;
+  const route = [{ along: 0.55 * L, right: -190 }, { along: 0.4 * L, right: -190 }, { along: 0.4 * L, right: -62 }];
+  const memory = { leg: 0, runUpAt: 0 };
+  const run = await play('apron', 'realistis', 900, (sim, _nav, runner, t) => {
+    const c = sim.controls, sw = c.switches, s = sim.state, inst = s.instruments, at = runner.index;
+    const here = w.runwayPosition(end, s.position.x, s.position.y);
+    const steerTo = (along: number, right: number) => {
+      const goal = end.headingDeg + Math.atan2(right - here.right, along - here.along) * 57.3;
+      c.stick.yaw = clamp(wrap180(goal - inst.headingDeg) * 0.06, -1, 1);
+    };
+    const taxi = (knots: number) => {
+      const gs = sim.derived.groundSpeedKt;
+      c.throttle = clamp((knots - gs) * 0.04 + 0.12, 0, 0.45);
+      c.brakeLeft = c.brakeRight = gs > knots + 3 ? 0.6 : 0;
+    };
+    if (at === 0) Object.assign(sw, { master: true, alternator: true });
+    if (at === 1) { c.mixture = 1; sw.fuelPump = s.engine.prime < 3.2; }
+    if (at === 2) { sw.magnetos = 3; c.throttle = 0.12; sw.starter = !s.engine.running; }
+    if (at === 3) Object.assign(sw, { starter: false, avionics: true, navLights: true });
+    if (at === 4) alignHeading(inst);
+    if (at >= 5 && at <= 7) {
+      sw.parkingBrake = false;
+      const point = route[memory.leg];
+      if (Math.hypot(point.along - here.along, point.right - here.right) < 14 && memory.leg < route.length - 1) memory.leg++;
+      const isLast = memory.leg === route.length - 1, left = Math.hypot(point.along - here.along, point.right - here.right);
+      steerTo(point.along, point.right);
+      if (isLast && left < 8) { c.throttle = 0; c.brakeLeft = c.brakeRight = 1; if (sim.derived.groundSpeedKt < 0.5) sw.parkingBrake = true; }
+      else taxi(isLast ? 6 : 12);
+    }
+    if (at === 8) {
+      c.stick.yaw = 0; c.brakeLeft = c.brakeRight = 0;
+      memory.runUpAt ||= t;
+      const since = t - memory.runUpAt;
+      if (since < 12) c.throttle = clamp(c.throttle + (1800 - s.engine.rpm) * 0.00002, 0, 1);
+      sw.magnetos = since < 12 ? 3 : since < 16 ? 1 : since < 20 ? 3 : since < 24 ? 2 : 3;
+    }
+    if (at === 9) { sw.magnetos = 3; c.throttle = 0; }
+    if (at === 10) {
+      Object.assign(sw, { landingLight: true, parkingBrake: false });
+      const isLined = Math.abs(here.right) < 6;
+      steerTo(here.along + (isLined ? 120 : 25), 0);
+      taxi(5);
+    }
+    if (at >= 11) {
+      c.brakeLeft = c.brakeRight = 0; c.throttle = 1;
+      if (s.onGround) { steerTo(here.along + 150, 0); c.stick.pitch = inst.airspeedKt > 55 ? 0.5 : 0; return; }
+      c.stick.yaw = 0; c.stick.roll = bankStick(sim, 0);
+      c.stick.pitch = pitchStick(sim, 6);
+    }
+  });
+  const last = w.runwayPosition(end, run.sim.state.position.x, run.sim.state.position.y);
+  console.log(`  ${run.outcome}, ${run.t.toFixed(0)} dtk, langkah ${run.runner.index}/${run.runner.scenario.steps.length}, run-up R ${run.sim.state.runUp.dropRight} L ${run.sim.state.runUp.dropLeft}, posisi ${last.along.toFixed(0)}/${last.right.toFixed(0)} arah ${run.sim.state.instruments.headingDeg.toFixed(0)} ${run.sim.state.crashed ?? ''}`);
+  assert.equal(run.outcome, 'finished');
+});
+
+test('Mulai di apron: tiap bandara menaruh pesawat di aspal dengan mesin mati', async () => {
+  const w = await loadWorld(), apron = SCENARIOS.find((item) => item.id === 'apron')!;
+  for (const airport of w.airports) {
+    const start = resolveStart(w, { ...apron, start: { place: 'apron', airport: airport.code, runway: airport.runways[0].low.id } });
+    assert.equal(w.sample(start.position.x, start.position.y).surface, 'asphalt', airport.code);
+    assert.equal(start.engineRunning, false);
+  }
 });
