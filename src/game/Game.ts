@@ -148,7 +148,7 @@ export class Game {
     this.sim.takeEvents();
     this.navigation.setTarget(scenario.target?.airport ?? null, scenario.target?.runway);
     this.navigation.update(this.sim);
-    this.runner = new ScenarioRunner(scenario);
+    this.runner = new ScenarioRunner(scenario, this.world);
     this.rudderCoach = new RudderCoach(isTouchDevice() ? 'touch' : 'keyboard');
     this.judge.reset();
     this.checklist.reset(scenario.start.place === 'runway' ? 'Lepas landas' : undefined);
@@ -174,7 +174,7 @@ export class Game {
     this.loop.timeScale = 1; this.loop.isPaused = false;
     this.#setView(this.#startView());
     this.#setTask(0);
-    if (this.scenario.start.place === 'cold') { this.#toggleDrawer('checklist'); this.showAlert('Mesin mati. Ikuti checklist, saklar ada di Sistem', 6); }
+    if (this.scenario.start.place === 'cold' || this.scenario.start.place === 'apron') { this.#toggleDrawer('checklist'); this.showAlert('Mesin mati. Ikuti checklist, saklar ada di Sistem', 6); }
     if (brief && load('briefing', true)) this.#brief();
   }
 
