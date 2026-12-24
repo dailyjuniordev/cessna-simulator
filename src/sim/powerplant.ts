@@ -17,6 +17,11 @@ export const PRIME = { seconds: 3, needed: 1.5, flooded: 8, evaporatePerSecond: 
 /** Mesin yang baru berhenti dan masih berputar hidup lagi begitu ada percikan, selama sekian detik. */
 export const RESTART_SECONDS = 2.5;
 
+/** Bagian tenaga terbaik yang dihasilkan campuran sekarang (0–1). */
+export const mixturePower = (engine: { mixtureRatio: number }) => lookup(MIXTURE_POWER, engine.mixtureRatio);
+/** Campuran sudah diatur untuk tenaga terbaik: hampir puncak dan tidak di sisi miskin. */
+export const isMixtureForPower = (engine: { mixtureRatio: number }) => engine.mixtureRatio >= 1 && mixturePower(engine) >= 0.98;
+
 export const isFlooded = (engine: { prime: number }, autoPrime: boolean) => !autoPrime && engine.prime > PRIME.flooded;
 /** Rasio bahan bakar–udara (1 = puncak EGT) terhadap tenaga. */
 const MIXTURE_POWER = [[0.62, 0], [0.72, 0.55], [0.85, 0.85], [1, 0.965], [1.12, 1], [1.3, 0.995], [1.5, 0.93], [1.8, 0.78], [2.3, 0.4]];
@@ -28,6 +33,8 @@ export const createEngineState = (running: boolean) => ({
   prime: 0,
   /** Detik sejak mesin berhenti. */
   stoppedFor: running ? 0 : 1e9,
+  /** Rasio bahan bakar–udara terhadap puncak EGT (1 = puncak). */
+  mixtureRatio: 1.15,
 });
 
 export type EngineState = ReturnType<typeof createEngineState>;
@@ -50,6 +57,7 @@ export interface EngineInput {
 export function stepPowerplant(config: AircraftConfig, engine: EngineState, input: EngineInput, air: Air, axialSpeed: number, dt: number) {
   const spec = config.engine;
   const ratio = input.autoMixture && input.mixture > 0.1 ? 1.15 : (1.3 * input.mixture) / air.sigma;
+  engine.mixtureRatio = ratio;
   const canFire = input.magnetos > 0 && input.hasFuel && !input.failed && ratio > 0.62;
 
   // Starter memutar mesin; mesin menyala setelah berputar sebentar dengan bahan bakar dan percikan.

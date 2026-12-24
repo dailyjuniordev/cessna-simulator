@@ -1,5 +1,6 @@
-/** Suara mesin, angin, klakson stall, ban, dan flap, dibuat langsung dengan Web Audio. */
+/** Suara mesin, starter, angin, klakson stall, ban, dan flap, dibuat langsung dengan Web Audio. */
 import { clamp } from '../core/math.ts';
+import { crankingSound } from './cranking.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 
 /** Derau yang disaring: lapisan angin, ban, hujan, dan knalpot. */
@@ -25,6 +26,9 @@ export class AudioEngine {
   private horn: GainNode;
   private hornTone: OscillatorNode;
   private motor: GainNode;
+  private starter: GainNode;
+  private starterWhine: OscillatorNode;
+  private starterPulse: OscillatorNode;
 
   /** Harus dipanggil dari klik pemain. */
   start() {
@@ -58,6 +62,18 @@ export class AudioEngine {
     this.hornTone.connect(this.horn).connect(this.master); this.hornTone.start();
     this.motor = ctx.createGain(); this.motor.gain.value = 0;
     const whine = ctx.createOscillator(); whine.type = 'sawtooth'; whine.frequency.value = 210; whine.connect(this.motor).connect(this.master); whine.start();
+    // Starter: dengung motor listrik ditambah derau rendah yang berdenyut tiap langkah kompresi.
+    this.starter = ctx.createGain(); this.starter.gain.value = 0; this.starter.connect(this.master);
+    this.starterWhine = ctx.createOscillator(); this.starterWhine.type = 'sawtooth';
+    const whineTone = ctx.createBiquadFilter(), whineLevel = ctx.createGain();
+    whineTone.type = 'lowpass'; whineTone.frequency.value = 900; whineLevel.gain.value = 0.16;
+    this.starterWhine.connect(whineTone).connect(whineLevel).connect(this.starter); this.starterWhine.start();
+    const chug = ctx.createBufferSource(), chugTone = ctx.createBiquadFilter(), chugLevel = ctx.createGain(), depth = ctx.createGain();
+    chug.buffer = this.noise; chug.loop = true; chugTone.type = 'bandpass'; chugTone.frequency.value = 130; chugTone.Q.value = 0.9;
+    chugLevel.gain.value = 0.55; depth.gain.value = 0.55;
+    chug.connect(chugTone).connect(chugLevel).connect(this.starter); chug.start();
+    this.starterPulse = ctx.createOscillator(); this.starterPulse.type = 'sine';
+    this.starterPulse.connect(depth).connect(chugLevel.gain); this.starterPulse.start();
   }
 
   #noiseLayer(type: BiquadFilterType, frequency: number, q: number): NoiseLayer {
@@ -86,6 +102,9 @@ export class AudioEngine {
     set(this.hornTone.frequency, 640 + clamp(0.09 - derived.stallMargin, 0, 0.12) * 2600);
     const isFlapMoving = Math.abs(state.surfaces.flaps - sim.controls.flapDetent * 10) > 0.1 && state.electrical.hasPower && !sim.failures.flaps;
     set(this.motor.gain, isFlapMoving ? 0.018 : 0, 0.04);
+    const cranking = crankingSound(sim);
+    set(this.starter.gain, cranking.level * (isInside ? 0.32 : 0.2), 0.05);
+    set(this.starterWhine.frequency, cranking.whineHz); set(this.starterPulse.frequency, cranking.pulseHz);
   }
 
   /** Bunyi pendek: decit ban, klik saklar, atau benturan. */

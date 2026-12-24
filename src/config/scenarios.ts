@@ -2,7 +2,7 @@
 import type { NavReading } from '../game/Navigation.ts';
 import type { InstrumentState } from '../sim/instruments.ts';
 import type { Derived, Simulation } from '../sim/Simulation.ts';
-import { PRIME } from '../sim/powerplant.ts';
+import { PRIME, isMixtureForPower } from '../sim/powerplant.ts';
 import { RUN_UP, runUpResult } from '../sim/runUp.ts';
 import { WEATHER } from './weather.ts';
 import type { Weather, WeatherKey } from './weather.ts';
@@ -146,6 +146,10 @@ export const SCENARIOS: Scenario[] = [
     steps: [
       { text: 'Lepas rem parkir dan lepas landas dari landasan 24', action: 'parkingBrake', done: airborne },
       { text: 'Menanjak ke 7.500 kaki sambil belok ke arah Bandung', action: 'pitch', done: ({ inst }) => inst.altitudeFt > 7200 },
+      {
+        text: 'Mode Realistis: kurangi campuran pelan-pelan sampai RPM tertinggi. Mode lain: otomatis', action: 'mixture',
+        done: ({ sim }) => sim.assists.autoMixture || isMixtureForPower(sim.state.engine),
+      },
       { text: 'Nyalakan autopilot mode NAV di panel Sistem, lalu ikuti rute', action: 'systems', done: ({ nav }) => nav.distanceNm < 14 },
       { text: 'Turun ke 4.500 kaki. Landasan Bandung ada di 2.434 kaki', action: 'throttle', done: ({ inst, nav }) => inst.altitudeFt < 4900 || nav.distanceNm < 4 },
       { text: 'Masuk ke final landasan 29 dan mendarat', done: ({ sim, nav }) => sim.state.onGround && nav.distanceNm < 2 },
