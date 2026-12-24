@@ -11,6 +11,8 @@
   --wobble-sm: 12px 15px 11px 16px / 15px 11px 16px 12px;
   /* Stiker: garis tinta, tepi putih potongan, dan bayangan keras. */
   --sticker: 0 0 0 3px #fff, 3px 4px 0 3px #1f2a4426;
+  /* Kontrol sentuh menempel di tepi bawah layar: bayangannya lebih pendek supaya tidak terpotong. */
+  --sticker-low: 0 0 0 3px #fff, 1px 2px 0 3px #1f2a4426;
   --press: 0 3px 0 var(--paper-ink);
   --graph: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 22px 22px, var(--paper);
   --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 8'%3E%3Cpath d='M1 5c6-4 9 2 15-1s9-3 14 0 10 2 15-1 9-1 14 1' fill='none' stroke='%23ffd43b' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -35,7 +37,8 @@ button[aria-pressed="true"], button[aria-checked="true"] { background: var(--mar
 button.primary { min-height: 56px; background: var(--marker); font: 800 20px var(--ui); box-shadow: 0 4px 0 var(--paper-ink); transform: rotate(-.6deg); }
 button.primary:hover { background: #ffdf66; }
 button.primary:active { transform: rotate(-.6deg) translateY(3px); box-shadow: 0 1px 0 var(--paper-ink); }
-:focus-visible { outline: 3px dashed var(--signal); outline-offset: 3px; }
+/* Fokus keyboard: garis tinta utuh di atas tepi putih stiker. Merah putus-putus khusus petunjuk tugas. */
+:focus-visible { outline: 3px solid var(--paper-ink); outline-offset: 2px; }
 select { width: 100%; min-height: 44px; padding: 0 10px; border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: #fff; color: var(--paper-ink); }
 input[type="range"] { width: 100%; height: 34px; accent-color: var(--paper-ink); }
 input[type="checkbox"] { accent-color: var(--paper-ink); }

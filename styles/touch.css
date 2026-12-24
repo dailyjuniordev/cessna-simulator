@@ -5,18 +5,18 @@
 #throttle, #stick, #rudder, #brake { touch-action: none; }
 
 #left-controls { gap: 8px; }
-#throttle { position: relative; width: 58px; border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: var(--paper); box-shadow: var(--sticker); }
+#throttle { position: relative; width: 58px; border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: var(--paper); box-shadow: var(--sticker-low); }
 #throttle::before { content: ""; position: absolute; left: 50%; top: 9%; bottom: 9%; width: 0; margin-left: -1px; border-left: 2px dashed var(--paper-line); }
 #throttle i { position: absolute; left: 5px; right: 5px; height: 30px; margin-bottom: -15px; border: 2px solid var(--paper-ink); border-radius: 9px 11px 8px 12px; background: var(--marker); color: var(--paper-ink); font: 700 18px/26px var(--hand); font-style: normal; text-align: center; }
 .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.pad button { padding: 0 4px; min-height: 0; font: 700 14px var(--ui); box-shadow: var(--sticker); }
+.pad button { padding: 0 4px; min-height: 0; font: 700 14px var(--ui); box-shadow: var(--sticker-low); }
 #brake.on { background: var(--signal); color: #fff; }
 
-#stick { position: relative; aspect-ratio: 1; border: 2px solid var(--paper-ink); border-radius: 50% 47% 52% 49% / 49% 52% 47% 50%; background: var(--paper); box-shadow: var(--sticker); align-items: center; justify-content: center; }
+#stick { position: relative; aspect-ratio: 1; border: 2px solid var(--paper-ink); border-radius: 50% 47% 52% 49% / 49% 52% 47% 50%; background: var(--paper); box-shadow: var(--sticker-low); align-items: center; justify-content: center; }
 #stick::before, #stick::after { content: ""; position: absolute; border: 0 dashed var(--paper-line); }
 #stick::before { width: 76%; border-top-width: 2px; } #stick::after { height: 76%; border-left-width: 2px; }
 #stick i { width: 42%; height: 42%; border: 2px solid var(--paper-ink); border-radius: 50%; background: var(--marker); box-shadow: 0 3px 0 var(--paper-ink); z-index: 1; }
-#rudder { position: relative; height: 38px; border: 2px solid var(--paper-ink); border-radius: 999px; background: var(--paper); box-shadow: var(--sticker); align-items: center; justify-content: center; }
+#rudder { position: relative; height: 38px; border: 2px solid var(--paper-ink); border-radius: 999px; background: var(--paper); box-shadow: var(--sticker-low); align-items: center; justify-content: center; }
 #rudder i { position: absolute; left: 50%; width: 46px; height: 28px; margin-left: -23px; border: 2px solid var(--paper-ink); border-radius: 14px; background: var(--marker); }
 #rudder span { position: absolute; right: 12px; font: 700 17px var(--hand); color: var(--paper-soft); pointer-events: none; }
 
@@ -62,7 +62,7 @@
   .touch #systems details + details { margin-top: 8px; padding-top: 8px; }
   .touch #deck.has-panel, .touch #deck.compact { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .touch #deck.has-panel::before { display: none; }
-  .touch #deck.has-panel #panel, .touch #deck.compact #panel { border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: var(--paper-ink); box-shadow: var(--sticker); }
+  .touch #deck.has-panel #panel, .touch #deck.compact #panel { border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: var(--paper-ink); box-shadow: var(--sticker-low); }
 }
 .touch #deck.compact { align-self: stretch; margin-bottom: 0; border-width: 2px 0 0; border-radius: 18px 22px 0 0; box-shadow: none; }
 .touch #deck.compact #panel { width: 100%; height: min(80px, 20vw, 14vh); }
