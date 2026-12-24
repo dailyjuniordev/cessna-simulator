@@ -21,7 +21,7 @@ test('Hasil misi: bintang, hadiah, dan rincian nilai', () => {
   assert.match(rewards, /2 bintang, \+1 baru/);
   assert.match(rewards, /Misi baru terbuka.*Angin samping di Bandung/);
   assert.match(rewards, /Rentetan 3 hari/);
-  const grades = renderToString(<Grades result={{ total: 82, verdict: 'Mulus', place: 'Halim 24', code: 'WIHH', isOnRunway: true, fpm: 120, rows: [{ label: 'Sentuhan', value: '120 kaki/mnt', points: 20, max: 25 }] }} />);
+  const grades = renderToString(<Grades result={{ total: 82, verdict: 'Mulus', place: 'Halim 24', code: 'WIHH', isOnRunway: true, fpm: 120, tip: 'Ratakan lebih awal.', rows: [{ label: 'Sentuhan', value: '120 kaki/mnt', points: 20, max: 25 }] }} />);
   assert.match(grades, /82<small>dari 100, Halim 24<\/small>/);
   assert.match(grades, /--part:80%/);
 });

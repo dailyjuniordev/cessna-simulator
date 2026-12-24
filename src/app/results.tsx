@@ -37,6 +37,11 @@ export function Rewards({ outcome, unlockedName, stampName, streak = 0 }: { outc
   );
 }
 
+/** Satu saran untuk penerbangan berikutnya. */
+export function Tip({ text }: { text: string }) {
+  return <div className="result-tip"><b>Coba berikutnya</b><p>{text}</p></div>;
+}
+
 /** Nilai total dan rincian tiap aspek pendaratan. */
 export function Grades({ result }: { result: LandingResult }) {
   return (
