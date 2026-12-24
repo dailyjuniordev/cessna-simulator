@@ -8,6 +8,7 @@ import { alignHeading } from '../sim/instruments.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { useGame, useUi } from './gameContext.ts';
 import { GraphicsPicker, useGraphicsSummary } from './Graphics.tsx';
+import { holdButton } from './holdButton.ts';
 import { Segments } from './Segments.tsx';
 
 const MAGNETOS = ['Magneto OFF', 'R', 'L', 'R+L'];
@@ -47,11 +48,8 @@ function Systems({ view }: { view: SystemsView }) {
         <div className="row">
           Starter
           <button
-            type="button" className="switch" aria-label="Starter" aria-pressed={w.starter}
-            onPointerDown={() => quiet((sim) => { sim.controls.switches.starter = true; })}
-            onPointerUp={() => quiet((sim) => { sim.controls.switches.starter = false; })}
-            onPointerLeave={() => quiet((sim) => { sim.controls.switches.starter = false; })}
-            onPointerCancel={() => quiet((sim) => { sim.controls.switches.starter = false; })}
+            type="button" className="switch" aria-label="Starter, tahan untuk memutar mesin" aria-pressed={w.starter}
+            {...holdButton((isHeld) => quiet((sim) => { sim.controls.switches.starter = isHeld; }))}
           >Tahan</button>
         </div>
         <div className="row">
