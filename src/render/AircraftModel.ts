@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { DEG } from '../core/units.ts';
 import { GeometryBuilder } from './GeometryBuilder.ts';
+import { addInkOutlines, createInkMaterial } from './inkOutline.ts';
 import { BODY, LIVERY, createLiveryTexture } from './livery.ts';
 import type { Controls } from '../sim/controls.ts';
 import type { SimState } from '../sim/Simulation.ts';
@@ -31,17 +32,23 @@ export class AircraftModel {
   private disc: THREE.Mesh;
   private navLights: THREE.Mesh[];
   private beacon: THREE.Mesh;
+  /** Garis tinta badan; disembunyikan di kokpit karena kamera ada di dalam badan. */
+  private fuselageOutline: THREE.Mesh;
 
   constructor() {
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05 });
     const dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
     this.materials = { paint, dark };
-    this.root.add(new THREE.Mesh(fuselageGeometry(), new THREE.MeshStandardMaterial({ map: createLiveryTexture(), roughness: 0.3, metalness: 0.05 })));
+    const fuselage = new THREE.Mesh(fuselageGeometry(), new THREE.MeshStandardMaterial({ map: createLiveryTexture(), roughness: 0.3, metalness: 0.05 }));
+    this.root.add(fuselage);
     this.#addWings(paint);
     this.#addTail(paint);
     this.#addGear(paint, dark);
     this.#addPropeller();
     this.#addLights();
+    const glowing = new Set<THREE.Object3D>([...this.navLights, this.beacon, this.disc]);
+    const outlines = addInkOutlines(this.root, createInkMaterial(), (mesh) => glowing.has(mesh));
+    this.fuselageOutline = outlines.find((outline) => outline.parent === fuselage)!;
     this.shadow = createShadow();
   }
 
@@ -114,6 +121,9 @@ export class AircraftModel {
     this.navLights = [lamp(-5.52, 1.1, -0.35, '#ff2a1a'), lamp(5.52, 1.1, -0.35, '#25ff62'), lamp(0, 0.4, 5.82, '#ffffff')];
     this.beacon = lamp(0, 1.8, 5.2, '#ff3020');
   }
+
+  /** Kamera kokpit ada di dalam badan: garis tinta badan akan menutupi pandangan, jadi disembunyikan. */
+  setCockpitView(isCockpit: boolean) { this.fuselageOutline.visible = !isCockpit; }
 
   update(state: SimState, controls: Controls, dt: number) {
     const { surfaces, engine } = state;
