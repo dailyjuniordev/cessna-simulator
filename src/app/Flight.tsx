@@ -1,9 +1,10 @@
 /** Angka utama, toolbar, label peringatan, kotak tugas, pesan singkat, dan checklist di atas pemandangan. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { isTouchDevice } from '../core/device.ts';
+import { isPhone, isTouchDevice } from '../core/device.ts';
 import type { DrawerName } from '../game/uiState.ts';
 import { VIEWS } from '../render/CameraRig.ts';
 import { CanvasSlot } from './CanvasSlot.tsx';
+import { CloseDrawer } from './CloseDrawer.tsx';
 import { Deck } from './Deck.tsx';
 import { useGame, useUi } from './gameContext.ts';
 import { SystemsDrawer } from './SystemsDrawer.tsx';
@@ -31,6 +32,7 @@ function MapDrawer() {
   const game = useGame(), isOpen = useUi((state) => state.drawer === 'map');
   return (
     <aside id="map" className="drawer" hidden={!isOpen}>
+      <CloseDrawer name="map" />
       <CanvasSlot canvas={game.canvases.map} />
       <div className="map-tools">
         <button type="button" aria-label="Perbesar peta" onClick={() => game.map.zoom(0.6)}>+</button>
@@ -53,7 +55,8 @@ function Topbar() {
 
 function Readout() {
   const flight = useUi((state) => state.flight), wind = useUi((state) => state.wind);
-  const isHidden = useUi((state) => state.view === 'cockpit' && state.isRealistic);
+  // Realistis di kokpit: baca dari instrumen. Di HP yang instrumennya tertutup, angka tetap tampil.
+  const isHidden = useUi((state) => state.view === 'cockpit' && state.isRealistic && state.isPanelShown);
   const climb = flight?.climbFpm ?? 0;
   return (
     <dl id="readout" hidden={isHidden}>
@@ -101,17 +104,32 @@ function Toolbar() {
   );
 }
 
+/** Chip status. Di HP, chip Rem parkir selalu ada dan menjadi tombolnya, menggantikan tombol Parkir di dek. */
 function Chips() {
-  const chips = useUi((state) => state.chips);
-  return <div id="chips" aria-live="polite">{chips.map((chip) => <span key={chip.label} className={chip.level || undefined}>{chip.label}</span>)}</div>;
+  const game = useGame();
+  const chips = useUi((state) => state.chips), parkingBrake = useUi((state) => state.parkingBrake);
+  const isHint = useUi((state) => state.task?.action === 'parkingBrake');
+  const phone = isPhone();
+  const shown = phone ? chips.filter((chip) => chip.label !== 'Rem parkir') : chips;
+  const brakeLevel = chips.find((chip) => chip.label === 'Rem parkir')?.level;
+  return (
+    <div id="chips" aria-live="polite">
+      {phone && (
+        <button type="button" id="parking-chip" data-focus="parkingBrake" aria-pressed={parkingBrake}
+          className={[brakeLevel, isHint ? 'hint' : ''].filter(Boolean).join(' ') || undefined} onClick={() => game.act('parkingBrake')}>Rem parkir</button>
+      )}
+      {shown.map((chip) => <span key={chip.label} className={chip.level || undefined}>{chip.label}</span>)}
+    </div>
+  );
 }
 
 /** Kotak tugas; di layar sentuh mengecil jadi satu baris setelah beberapa detik, ketuk untuk membuka lagi. */
 function Task() {
   const task = useUi((state) => state.task);
-  const [isCollapsed, setCollapsed] = useState(false);
-  const isTouch = isTouchDevice();
-  useEffect(() => { setCollapsed(false); }, [task?.count, task?.text]);
+  const isTouch = isTouchDevice(), phone = isPhone();
+  // HP: langsung satu baris; ketuk untuk membaca lengkap.
+  const [isCollapsed, setCollapsed] = useState(phone);
+  useEffect(() => { setCollapsed(phone); }, [phone, task?.count, task?.text]);
   useEffect(() => {
     if (!isTouch || isCollapsed || !task) return;
     const timer = setTimeout(() => setCollapsed(true), TASK_FULL_MS);
@@ -142,6 +160,7 @@ function ChecklistDrawer() {
   const done = checklist?.items.filter((item) => item.ok).length ?? 0;
   return (
     <aside id="checklist" className="drawer" hidden={!isOpen}>
+      <CloseDrawer name="checklist" />
       {checklist && (
         <>
           <h3>{checklist.name}<span className="check-count">{`${done}/${checklist.items.length}`}</span></h3>

@@ -58,6 +58,8 @@ const GOVERNOR_PERIOD = 1.5, SETTLE_SECONDS = 0.5;
 const autoQuality = (): QualityName => (isTouchDevice() ? 'low' : 'medium');
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
+/** Di HP kotak tugas hanya satu baris. */
+const PHONE_TASK_ROOM = 40;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
 const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
@@ -99,6 +101,8 @@ export class Game {
   showInstruments: boolean;
   /** Di HP mendatar instrumen ringkas menutup pesawat, jadi mati dulu; pilihan ini tidak disimpan. */
   showInstrumentsLandscape = false;
+  /** Baris instrumen di HP; diingat, dan tertutup sampai pemain membukanya. */
+  showInstrumentsPhone = load('instruments-phone', false);
   isLandscapeTouch: boolean;
   readonly governor: FrameGovernor;
   /** Gambar dan detik yang terkumpul sejak `governor` terakhir menilai. */
@@ -282,7 +286,8 @@ export class Game {
       case 'pause': this.dialog.isOpen ? this.#resume() : this.#pause(); break;
       case 'help': this.showControls(); break;
       case 'instruments':
-        if (this.isLandscapeTouch) this.showInstrumentsLandscape = !this.showInstrumentsLandscape;
+        if (isPhone()) { this.showInstrumentsPhone = !this.showInstrumentsPhone; save('instruments-phone', this.showInstrumentsPhone); }
+        else if (this.isLandscapeTouch) this.showInstrumentsLandscape = !this.showInstrumentsLandscape;
         else { this.showInstruments = !this.showInstruments; save('instruments', this.showInstruments); }
         this.#setView(this.view.rig.view); break;
     }
@@ -496,7 +501,7 @@ export class Game {
     this.view.render(this.sim, this.loop.isPaused && this.mode !== 'menu' ? 0 : dt, blendPose(this.previousPose, this.sim.state, blend));
     this.audio.update(this.sim, { isInside: this.view.rig.view === 'cockpit', isPaused: !isFlying, rain: this.weather.rain });
     if (this.mode === 'flying') {
-      if (this.view.rig.view === 'cockpit' || this.instrumentsOn) this.panel.update(this.sim, this.navigation.reading, dt);
+      if (this.isPanelShown) this.panel.update(this.sim, this.navigation.reading, dt);
       if (this.drawer === 'map') this.map.update(this.sim, this.navigation.reading);
     }
   }
@@ -547,7 +552,11 @@ export class Game {
   /** Seret untuk melihat sekeliling, cubit atau gulir untuk memperbesar. */
   #bindView() {
     const canvas: HTMLCanvasElement = $('#view'), { rig } = this.view, pointers = new Map<number, PointerEvent>();
-    canvas.addEventListener('pointerdown', (event) => { pointers.set(event.pointerId, event); rig.isLooking = true; canvas.setPointerCapture(event.pointerId); });
+    canvas.addEventListener('pointerdown', (event) => {
+      // HP: mengetuk pemandangan menutup lembar Peta, Sistem, atau Checklist.
+      if (isPhone() && this.drawer) this.#toggleDrawer(this.drawer);
+      pointers.set(event.pointerId, event); rig.isLooking = true; canvas.setPointerCapture(event.pointerId);
+    });
     canvas.addEventListener('pointermove', (event) => {
       const last = pointers.get(event.pointerId);
       if (!last) return;
@@ -567,7 +576,9 @@ export class Game {
 
   #isLandscapeTouch() { return document.body.classList.contains('touch') && innerWidth > innerHeight; }
 
-  get instrumentsOn() { return this.isLandscapeTouch ? this.showInstrumentsLandscape : this.showInstruments; }
+  get instrumentsOn() { return isPhone() ? this.showInstrumentsPhone : this.isLandscapeTouch ? this.showInstrumentsLandscape : this.showInstruments; }
+  /** Panel instrumen sedang tampil: selalu di kokpit, kecuali di HP yang memakai tombol Instrumen. */
+  get isPanelShown() { return isPhone() ? this.showInstrumentsPhone : this.view.rig.view === 'cockpit' || this.instrumentsOn; }
 
   /** Beri tahu kamera bagian layar mana yang tertutup menu atau panel. */
   layout() {
@@ -588,7 +599,9 @@ export class Game {
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
     if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
-    if (this.mode !== 'menu' && isTouch) covered.top = topbarBottom + TASK_ROOM;
+    // HP: kemudi ada di sudut, jadi tengah bawah hanya tertutup baris instrumen bila dibuka.
+    if (this.mode !== 'menu' && isPhone()) covered.bottom = this.isPanelShown ? innerHeight - this.canvases.panel.getBoundingClientRect().top : 0;
+    if (this.mode !== 'menu' && isTouch) covered.top = topbarBottom + (isPhone() ? PHONE_TASK_ROOM : TASK_ROOM);
     if (this.mode === 'replay') { covered.top = 0; covered.bottom = document.getElementById('replay')?.offsetHeight ?? 0; }
     this.view.resize(innerWidth, innerHeight);
   }

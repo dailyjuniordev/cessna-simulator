@@ -1,6 +1,6 @@
 /** Ringkasan keadaan permainan untuk antarmuka React, dibulatkan seperti yang tampil di layar. */
 import { TASK_HINTS } from '../input/bindings.ts';
-import { isTouchDevice } from '../core/device.ts';
+import { isPhone, isTouchDevice } from '../core/device.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { ReplayMark, ReplaySpeed } from './Replay.ts';
 import type { QualityName } from '../render/SceneRenderer.ts';
@@ -39,6 +39,9 @@ export interface UiState {
   scenarioId: string;
   /** Panel instrumen ringkas di kamera luar. */
   showInstruments: boolean;
+  /** Panel instrumen sedang tampil, termasuk di kokpit. */
+  isPanelShown: boolean;
+  parkingBrake: boolean;
   isRealistic: boolean;
   drawer: DrawerName | null;
   task: TaskView | null;
@@ -72,11 +75,13 @@ export function readUiState(game: Game): UiState {
     view: game.view.rig.view,
     scenarioId: game.scenario.id,
     showInstruments: game.instrumentsOn,
+    isPanelShown: game.isPanelShown,
+    parkingBrake: sim.controls.switches.parkingBrake,
     isRealistic: game.setup.settings.realism === 'realistis',
     drawer: isFlying ? game.drawer : null,
     task: isFlying && step ? {
       text: step.text, count: `${task.index + 1} dari ${task.count}`,
-      keys: (step.action && hints[step.action]?.[isTouchDevice() ? 'touch' : 'keyboard']) || null, action: step.action ?? null,
+      keys: (step.action === 'parkingBrake' && isPhone() ? 'Ketuk chip Rem parkir' : step.action && hints[step.action]?.[isTouchDevice() ? 'touch' : 'keyboard']) || null, action: step.action ?? null,
     } : null,
     alert: isFlying ? game.alert : null,
     flight: isFlying ? {
