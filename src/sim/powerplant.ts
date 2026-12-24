@@ -23,8 +23,11 @@ export const mixturePower = (engine: { mixtureRatio: number }) => lookup(MIXTURE
 export const isMixtureForPower = (engine: { mixtureRatio: number }) => engine.mixtureRatio >= 1 && mixturePower(engine) >= 0.98;
 
 export const isFlooded = (engine: { prime: number }, autoPrime: boolean) => !autoPrime && engine.prime > PRIME.flooded;
-/** Rasio bahan bakar–udara (1 = puncak EGT) terhadap tenaga. */
-const MIXTURE_POWER = [[0.62, 0], [0.72, 0.55], [0.85, 0.85], [1, 0.965], [1.12, 1], [1.3, 0.995], [1.5, 0.93], [1.8, 0.78], [2.3, 0.4]];
+/**
+ * Rasio bahan bakar–udara (1 = puncak EGT) terhadap tenaga.
+ * Kaya penuh di 3.000 kaki (rasio 1,42) hilang sekitar 2%, di 7.500 kaki (1,63) sekitar 5–6%: dikurangi sampai RPM tertinggi menambah sekitar 50–100 RPM, seperti C172.
+ */
+const MIXTURE_POWER = [[0.62, 0], [0.72, 0.55], [0.85, 0.85], [1, 0.965], [1.12, 1], [1.3, 0.995], [1.45, 0.98], [1.65, 0.94], [1.9, 0.86], [2.3, 0.6]];
 
 export const createEngineState = (running: boolean) => ({
   rpm: running ? 750 : 0, running, horsepower: 0, fuelFlowGph: 0, thrust: 0, torque: 0,
