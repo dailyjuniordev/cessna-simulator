@@ -1,21 +1,28 @@
 /** Bahan medan: tutupan lahan nyata ditambah pola prosedural sawah, atap, hutan, dan air. */
 import * as THREE from 'three';
 import { CLOUD_SHADOW, NOISE } from './shaderChunks.ts';
+import { DETAIL_RADIUS } from '../world/TerrainData.ts';
 import type { TerrainData } from '../world/TerrainData.ts';
+import type { CoverWindow } from './CoverWindow.ts';
+
+/** Panjang ulang koordinat halus (m). */
+const FINE_PERIOD = 12_800;
 
 const vertexShader = /* glsl */ `
-  varying vec3 vWorld; varying vec3 vNormalW; varying float vDepth;
+  varying vec3 vWorld; varying vec3 vNormalW; varying vec2 vFine; varying float vDepth;
   void main() {
     vec4 view = modelViewMatrix * vec4(position, 1.);
     vWorld = (modelMatrix * vec4(position, 1.)).xyz;
+    // Pola halus dihitung dari pusat petak: jauh dari titik acuan, angka 32-bit terlalu kasar untuk meter ke bawah.
+    vFine = mod(modelMatrix[3].xz, ${FINE_PERIOD.toFixed(1)}) + position.xz;
     vNormalW = normal; vDepth = length(view.xyz);
     gl_Position = projectionMatrix * view;
   }`;
 
 const fragmentShader = /* glsl */ `
-  uniform sampler2D uCover; uniform vec4 uBounds;
+  uniform sampler2D uCover, uDetail; uniform vec4 uBounds; uniform float uDetailSpan;
   uniform vec3 uSun, uSunColor, uZenith, uHorizon, uEye; uniform float uAmbient, uNight, uFog, uCloud, uTime; uniform vec2 uDrift;
-  varying vec3 vWorld; varying vec3 vNormalW; varying float vDepth;
+  varying vec3 vWorld; varying vec3 vNormalW; varying vec2 vFine; varying float vDepth;
   ${NOISE} ${CLOUD_SHADOW}
 
   // Petak-petak sawah: hijau muda, hijau tua, kuning panen, dan genangan.
@@ -50,7 +57,7 @@ const fragmentShader = /* glsl */ `
   }
 
   vec3 forest(vec2 p, float px) {
-    float crown = noise(p / 7.) * (1. - smoothstep(.3, 1.2, px / 7.)), stand = fbm(p / 160.);
+    float crown = noise(vFine / 7.) * (1. - smoothstep(.3, 1.2, px / 7.)), stand = fbm(p / 160.);
     vec3 c = mix(vec3(.028, .06, .018), vec3(.085, .135, .035), stand * .75 + crown * .4);
     return mix(c, vec3(.13, .17, .045), smoothstep(.62, .8, noise(p / 640. + 2.)) * .5);
   }
@@ -58,9 +65,12 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec2 p = vWorld.xz;
     vec3 toEye = uEye - vWorld, eye = normalize(toEye);
-    float px = max(length(dFdx(p)), length(dFdy(p)));
+    float px = max(length(dFdx(vFine)), length(dFdy(vFine)));
     vec2 wobble = vec2(noise(p / 70.), noise(p / 70. + 40.)) - .5;
-    vec3 cover = texture2D(uCover, (p + wobble * 110. - uBounds.xy) / uBounds.zw).rgb;
+    vec2 place = p + wobble * 110. - uBounds.xy;
+    vec4 detail = texture2D(uDetail, place / uDetailSpan);
+    float near = detail.a * (1. - smoothstep(${(DETAIL_RADIUS * 0.8).toFixed(1)}, ${DETAIL_RADIUS.toFixed(1)}, length(toEye.xz)));
+    vec3 cover = mix(texture2D(uCover, place / uBounds.zw).rgb, detail.rgb, near);
     float water = smoothstep(.45, .6, cover.b);
     float built = smoothstep(.3, .6, cover.r + (noise(p / 45.) - .5) * .25), trees = smoothstep(.3, .62, cover.g);
 
@@ -72,7 +82,7 @@ const fragmentShader = /* glsl */ `
     if (built > .01) color = mix(color, town(p, px, lit), built);
     color = mix(color, vec3(.13, .16, .06), smoothstep(1900., 2700., vWorld.y) * .45);
     lit *= built;
-    color *= mix(1., .72 + .56 * noise(p / 1.3) * (.6 + .8 * noise(p / 11.)), 1. - smoothstep(.2, 1.4, px));
+    color *= mix(1., .72 + .56 * noise(vFine / 1.3) * (.6 + .8 * noise(vFine / 11.)), 1. - smoothstep(.2, 1.4, px));
 
     float shade = cloudShadow(p, uCloud, uDrift);
     float sun = max(dot(normal, uSun), 0.) * shade;
@@ -80,8 +90,8 @@ const fragmentShader = /* glsl */ `
     vec3 result = color * (uSunColor * sun * .82 + sky * uAmbient * (.55 + .45 * normal.y));
 
     if (water > .01) {
-      float t = uTime * .6, near = 1. - smoothstep(600., 9000., vDepth);
-      vec2 ripple = (vec2(noise(p / 9. + t), noise(p / 9. - t + 20.)) - .5) * .11 * near + (vec2(noise(p / 60. + t * .3), noise(p / 60. + 9. - t * .2)) - .5) * .05;
+      float t = uTime * .6, calm = 1. - smoothstep(600., 9000., vDepth);
+      vec2 ripple = (vec2(noise(vFine / 9. + t), noise(vFine / 9. - t + 20.)) - .5) * .11 * calm + (vec2(noise(p / 60. + t * .3), noise(p / 60. + 9. - t * .2)) - .5) * .05;
       vec3 n = normalize(vec3(ripple.x, 1., ripple.y));
       float fresnel = .03 + .97 * pow(1. - max(dot(n, eye), 0.), 5.);
       vec3 mirror = reflect(-eye, n);
@@ -100,19 +110,20 @@ const fragmentShader = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-export function createTerrainMaterial(terrain: TerrainData) {
-  const pixels = terrain.width * terrain.height;
+export function createTerrainMaterial(terrain: TerrainData, detail: CoverWindow) {
+  const { overview } = terrain, pixels = overview.width * overview.height;
   const rgba = new Uint8Array(pixels * 4);
   for (let i = 0; i < pixels; i++) {
-    rgba[i * 4] = terrain.cover[i * 3]; rgba[i * 4 + 1] = terrain.cover[i * 3 + 1]; rgba[i * 4 + 2] = terrain.cover[i * 3 + 2]; rgba[i * 4 + 3] = 255;
+    rgba[i * 4] = overview.cover[i * 3]; rgba[i * 4 + 1] = overview.cover[i * 3 + 1]; rgba[i * 4 + 2] = overview.cover[i * 3 + 2]; rgba[i * 4 + 3] = 255;
   }
-  const cover = new THREE.DataTexture(rgba, terrain.width, terrain.height, THREE.RGBAFormat);
+  const cover = new THREE.DataTexture(rgba, overview.width, overview.height, THREE.RGBAFormat);
   cover.magFilter = THREE.LinearFilter; cover.minFilter = THREE.LinearMipmapLinearFilter; cover.generateMipmaps = true; cover.needsUpdate = true;
   return new THREE.ShaderMaterial({
     vertexShader, fragmentShader,
     uniforms: {
       uCover: { value: cover },
-      uBounds: { value: new THREE.Vector4(terrain.west, -terrain.north, terrain.east - terrain.west, terrain.north - terrain.south) },
+      uDetail: { value: detail.texture }, uDetailSpan: { value: detail.span },
+      uBounds: { value: new THREE.Vector4(terrain.west, -terrain.north, overview.width * overview.cell, overview.height * overview.cell) },
       uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
       uEye: { value: new THREE.Vector3() }, uAmbient: { value: 1 }, uNight: { value: 0 }, uFog: { value: 1e-5 }, uCloud: { value: 0 }, uTime: { value: 0 }, uDrift: { value: new THREE.Vector2() },
     },

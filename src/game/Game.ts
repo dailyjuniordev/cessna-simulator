@@ -19,6 +19,7 @@ import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import type { MarkerTarget } from '../render/RunwayMarker.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
+import { reducedMotion } from '../core/motion.ts';
 import { blendPose, copyPose } from '../sim/pose.ts';
 import { Store } from '../core/Store.ts';
 import { readUiState } from './uiState.ts';
@@ -74,10 +75,11 @@ const TASK_ROOM = 70;
 /** Di HP kotak tugas biasanya dua baris. */
 const PHONE_TASK_ROOM = 56;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
+/** Sudut kamera di menu: dari depan samping, supaya hidung dan baling-baling terlihat. */
+const MENU_LOOK = { yaw: 2.45, pitch: -0.05, zoom: 1.25 };
 const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
 const UI_INTERVAL = 0.1;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const createCanvas = (id: string, label: string) => Object.assign(document.createElement('canvas'), { id, ariaLabel: label });
 
 /** Data polos untuk melanjutkan penerbangan setelah halaman diperbarui. */
@@ -135,7 +137,12 @@ export class Game {
   alert: { text: string; id: number } | null = null;
   private readonly stats = new FlightStats(track);
   private alertUntil = 0;
+  /** Pemain sudah diberi tahu dalam penerbangan ini bahwa medan di depan belum tersimpan. */
+  private isMissingTerrainTold = false;
   private previewTimer = 0;
+  private isSceneHidden = false;
+  /** Misi terpilih sudah berganti, tetapi pemandangannya belum dibangun. */
+  private isSceneStale = false;
 
   constructor(world: World) {
     this.world = world;
@@ -150,6 +157,11 @@ export class Game {
     this.judge = new LandingJudge(world);
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
+    world.terrain.onMissing = () => {
+      if (this.mode !== 'flying' || this.isMissingTerrainTold) return;
+      this.isMissingTerrainTold = true;
+      this.showAlert('Medan di depan belum tersimpan. Sambungkan internet', 6);
+    };
     this.prepare(this.setup.scenario);
     const debug = isDebug() ? new DebugOverlay(this.view.gl, this.#debugExperiments()) : null;
     this.loop = new FixedLoop({
@@ -186,7 +198,7 @@ export class Game {
       hide('Tanpa awan', () => [view.clouds.group]),
       hide('Tanpa tinta', inkMaterials),
       hide('Tanpa medan', () => [view.terrain.group]),
-      hide('Tanpa gedung', () => [view.scenery.group, ...view.airports.map((airport) => airport.group)]),
+      hide('Tanpa gedung', () => [view.scenery.group, view.airports.group]),
       { label: 'Resolusi 50%', toggle: () => {
         this.#fixedResolution = this.#fixedResolution === null ? 0.5 : null;
         this.governor.resolution = this.#fixedResolution ?? 1;
@@ -202,8 +214,16 @@ export class Game {
     ];
   }
 
+  /** Muat medan di titik awal misi terpilih, lalu susun ulang pemandangannya. */
+  async loadStart(onProgress: (fraction: number) => void) {
+    const { x, y } = this.sim.state.position;
+    await this.world.terrain.loadAround(x, y, { onProgress });
+    this.prepare(this.setup.scenario);
+  }
+
   /** Susun simulasi dan pemandangan untuk satu misi; dipakai menu dan awal penerbangan. */
   prepare(scenario: Scenario) {
+    this.isSceneStale = false;
     this.scenario = scenario;
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
@@ -226,20 +246,60 @@ export class Game {
     this.view.setQuality(this.governor.level);
     this.view.setConditions(scenario.hour, this.weather);
     this.view.rig.setView('chase');
+    if (this.mode === 'menu') Object.assign(this.view.rig.look, MENU_LOOK);
     this.view.prepare(this.sim);
     this.#restartFrames();
   }
 
+  /** Siapkan medan misi terpilih di belakang layar menu. Pemandangan disusun ulang kalau misinya masih sama. */
+  async #refinePreview() {
+    const { sim, world: { terrain } } = this, { x, y } = resolveStart(this.world, this.setup.scenario).position;
+    if (terrain.isReady(x, y)) return;
+    try {
+      await terrain.loadAround(x, y);
+      if (this.mode === 'menu' && this.sim === sim && !this.isSceneHidden) this.prepare(this.setup.scenario);
+    } catch (error) {
+      console.warn('Medan misi belum termuat', error);
+    }
+  }
+
+  /** Tunggu medan di satu titik dengan layar pemuatan. Mengembalikan false setelah memberi tahu pemain bila gagal. */
+  async #waitForTerrain(x: number, y: number, retry: () => void) {
+    const { terrain } = this.world, screen = $('#loading'), bar = $<HTMLProgressElement>('#loading-bar');
+    if (terrain.isReady(x, y)) return true;
+    $('#loading-text').textContent = 'Memuat medan di sekitar bandara';
+    bar.value = 0; screen.hidden = false;
+    try {
+      await terrain.loadAround(x, y, { onProgress: (fraction) => { bar.value = fraction; } });
+      return true;
+    } catch (error) {
+      console.warn('Medan gagal dimuat', error);
+      this.dialog.open({
+        title: 'Medan gagal dimuat', text: 'Daerah ini belum tersimpan di perangkatmu. Sambungkan internet, lalu coba lagi.',
+        buttons: [['Coba lagi', retry], this.mode === 'menu' ? ['Tutup', () => {}] : ['Menu utama', () => this.toMenu()]],
+      });
+      return false;
+    } finally {
+      screen.hidden = true;
+    }
+  }
+
   /** `brief` menampilkan briefing misi bila pemain belum mematikannya. */
-  fly({ brief = true }: { brief?: boolean } = {}) {
+  async fly({ brief = true }: { brief?: boolean } = {}) {
     if (isPhone()) void enterLandscape(load('fullscreen', true));
     clearTimeout(this.previewTimer);
+    const { x, y } = resolveStart(this.world, this.setup.scenario).position;
+    if (!this.world.terrain.isReady(x, y)) {
+      this.audio.start(); // suara hanya boleh dinyalakan langsung dari ketukan pemain
+      if (!(await this.#waitForTerrain(x, y, () => { void this.fly({ brief }); }))) return;
+    }
     this.#leaveFlight();
     this.prepare(this.setup.scenario);
     this.stats.start(this.scenario.id);
     this.progress.startFlight();
     this.audio.start();
     this.alert = null;
+    this.isMissingTerrainTold = false;
     this.input.reset();
     this.input.sensitivity = this.setup.settings.keys;
     this.mode = 'flying';
@@ -326,6 +386,7 @@ export class Game {
     this.loop.isPaused = true;
     this.#closeDrawers();
     this.prepare(this.setup.scenario);
+    void this.#refinePreview();
     this.layout();
   }
 
@@ -346,16 +407,34 @@ export class Game {
     }
     if (patch.free) {
       clearTimeout(this.previewTimer);
-      this.previewTimer = window.setTimeout(() => { if (this.mode === 'menu') this.prepare(this.setup.scenario); }, PREVIEW_DELAY);
+      this.previewTimer = window.setTimeout(() => this.#preview(), PREVIEW_DELAY);
     }
   }
 
   /** Pilih misi di menu. Mengembalikan false bila misi masih terkunci. */
   pick(id: string) {
     if (!this.setup.isOpen(id)) return false;
+    if (id === this.setup.settings.scenario) return true;
     this.setup.update({ scenario: id });
-    this.prepare(this.setup.scenario);
+    this.#preview();
     return true;
+  }
+
+  /** Bangun pemandangan misi terpilih, atau tunda selama tertutup peta. */
+  #preview() {
+    if (this.mode !== 'menu') return;
+    if (this.isSceneHidden) this.isSceneStale = true;
+    else this.prepare(this.setup.scenario);
+    void this.#refinePreview();
+  }
+
+  /** Peta pilih misi menutup seluruh pemandangan, jadi selama itu pemandangan tidak perlu digambar. */
+  hideScene(isHidden: boolean) {
+    if (isHidden === this.isSceneHidden) return;
+    this.isSceneHidden = isHidden;
+    if (isHidden) return;
+    if (this.isSceneStale) this.#preview();
+    this.#restartFrames();
   }
 
   unlockAll() { this.progress.unlockAll(); this.setup.progressChanged(); }
@@ -594,6 +673,7 @@ export class Game {
   };
 
   #render(dt: number, blend: number) {
+    if (this.mode === 'menu' && this.isSceneHidden) { this.#publish(dt); return; }
     if (this.replay) this.#playReplay(this.replay.player, this.replay.saved, dt);
     else this.#renderFlight(dt, blend);
     this.#publish(dt);
@@ -715,12 +795,12 @@ export class Game {
     const { covered } = this.view, isPortrait = innerWidth < innerHeight;
     const isTouch = document.body.classList.contains('touch');
     const topbarBottom = document.getElementById('topbar')?.getBoundingClientRect().bottom ?? 0;
-    const deck = document.getElementById('deck'), menu = document.getElementById('menu');
+    const deck = document.getElementById('deck'), menu = document.querySelector('#menu .menu-cover')?.getBoundingClientRect();
     document.body.style.setProperty('--hud-bottom', `${Math.round(topbarBottom)}px`);
     if (deck) document.body.style.setProperty('--deck-top', `${Math.round(deck.getBoundingClientRect().top)}px`);
     covered.left = 0; covered.bottom = 0; covered.top = 0;
     const isOverlay = Boolean(deck?.classList.contains('compact')) && !isTouch;
-    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu?.offsetHeight ?? 0; else covered.left = menu?.offsetWidth ?? 0; } else if (!isOverlay) covered.bottom = deck?.offsetHeight ?? 0;
+    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu ? innerHeight - menu.top : 0; else covered.left = menu?.right ?? 0; } else if (!isOverlay) covered.bottom = deck?.offsetHeight ?? 0;
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
     if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
@@ -735,9 +815,10 @@ export class Game {
     if (this.mode !== 'flying') return null;
     return { settings: this.setup.settings, sim: this.sim.serialize(), step: this.runner.index, elapsed: this.runner.elapsed, view: this.view.rig.view };
   }
-  restore(saved: GameSnapshot | null) {
+  async restore(saved: GameSnapshot | null) {
     if (!saved?.sim) return;
-    this.fly({ brief: false });
+    await this.fly({ brief: false });
+    if (this.mode !== 'flying') return;
     this.sim.restore(saved.sim);
     this.runner.index = saved.step; this.runner.elapsed = saved.elapsed;
     this.#setTask(this.runner.index);

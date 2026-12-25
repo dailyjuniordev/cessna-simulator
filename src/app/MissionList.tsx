@@ -10,22 +10,9 @@ import type { FreeFlight } from '../game/FlightSetup.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon, ScribbleArrow } from './icons.tsx';
+import { EXTRA_SCENARIOS, FREE_SCENARIOS, PATH_SCENARIOS, TOUR_SCENARIOS } from './missions.ts';
+import type { MissionTab } from './missions.ts';
 import { Stars } from './Stars.tsx';
-
-export type MissionTab = 'learn' | 'daily' | 'tour' | 'free';
-export const MISSION_TABS: ReadonlyArray<readonly [MissionTab, string]> = [['learn', 'Belajar'], ['daily', 'Harian'], ['tour', 'Wisata'], ['free', 'Bebas']];
-
-const PATH_SCENARIOS = PATH.map((id) => SCENARIOS.find((scenario) => scenario.id === id)!).filter(Boolean);
-const TOUR_SCENARIOS = SCENARIOS.filter((scenario) => scenario.isTour);
-const FREE_SCENARIOS = SCENARIOS.filter((scenario) => scenario.id === 'bebas');
-const EXTRA_SCENARIOS = SCENARIOS.filter((scenario) => !PATH.includes(scenario.id) && !scenario.isTour && scenario.id !== 'bebas');
-
-/** Tab tempat sebuah misi berada. */
-export function tabOf(id: string): MissionTab {
-  if (id === DAILY_ID) return 'daily';
-  if (id === 'bebas') return 'free';
-  return TOUR_SCENARIOS.some((scenario) => scenario.id === id) ? 'tour' : 'learn';
-}
 
 /** Goyangkan kartu yang masih terkunci dan tampilkan syarat membukanya. */
 function nudge(event: MouseEvent<HTMLElement>) {
@@ -35,32 +22,38 @@ function nudge(event: MouseEvent<HTMLElement>) {
   node.classList.add('nudge');
 }
 
-export function MissionList({ tab }: { tab: MissionTab }) {
+/** Kartu misi dalam satu kelompok pilihan. */
+export function ScenarioGroup({ label, scenarios }: { label: string; scenarios: Scenario[] }) {
   const game = useGame(), { settings } = useSetup();
-  const choose = (id: string) => (event: MouseEvent<HTMLElement>) => { if (!game.pick(id)) nudge(event); };
-  const group = (label: string, scenarios: Scenario[]) => (
+  return (
     <div className="scenarios" role="radiogroup" aria-label={label}>
-      {scenarios.map((scenario) => <ScenarioCard key={scenario.id} scenario={scenario} isChecked={scenario.id === settings.scenario} onClick={choose(scenario.id)} />)}
+      {scenarios.map((scenario) => (
+        <ScenarioCard key={scenario.id} scenario={scenario} isChecked={scenario.id === settings.scenario} onClick={(event) => { if (!game.pick(scenario.id)) nudge(event); }} />
+      ))}
     </div>
   );
+}
+
+export function MissionList({ tab }: { tab: MissionTab }) {
+  const game = useGame(), { settings } = useSetup();
   switch (tab) {
     case 'learn': return (
       <>
         <LearningPath />
-        {group('Jalur belajar', PATH_SCENARIOS)}
+        <ScenarioGroup label="Jalur belajar" scenarios={PATH_SCENARIOS} />
         {!game.progress.isAllUnlocked && <button type="button" className="link-button" onClick={() => game.unlockAll()}>Sudah mahir? Buka semua misi</button>}
         <h2 className="menu-label">Latihan tambahan</h2>
-        {group('Latihan tambahan', EXTRA_SCENARIOS)}
+        <ScenarioGroup label="Latihan tambahan" scenarios={EXTRA_SCENARIOS} />
       </>
     );
     case 'daily': return (
       <>
-        <div role="radiogroup" aria-label="Tantangan harian"><DailyCard isChecked={settings.scenario === DAILY_ID} onClick={choose(DAILY_ID)} /></div>
+        <div role="radiogroup" aria-label="Tantangan harian"><DailyCard isChecked={settings.scenario === DAILY_ID} onClick={(event) => { if (!game.pick(DAILY_ID)) nudge(event); }} /></div>
         {isLeaderboardAvailable() && <button type="button" className="settings-button" onClick={() => game.showLeaderboard(game.setup.daily.date)}>Papan peringkat hari ini</button>}
       </>
     );
-    case 'tour': return group('Wisata', TOUR_SCENARIOS);
-    case 'free': return <>{group('Terbang bebas', FREE_SCENARIOS)}{settings.scenario === 'bebas' && <FreeFields />}</>;
+    case 'tour': return <ScenarioGroup label="Wisata" scenarios={TOUR_SCENARIOS} />;
+    case 'free': return <><ScenarioGroup label="Terbang bebas" scenarios={FREE_SCENARIOS} />{settings.scenario === 'bebas' && <FreeFields />}</>;
   }
 }
 
@@ -108,7 +101,7 @@ function ScenarioCard({ scenario, isChecked, onClick }: { scenario: Scenario; is
   const before = SCENARIOS.find((item) => item.id === progress.previous(scenario.id));
   const summary = isLocked ? `Terkunci. Dapatkan 1 bintang di ${before?.name ?? 'misi sebelumnya'} dulu.` : best ? `${scenario.summary} Nilai terbaik ${best}.` : scenario.summary;
   return (
-    <button type="button" role="radio" className={isLocked ? 'locked' : undefined} aria-checked={isChecked} aria-disabled={isLocked} onClick={onClick}>
+    <button id={`mission-${scenario.id}`} type="button" role="radio" className={isLocked ? 'locked' : undefined} aria-checked={isChecked} aria-disabled={isLocked} onClick={onClick}>
       <MissionIcon id={scenario.id} />
       <b>{scenario.name}</b>
       <small>{scenario.minutes ? `${scenario.minutes} menit` : ''}{isPath && !isLocked && <Stars count={progress.stars(scenario.id)} />}</small>

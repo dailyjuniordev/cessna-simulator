@@ -1,18 +1,23 @@
 /** Peta bergerak seperti peta di kertas grafik pilot. Ketuk bandara untuk menjadikannya tujuan. */
 import { PLANE_PATH, THEME } from '../config/theme.ts';
 import { DEG, NM } from '../core/units.ts';
+import { drawRelief, reliefCell } from './relief.ts';
 import type { NavReading } from '../game/Navigation.ts';
 import type { Simulation } from '../sim/Simulation.ts';
-import type { TerrainData } from '../world/TerrainData.ts';
+import type { TerrainTile } from '../world/TerrainData.ts';
 import type { World } from '../world/World.ts';
 
-const SKIP = 3;
+/** Ukuran piksel relief petak rinci (m). */
+const TILE_CELL = 200;
 
 export class MiniMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly world: World;
   private readonly g: CanvasRenderingContext2D;
-  private readonly base: HTMLCanvasElement;
+  /** Gambar relief seluruh wilayah, dipakai juga oleh peta pilih misi. */
+  readonly relief: HTMLCanvasElement;
+  /** Relief rinci untuk petak yang sudah dimuat; ikut terbuang bersama petaknya. */
+  private readonly tileReliefs = new WeakMap<TerrainTile, HTMLCanvasElement>();
   /** Jarak dari tengah ke tepi peta (NM). */
   private rangeNm = 12;
   /** Jejak terbang (m, sumbu NED). */
@@ -24,7 +29,8 @@ export class MiniMap {
     this.canvas = canvas;
     this.world = world;
     this.g = canvas.getContext('2d')!;
-    this.base = drawRelief(world.terrain);
+    const { terrain } = world, width = terrain.east - terrain.west;
+    this.relief = drawRelief(terrain.overview, width, terrain.north - terrain.south, reliefCell(width));
     canvas.addEventListener('click', (event) => {
       const box = canvas.getBoundingClientRect(), hit = this.airports.find((a) => Math.hypot(a.sx - (event.clientX - box.left), a.sy - (event.clientY - box.top)) < 26);
       if (hit) onSelect(hit.code);
@@ -32,6 +38,25 @@ export class MiniMap {
   }
 
   zoom(factor: number) { this.rangeNm = Math.min(Math.max(this.rangeNm * factor, 3), 50); }
+
+  /** Timpa relief kasar dengan petak rinci yang terlihat. Paling banyak satu petak baru per gambar, supaya tidak tersendat. */
+  #drawTiles(X: (east: number) => number, Y: (north: number) => number, scale: number) {
+    const { canvas, g, tileReliefs, world: { terrain } } = this, { index } = terrain, { cell } = index;
+    let isBusy = false;
+    for (const tile of terrain.tiles.values()) {
+      const width = Math.min(index.tile, index.width - tile.column) * cell, height = Math.min(index.tile, index.height - tile.row) * cell;
+      const left = X(terrain.west + tile.column * cell), top = Y(terrain.north - tile.row * cell);
+      if (left > canvas.clientWidth || top > canvas.clientHeight || left + width * scale < 0 || top + height * scale < 0) continue;
+      let relief = tileReliefs.get(tile);
+      if (!relief) {
+        if (isBusy) continue;
+        isBusy = true;
+        relief = drawRelief(tile.grid, width, height, TILE_CELL);
+        tileReliefs.set(tile, relief);
+      }
+      g.drawImage(relief, left, top, width * scale, height * scale);
+    }
+  }
 
   update(sim: Simulation, nav: NavReading) {
     const { canvas, g, world } = this, { terrain } = world, w = canvas.clientWidth, h = canvas.clientHeight;
@@ -43,7 +68,8 @@ export class MiniMap {
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = THEME.paper; g.fillRect(0, 0, w, h);
     g.imageSmoothingEnabled = true;
-    g.drawImage(this.base, X(terrain.west), Y(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale);
+    g.drawImage(this.relief, X(terrain.west), Y(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale);
+    this.#drawTiles(X, Y, scale);
     drawGrid(g, w, h, X, Y, x, y, this.rangeNm);
 
     const last = this.trail[this.trail.length - 1];
@@ -164,42 +190,3 @@ function drawScale(g: CanvasRenderingContext2D, right: number, bottom: number, s
   g.strokeRect(left, bottom - 6, length, 6);
   handwrite(g, `${nm} NM`, right - length / 2, bottom - 16);
 }
-
-/** Relief pastel seperti peta di kertas: warna menurut ketinggian, bayangan bukit tipis, garis kontur, dan garis pantai. */
-function drawRelief(terrain: TerrainData) {
-  const w = Math.floor(terrain.width / SKIP), h = Math.floor(terrain.height / SKIP), canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  const g = canvas.getContext('2d')!, image = g.createImageData(w, h), { heights, cover } = terrain, step = terrain.region.heightStep;
-  const at = (x: number, y: number) => (Math.min(Math.max(y, 0), h - 1) * SKIP * terrain.width) + Math.min(Math.max(x, 0), w - 1) * SKIP;
-  const isWater = (i: number) => cover[i * 3 + 2] > 128;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = at(x, y), o = (y * w + x) * 4, height = heights[i] * step;
-    let color: number[];
-    if (isWater(i)) {
-      const isShore = [at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)].some((n) => !isWater(n));
-      color = isShore ? COAST : WATER;
-    } else {
-      const right = heights[at(x + 1, y)] * step, below = heights[at(x, y + 1)] * step;
-      const shade = Math.min(Math.max(1 + (height - right + height - below) / 420, 0.82), 1.1);
-      color = mix(mix(hypsometric(height), BUILT, (cover[i * 3] / 255) * 0.75), TREES, (cover[i * 3 + 1] / 255) * 0.3).map((c) => c * shade);
-      const band = (value: number, every: number) => Math.floor(value / every);
-      if (band(height, 1000) !== band(right, 1000) || band(height, 1000) !== band(below, 1000)) color = mix(color, CONTOUR, 0.75);
-      else if (band(height, 250) !== band(right, 250) || band(height, 250) !== band(below, 250)) color = mix(color, CONTOUR, 0.4);
-    }
-    for (let k = 0; k < 3; k++) image.data[o + k] = color[k];
-    image.data[o + 3] = 255;
-  }
-  g.putImageData(image, 0, 0);
-  return canvas;
-}
-
-const WATER = [191, 227, 247], COAST = [90, 169, 214], BUILT = [246, 227, 161], TREES = [176, 214, 160], CONTOUR = [150, 118, 82];
-/** Warna menurut ketinggian (m), dari dataran hijau pucat ke gunung cokelat muda. */
-const HYPSO: Array<[number, number[]]> = [[0, [234, 243, 223]], [300, [226, 237, 205]], [800, [236, 226, 196]], [1500, [226, 203, 166]], [2500, [212, 182, 142]]];
-function hypsometric(height: number) {
-  let i = 1;
-  while (i < HYPSO.length - 1 && height > HYPSO[i][0]) i++;
-  const [h0, c0] = HYPSO[i - 1], [h1, c1] = HYPSO[i];
-  return mix(c0, c1, Math.min(Math.max((height - h0) / (h1 - h0), 0), 1));
-}
-const mix = (a: number[], b: number[], t: number) => a.map((v, k) => v + (b[k] - v) * t);

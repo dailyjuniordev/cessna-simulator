@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/math.ts';
 import { DEG } from '../core/units.ts';
 import { AircraftModel } from './AircraftModel.ts';
-import { AirportMesh } from './AirportMesh.ts';
+import { AirportField } from './AirportField.ts';
 import { CameraRig } from './CameraRig.ts';
 import { Clouds } from './Clouds.ts';
 import { CockpitModel } from './CockpitModel.ts';
@@ -53,7 +53,7 @@ export class SceneRenderer {
   readonly lights: Array<{ sun: THREE.DirectionalLight; sky: THREE.HemisphereLight }>;
   readonly sky = new Sky();
   readonly terrain: TerrainMesh;
-  readonly airports: AirportMesh[];
+  readonly airports: AirportField;
   scenery: Scenery;
   readonly aircraft = new AircraftModel();
   readonly cockpit = new CockpitModel();
@@ -71,6 +71,7 @@ export class SceneRenderer {
   clouds: Clouds;
   /** Percobaan ?debug: lewati gambar 3D untuk melihat apakah fps dibatasi perangkat. */
   isDrawingOff = false;
+  private fitted = { width: 0, height: 0, pixelRatio: 0 };
   rain: Rain;
   /** Garis jalur pesawat saat siaran ulang. */
   private trail: THREE.Line | null = null;
@@ -95,10 +96,10 @@ export class SceneRenderer {
     });
 
     this.terrain = new TerrainMesh(world.terrain, quality);
-    this.airports = world.airports.map((airport) => new AirportMesh(airport));
+    this.airports = new AirportField(world.airports);
     this.scenery = new Scenery(world, quality);
     this.rig = new CameraRig(world);
-    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, this.runwayMarker.sprite, ...this.airports.map((airport) => airport.group));
+    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, this.runwayMarker.sprite, this.airports.group);
     this.nearScene.add(this.aircraft.root, this.cockpit.root);
     this.pmrem = new THREE.PMREMGenerator(this.gl);
   }
@@ -126,7 +127,7 @@ export class SceneRenderer {
       sun.position.copy(light.sunDirection).multiplyScalar(100); sun.color.copy(light.sunColor); sun.intensity = 2.6;
       sky.color.copy(skyTint); sky.groundColor.set('#4d4a38').multiply(light.horizon); sky.intensity = light.ambient * (2.6 + light.night * 5);
     }
-    for (const airport of this.airports) airport.setNight(light.night);
+    this.airports.setNight(light.night);
     this.aircraft.shadow.material.opacity = 0.55 * clamp(light.sunColor.r / 2, 0, 1);
     this.#bakeReflections();
   }
@@ -150,17 +151,19 @@ export class SceneRenderer {
     this.quality = QUALITY[name];
     this.terrain.detail = this.quality.detail;
     this.scene.remove(this.scenery.group);
+    this.scenery.dispose();
     this.scenery = new Scenery(this.world, this.quality);
     this.scene.add(this.scenery.group);
-    this.resize(this.width, this.height);
   }
 
   /** Tampilkan jalur terbang (koordinat simulasi), atau hapus dengan `null`. */
   setTrail(points: Vec3[] | null) {
     if (this.trail) { this.scene.remove(this.trail); this.trail.geometry.dispose(); (this.trail.material as THREE.Material).dispose(); this.trail = null; }
     if (!points || points.length < 2) return;
-    const geometry = new THREE.BufferGeometry().setFromPoints(points.map((point) => toScene(point)));
+    const geometry = new THREE.BufferGeometry(), start = toScene(points[0]);
+    geometry.setFromPoints(points.map((point) => toScene(point).sub(start)));
     this.trail = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#ffc531', transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
+    this.trail.position.copy(start);
     this.trail.frustumCulled = false;
     this.scene.add(this.trail);
   }
@@ -170,27 +173,27 @@ export class SceneRenderer {
     const eye = toScene(sim.state.position);
     this.terrain.prepare(eye);
     this.scenery.update(eye, 1000);
+    this.airports.update(sim.state.position, Infinity);
   }
 
-  resize(width: number, height: number) {
-    const pixelRatio = Math.min(window.devicePixelRatio, this.quality.pixelRatio) * this.resolution;
-    // Mengubah ukuran mengosongkan kanvas, jadi lewati bila tidak ada yang berubah.
-    if (width === this.width && height === this.height && pixelRatio === this.gl.getPixelRatio()) return;
-    this.width = Math.max(width, 1); this.height = Math.max(height, 1);
+  /** Catat ukuran baru. Kanvas baru diubah saat menggambar, karena mengubahnya mengosongkan gambar dan tampak sebagai kedipan. */
+  resize(width: number, height: number) { this.width = Math.max(width, 1); this.height = Math.max(height, 1); }
+
+  #fitCanvas() {
+    const pixelRatio = Math.min(window.devicePixelRatio, this.quality.pixelRatio) * this.resolution, { fitted } = this;
+    if (fitted.width === this.width && fitted.height === this.height && fitted.pixelRatio === pixelRatio) return;
+    this.fitted = { width: this.width, height: this.height, pixelRatio };
     this.gl.setPixelRatio(pixelRatio);
     this.gl.setSize(this.width, this.height, false);
   }
 
   /** @param scale bagian dari resolusi penuh, diatur `FrameGovernor` */
-  setResolution(scale: number) {
-    if (scale === this.resolution) return;
-    this.resolution = scale;
-    this.resize(this.width, this.height);
-  }
+  setResolution(scale: number) { this.resolution = scale; }
 
   /** @param pose posisi dan arah yang digambar, bisa di antara dua langkah fisika */
   render(sim: Simulation, dt: number, pose: Pose = sim.state) {
     const { state, controls } = sim, { rig, aircraft } = this, { camera } = rig;
+    this.#fitCanvas();
     toScene(pose.position, aircraft.root.position);
     quatToScene(pose.attitude, aircraft.root.quaternion);
     aircraft.update(state, controls, dt);
@@ -206,6 +209,7 @@ export class SceneRenderer {
     this.#frameCamera(pose);
 
     const eye = camera.position;
+    this.world.terrain.follow(-eye.z, eye.x);
     this.terrain.update(eye);
     this.terrain.material.uniforms.uTime.value = state.time;
     this.terrain.material.uniforms.uDrift.value.copy(this.clouds.drift).negate();
@@ -217,7 +221,7 @@ export class SceneRenderer {
     const density = lerp(this.light.fogDensity, 0.016, inCloud ** 2);
     this.fog.density = density; this.terrain.material.uniforms.uFog.value = density;
     this.clouds.puffs.visible = inCloud < 0.97;
-    for (const airport of this.airports) airport.update({ x: -eye.z, y: eye.x, z: -eye.y });
+    this.airports.update({ x: -eye.z, y: eye.x, z: -eye.y });
     this.#placeShadow(sim, pose);
     this.runwayMarker.update(this.markerTarget, camera, { visibility: this.weather.visibilityKm * 1000, cloud: inCloud, screenHeight: this.height });
 

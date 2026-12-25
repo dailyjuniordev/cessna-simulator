@@ -1,0 +1,28 @@
+{
+  "lat0": -6.2666,
+  "lon0": 106.891,
+  "metersPerLat": 110582.0,
+  "metersPerLon": 111020.0,
+  "latNorth": -5.9,
+  "lonWest": 106.36,
+  "cell": 100.0,
+  "width": 5928,
+  "height": 2598,
+  "heightStep": 0.2,
+  "airportElevation": {
+    "WAHI": 7.0,
+    "WAHL": 23.0,
+    "WARJ": 115.0,
+    "WARQ": 119.0,
+    "WARS": 2.0,
+    "WICA": 38.0,
+    "WICB": 42.0,
+    "WICC": 742.0,
+    "WICD": 22.0,
+    "WICM": 334.0,
+    "WICN": 5.0,
+    "WIHH": 25.0,
+    "WIHP": 61.0,
+    "WIII": 6.0
+  }
+}

@@ -29,12 +29,16 @@ setupPwa();
 
 async function boot(saved: GameSnapshot | null | undefined) {
   try {
-    const terrain = await TerrainData.load((fraction) => { $<HTMLProgressElement>('#loading-bar').value = fraction; });
+    const showProgress = (fraction: number) => { $<HTMLProgressElement>('#loading-bar').value = fraction; };
+    const terrain = await TerrainData.load();
+    showProgress(0.2);
     $('#loading-text').textContent = 'Menyusun gunung dan kota';
     const fonts = Promise.all([document.fonts.load('700 40px "Barlow Semi Condensed"'), document.fonts.load('700 42px Caveat')]);
     await Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
     await new Promise((done) => setTimeout(done, 30)); // beri layar kesempatan memperbarui teks
     const game = new Game(new World(terrain));
+    // Tanpa petak awal, menu tetap bisa dibuka dengan peta ringkas.
+    await game.loadStart((fraction) => showProgress(0.2 + 0.8 * fraction)).catch((error) => console.warn('Medan misi belum termuat', error));
     game.start();
     mountUi(game, $('#ui-root'));
     $('#loading').hidden = true;
@@ -44,7 +48,7 @@ async function boot(saved: GameSnapshot | null | undefined) {
     track('buka', document.referrer);
     if (date) track('buka/tautan-tantangan');
     if (date && !saved) game.invite(date);
-    game.restore(saved ?? null);
+    await game.restore(saved ?? null);
   } catch (error) {
     console.error(error);
     $('#loading-bar').hidden = true;

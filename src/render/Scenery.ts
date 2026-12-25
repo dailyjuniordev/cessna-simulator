@@ -11,6 +11,8 @@ interface ScatterItem { position: THREE.Vector3; yaw: number; scale: THREE.Vecto
 type Placer = (random: Random, x0: number, z0: number, cell: number, count: number) => Array<ScatterItem | null>;
 interface ScatterOptions { geometry: THREE.BufferGeometry; material: THREE.Material; cell: number; radius: number; perCell: number; place: Placer }
 
+/** Di luar jarak ini (m) bandara pasti tidak menghalangi rumah dan pohon. */
+const AIRPORT_REACH = 8000;
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const ROOFS = ['#a8705a', '#93604e', '#b58468', '#a3a19a', '#c4beb0', '#87918f', '#9b7a68'];
 const LEAVES = ['#3f5f26', '#34541f', '#4d6c2c', '#587a35', '#2f4a1e'];
@@ -26,7 +28,7 @@ class ScatterLayer {
   /** Kunci sel yang sedang mengisi tiap petak. */
   readonly slots: Array<string | null>;
   readonly anchor = new THREE.Vector3();
-  /** Semua instance berubah, jadi seluruh buffer dikirim ulang alih-alih per sel. */
+  /** Semua instance berubah, jadi seluruh buffer dikirim ulang alih-alih per sel. Berlaku sampai benar-benar digambar. */
   private isAllDirty = false;
 
   constructor({ geometry, material, cell, radius, perCell, place }: ScatterOptions) {
@@ -40,6 +42,7 @@ class ScatterLayer {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.slots = new Array(this.cells).fill(null);
     this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    this.mesh.onAfterRender = () => { this.isAllDirty = false; };
   }
 
   update(eye: THREE.Vector3, budget: number) {
@@ -59,7 +62,15 @@ class ScatterLayer {
       }
     }
     if (filled) { this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
-    this.isAllDirty = false;
+  }
+
+  /** Isi ulang sel di dalam satu petak (koordinat adegan), karena data tanahnya baru dimuat. */
+  refresh(x0: number, z0: number, size: number) {
+    this.slots.forEach((key, slot) => {
+      if (!key) return;
+      const [x, z] = key.split(',').map((value) => Number(value) * this.cell);
+      if (x + this.cell > x0 && x < x0 + size && z + this.cell > z0 && z < z0 + size) this.slots[slot] = null;
+    });
   }
 
   /** Titik acuan ikut berpindah supaya matriks instance tetap kecil dan presisi. */
@@ -98,11 +109,13 @@ export class Scenery {
   readonly group = new THREE.Group();
   private readonly houses: ScatterLayer;
   private readonly trees: ScatterLayer;
+  /** Lepaskan langganan data medan sebelum objek ini dibuang. */
+  readonly dispose: () => void;
 
   constructor(world: World, quality: { scenery: number }) {
     this.world = world;
     const lambert = () => new THREE.MeshLambertMaterial({ vertexColors: true });
-    const isClear = (x: number, y: number) => world.airports.every((airport) => airport.runways.every((runway) => {
+    const isClear = (x: number, y: number) => world.airports.every((airport) => Math.max(Math.abs(x - airport.x), Math.abs(y - airport.y)) > AIRPORT_REACH || airport.runways.every((runway) => {
       const at = world.runwayPosition(runway.low, x, y);
       return at.along < -700 || at.along > runway.length + 700 || Math.abs(at.right - airport.apronSide * 100) > 480 || (Math.abs(at.right) > 160 && (at.along < -260 || at.along > runway.length + 260));
     }));
@@ -126,7 +139,12 @@ export class Scenery {
       geometry: treeGeometry(), material: lambert(), cell: 150, radius: quality.scenery, perCell: 22,
       place: scatter('trees', 0.2, (r) => ({ yaw: r.next() * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(r.range(7, 15)), color: pick(r, LEAVES) })),
     });
-    this.group.add(this.houses.mesh, this.trees.mesh, buildSkyline(world));
+    const skyline = buildSkyline(world), { terrain } = world;
+    this.group.add(this.houses.mesh, this.trees.mesh, skyline.group);
+    this.dispose = terrain.onTile(({ column, row, grid }) => {
+      for (const layer of [this.houses, this.trees]) layer.refresh(terrain.west + column * grid.cell, -terrain.north + row * grid.cell, terrain.tileSize);
+      skyline.settle();
+    });
   }
 
   update(eye: THREE.Vector3, budget = 6) {
@@ -166,20 +184,28 @@ function buildSkyline(world: World) {
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), windowMaterial(), towers.length);
   const origin = toScene({ ...world.terrain.toLocal(-6.21, 106.82), z: 0 });
   mesh.position.copy(origin); mesh.frustumCulled = false;
-  towers.forEach((tower, i) => {
-    const ground = world.terrain.heightAt(tower.x, tower.y);
-    M.compose(toScene({ x: tower.x, y: tower.y, z: -ground + 3 }).sub(origin), Q.setFromAxisAngle(UP, random.range(-0.2, 0.4)), new THREE.Vector3(random.range(24, 48), tower.height, random.range(24, 44)));
-    mesh.setMatrixAt(i, M);
+  const shapes = towers.map((tower, i) => {
+    const shape = { yaw: random.range(-0.2, 0.4), scale: new THREE.Vector3(random.range(24, 48), tower.height, random.range(24, 44)) };
     mesh.setColorAt(i, new THREE.Color().setHSL(random.range(0.52, 0.62), random.range(0.03, 0.2), random.range(0.45, 0.78)));
+    return shape;
   });
   const monument = new GeometryBuilder();
   monument.box(45, 4, 45, 0, 2, 0, '#d8d4ca').box(30, 3, 30, 0, 15, 0, '#e5e1d6').cylinder(1.4, 4, 112, 0, 70, 0, '#efece4', [0, 0, 0], 4).cylinder(0.4, 3.2, 9, 0, 130, 0, '#e3b23c');
   const tower = new THREE.Mesh(monument.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   const place = world.terrain.toLocal(-6.17539, 106.82715);
-  toScene({ ...place, z: -world.terrain.heightAt(place.x, place.y) }, tower.position);
+  /** Dudukkan semua gedung di tanah menurut data yang sudah dimuat. */
+  const settle = () => {
+    towers.forEach(({ x, y }, i) => {
+      M.compose(toScene({ x, y, z: -world.terrain.heightAt(x, y) + 3 }).sub(origin), Q.setFromAxisAngle(UP, shapes[i].yaw), shapes[i].scale);
+      mesh.setMatrixAt(i, M);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    toScene({ ...place, z: -world.terrain.heightAt(place.x, place.y) }, tower.position);
+  };
+  settle();
   group.add(mesh, tower);
   group.userData.windows = mesh.material;
-  return group;
+  return { group, settle };
 }
 
 function windowMaterial() {

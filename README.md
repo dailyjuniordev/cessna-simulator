@@ -1,6 +1,6 @@
 # Mengudara
 
-A flight simulator in the browser: a single-engine trainer over West Java, from Halim to Bandung.
+A flight simulator in the browser: a single-engine trainer over the island of Java, from Jakarta to Solo.
 Written entirely in TypeScript: the interface in React, the scenery in Three.js, and the instrument panel and map drawn on canvas.
 Run and bundled with [Bun](https://bun.sh). `bun run typecheck` checks everything in `strict` mode.
 The in-game interface is in Indonesian.
@@ -37,7 +37,8 @@ The game is a PWA. `public/` holds the manifest, the service worker (`sw.js`) an
 as is and copied to the root of `dist/`. Over HTTPS (or on localhost), Chrome shows a **Pasang di perangkat** button in Pengaturan.
 The installed app opens full screen.
 
-- **First visit:** the service worker stores the page, the code, the terrain data (about 4 MB) and the fonts, so the next visit works without internet.
+- **First visit:** the service worker stores the page, the code, the fonts and the terrain overview, so the next visit works without internet.
+- **Terrain tiles:** each tile is stored the first time it is loaded, so offline flights work in areas the player has visited. Tiles are kept per data version and survive a `CACHE` bump.
 - **Updates:** pages come from the network first, so a new deploy is picked up on the next online visit.
 - **Development:** the dev server (`bun run dev`) never registers the service worker.
 - **New cached files:** after changing which files must be cached, bump `CACHE` in `public/sw.js`.
@@ -104,6 +105,13 @@ Commands go back through `game.act(name)` or `game.operate(change)`. The panel a
 - **New mission:** add one object to `src/config/scenarios.ts`.
 - **New airport:** add it to `src/config/airports.ts` and to `AIRPORTS` in `tools/build_terrain.py`, then rebuild the terrain data so the ground around the runway is flat.
 - **Key bindings:** `src/input/bindings.ts`.
+
+- **New landmark:** add it to `LANDMARKS` in `src/config/airports.ts`, then run `bun tools/cut_terrain.ts` to store its elevation.
+
+## Terrain tiles
+
+`tools/build_terrain.py` writes the full rasters to `tools/terrain/`, which are not shipped. `bun tools/cut_terrain.ts` cuts them into what the game loads from `data/`:
+an 800 m overview of the whole region, and 25.6 km tiles at 100 m. The game loads the tiles within 30 km of the aircraft and drops those farther than 90 km.
 
 ## Axes and units
 

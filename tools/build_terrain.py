@@ -1,6 +1,9 @@
-"""Membangun data/height.png, data/cover.png, dan data/region.json dari data terbuka.
+"""Membangun height.png, cover.png, dan region.json di tools/terrain/ dari data terbuka.
 
-Pakai:  python3 tools/build_terrain.py <folder_unduhan> data/
+Pakai:  python3 tools/build_terrain.py <folder_unduhan> tools/terrain/
+        bun tools/cut_terrain.ts
+Perintah kedua memotong hasilnya menjadi petak di data/ yang dimuat game.
+
 Folder unduhan berisi petak Copernicus DEM GLO-30 (*.tif), ESA WorldCover 2021 (wc_*.tif),
 dan runways.csv dari OurAirports.
 
@@ -17,12 +20,15 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 LAT0, LON0 = -6.2666, 106.8910            # titik acuan: Halim
 M_LAT, M_LON = 110582.0, 111320.0 * math.cos(math.radians(LAT0)) * 1.0033
 CELL = 100.0                               # meter per piksel
-LAT_N, LAT_S, LON_W, LON_E = -5.90, -7.36, 106.36, 107.98
+LAT_N, LAT_S, LON_W, LON_E = -5.90, -8.25, 106.36, 111.70
 HEIGHT_STEP = 0.2
 # Dibulatkan ke 1 m supaya PNG sekitar 0,8 MB lebih kecil. Satuan file tetap 0,2 m, jadi height.png lama dan baru
 # sama-sama benar dengan region.json mana pun (service worker dan CDN bisa sesaat menyajikan campuran keduanya).
 HEIGHT_ROUND = 1.0
-AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB"}
+# Kode seperti di runways.csv, yang masih memakai kode lama untuk Semarang, Solo, dan Adisutjipto. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
+AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB", "WICA", "WICD", "WICM", "WICN", "WAHL", "WAHI", "WARJ", "WARQ", "WARS"}
+# Semarang: runways.csv masih memuat landasan lama 1.850 m; ini ambang landasan 2.560 m, sama seperti di src/config/airports.ts.
+RUNWAY_FIXES = {"WARS": {"le_latitude_deg": -6.9623, "le_longitude_deg": 110.3633, "he_latitude_deg": -6.9773, "he_longitude_deg": 110.3810}}
 FLAT, BLEND = 450.0, 1500.0                # radius rata dan radius peralihan di sekitar landasan
 
 w = int((LON_E - LON_W) * M_LON / CELL)
@@ -82,6 +88,7 @@ def flatten_airports(height, water):
     for r in csv.DictReader(open(f"{SRC}/runways.csv")):
         code = r["airport_ident"]
         if code not in AIRPORTS: continue
+        r.update(RUNWAY_FIXES.get(code, {}))
         a, b = [np.array([(float(r[f"{e}_longitude_deg"]) - LON_W) * M_LON, (LAT_N - float(r[f"{e}_latitude_deg"])) * M_LAT]) for e in ("le", "he")]
         d = b - a; t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (d @ d), 0, 1)
         q = np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1])

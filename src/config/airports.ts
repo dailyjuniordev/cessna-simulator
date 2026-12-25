@@ -1,4 +1,4 @@
-/** Bandara, landasan, dan VOR. Koordinat ambang landasan dari OurAirports (domain publik). */
+/** Bandara, landasan, dan VOR. Koordinat ambang landasan dari OurAirports (domain publik), kecuali Semarang: di sana datanya masih landasan lama sebelum diperpanjang. */
 export const AIRPORTS = [
   {
     code: 'WIHH', name: 'Halim Perdanakusuma', city: 'Jakarta', apronSide: 1,
@@ -27,6 +27,42 @@ export const AIRPORTS = [
       { widthM: 45, low: { id: '04R', lat: -6.2953, lon: 106.568001 }, high: { id: '22L', lat: -6.28484, lon: 106.578003 } },
     ],
   },
+  {
+    code: 'WICA', name: 'Kertajati', city: 'Majalengka', apronSide: 1,
+    runways: [{ widthM: 60, low: { id: '14', lat: -6.636989, lon: 108.15683 }, high: { id: '32', lat: -6.657753, lon: 108.174294 } }],
+  },
+  {
+    code: 'WICD', name: 'Cakrabhuwana', city: 'Cirebon', apronSide: -1,
+    runways: [{ widthM: 30, low: { id: '04', lat: -6.76046, lon: 108.536003 }, high: { id: '22', lat: -6.75184, lon: 108.542999 } }],
+  },
+  {
+    code: 'WICM', name: 'Wiriadinata', city: 'Tasikmalaya', apronSide: 1,
+    runways: [{ widthM: 20, low: { id: '15', lat: -7.34242, lon: 108.242996 }, high: { id: '33', lat: -7.35078, lon: 108.249001 } }],
+  },
+  {
+    code: 'WICN', name: 'Nusawiru', city: 'Pangandaran', apronSide: 1,
+    runways: [{ widthM: 30, low: { id: '07', lat: -7.72185, lon: 108.483002 }, high: { id: '25', lat: -7.71805, lon: 108.495003 } }],
+  },
+  {
+    code: 'WAHL', name: 'Tunggul Wulung', city: 'Cilacap', apronSide: -1,
+    runways: [{ widthM: 30, low: { id: '13', lat: -7.64074, lon: 109.028999 }, high: { id: '31', lat: -7.64937, lon: 109.039001 } }],
+  },
+  {
+    code: 'WAHS', name: 'Jenderal Ahmad Yani', city: 'Semarang', apronSide: -1,
+    runways: [{ widthM: 45, low: { id: '13', lat: -6.9623, lon: 110.3633 }, high: { id: '31', lat: -6.9773, lon: 110.381 } }],
+  },
+  {
+    code: 'WAHQ', name: 'Adi Soemarmo', city: 'Solo', apronSide: -1,
+    runways: [{ widthM: 45, low: { id: '08', lat: -7.51863, lon: 110.745003 }, high: { id: '26', lat: -7.51354, lon: 110.767998 } }],
+  },
+  {
+    code: 'WAHH', name: 'Adisutjipto', city: 'Yogyakarta', apronSide: -1,
+    runways: [{ widthM: 45, low: { id: '09', lat: -7.78856, lon: 110.421997 }, high: { id: '27', lat: -7.7878, lon: 110.442001 } }],
+  },
+  {
+    code: 'WAHI', name: 'Yogyakarta International', city: 'Kulon Progo', apronSide: -1,
+    runways: [{ widthM: 45, low: { id: '11', lat: -7.900259, lon: 110.043411 }, high: { id: '29', lat: -7.910358, lon: 110.071091 } }],
+  },
 ];
 
 export const VORS = [
@@ -48,4 +84,10 @@ export const LANDMARKS: Array<{ name: string; lat: number; lon: number; note?: s
   { name: 'Waduk Jatiluhur', lat: -6.534, lon: 107.352, note: 'Waduk Jatiluhur, waduk terbesar di Indonesia' },
   { name: 'Waduk Cirata', lat: -6.726, lon: 107.313, note: 'Waduk Cirata, dengan panel surya terapung' },
   { name: 'Waduk Saguling', lat: -6.927, lon: 107.42, note: 'Waduk Saguling, paling hulu dari ketiganya' },
+  { name: 'G. Merapi', lat: -7.541, lon: 110.446, note: 'Gunung Merapi, salah satu gunung api paling aktif di Indonesia' },
+  { name: 'G. Merbabu', lat: -7.454, lon: 110.44, note: 'Gunung Merbabu, tetangga Merapi di sebelah utara' },
+  { name: 'Rawa Pening', lat: -7.285, lon: 110.43, note: 'Rawa Pening, danau di dekat Ambarawa' },
+  { name: 'Pangandaran', lat: -7.703, lon: 108.656, note: 'Pangandaran, semenanjung kecil dengan pantai di dua sisi' },
+  { name: 'Segara Anakan', lat: -7.69, lon: 108.83, note: 'Segara Anakan, laguna dengan hutan bakau di balik Nusakambangan' },
+  { name: 'Cilacap', lat: -7.735, lon: 109.01, note: 'Cilacap, kota pelabuhan di pesisir selatan' },
 ];
