@@ -151,7 +151,7 @@ export function Menu() {
 function DailyCard({ isChecked, onClick }: { isChecked: boolean; onClick: (event: MouseEvent<HTMLElement>) => void }) {
   const { progress, setup } = useGame();
   useSetup();
-  const isLocked = !progress.isDailyUnlocked;
+  const isLocked = !setup.isOpen(DAILY_ID);
   const daily = setup.daily, best = progress.dailyBest(daily.date), streak = progress.streak(daily.date);
   const day = new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
   return (

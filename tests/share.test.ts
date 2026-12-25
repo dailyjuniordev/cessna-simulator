@@ -10,8 +10,8 @@ const daily = { id: 'harian', name: 'Tantangan harian', date: '2026-12-25' };
 
 test('Tantangan harian: tanggal, bintang, dan rentetan ikut dibagikan', () => {
   const info = shareInfo(daily, landing(87), { airport: 'Husein Sastranegara', isRated: true, streak: 4 })!;
-  assert.deepEqual(info, { title: 'Tantangan harian 25 Des', score: 87, stars: 3, place: 'Husein Sastranegara, landasan 29', streak: 4 });
-  assert.equal(shareText(info, URL), 'Mengudara: Tantangan harian 25 Des\nNilai mendaratku 87 dari 100 ★★★\nHusein Sastranegara, landasan 29\nRentetan 4 hari\n\nBisa lebih mulus? https://contoh.test/');
+  assert.deepEqual(info, { title: 'Tantangan harian 25 Des', score: 87, stars: 3, place: 'Husein Sastranegara, landasan 29', streak: 4, date: '2026-12-25' });
+  assert.equal(shareText(info, URL), 'Mengudara: Tantangan harian 25 Des\nNilai mendaratku 87 dari 100 ★★★\nHusein Sastranegara, landasan 29\nRentetan 4 hari\n\nBisa lebih mulus? https://contoh.test/?tantangan=2026-12-25');
 });
 
 test('Bintang mengikuti nilai, dan rentetan satu hari tidak disebut', () => {
@@ -23,6 +23,7 @@ test('Bintang mengikuti nilai, dan rentetan satu hari tidak disebut', () => {
 test('Terbang bebas dibagikan tanpa bintang', () => {
   const info = shareInfo({ id: 'bebas', name: 'Terbang bebas' }, landing(90), { airport: 'Budiarto', isRated: false })!;
   assert.equal(info.stars, null);
+  assert.ok(shareText(info, URL).endsWith(URL));
   assert.doesNotMatch(shareText(info, URL), /[★☆]/);
 });
 

@@ -50,7 +50,7 @@ import { LandingCoach } from './LandingCoach.ts';
 import { LandingJudge } from './LandingJudge.ts';
 import { crashTip } from './crashTips.ts';
 import { Navigation } from './Navigation.ts';
-import { DAILY_ID } from './daily.ts';
+import { DAILY_ID, shortDate } from './daily.ts';
 import { PATH, Progress, starsFor } from './Progress.ts';
 import { shareInfo } from './share.ts';
 import type { ShareInfo } from './share.ts';
@@ -252,6 +252,26 @@ export class Game {
       title: this.scenario.name, text: this.scenario.summary, wide: true,
       body: [{ type: 'briefing', scenario: this.scenario, isManualRudder: this.sim.assists.autoRudder === 0 }],
       buttons: [['Mulai terbang', () => this.#resume()], ['Kembali ke menu', () => this.toMenu()]],
+    });
+  }
+
+  /**
+   * Sambut pemain yang datang dari tautan tantangan harian. Yang belum membuka tantangan tetap boleh ikut, atau belajar dulu.
+   * @param date tanggal tantangan di tautan; yang dimainkan selalu tantangan hari ini
+   */
+  invite(date: string) {
+    const isNewcomer = !this.progress.isDailyUnlocked;
+    this.setup.isInvited = true;
+    this.pick(DAILY_ID);
+    this.setup.progressChanged();
+    const { daily } = this.setup;
+    const buttons: DialogButton[] = [['Mulai terbang', () => this.fly({ brief: false })]];
+    if (isNewcomer) buttons.push(['Belajar dulu', () => { this.pick(this.progress.next ?? 'perdana'); this.fly(); }]);
+    buttons.push(['Lihat menu', () => {}]);
+    this.dialog.open({
+      title: `Tantangan harian ${shortDate(daily.date)}`, wide: true, buttons,
+      text: date === daily.date ? daily.summary : 'Tautanmu untuk tanggal lain. Ini tantangan hari ini, dengan bandara dan cuaca yang berbeda.',
+      body: [{ type: 'briefing', scenario: daily, isManualRudder: this.sim.assists.autoRudder === 0 }],
     });
   }
 

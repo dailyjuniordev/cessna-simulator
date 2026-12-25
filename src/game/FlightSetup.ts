@@ -34,6 +34,8 @@ export class FlightSetup {
   readonly store: Store<SetupState>;
   private readonly world: World;
   private readonly progress: Progress;
+  /** Dibuka lewat tautan tantangan: tantangan harian boleh dimainkan selama halaman ini terbuka. */
+  isInvited = false;
   private dailyCache: DailyScenario | null = null;
 
   constructor(world: World, progress: Progress) {
@@ -61,7 +63,7 @@ export class FlightSetup {
     this.store.set({ ...state, progressVersion: state.progressVersion + 1 });
   }
 
-  isOpen(id: string) { return id === DAILY_ID ? this.progress.isDailyUnlocked : this.progress.isUnlocked(id); }
+  isOpen(id: string) { return id === DAILY_ID ? this.isInvited || this.progress.isDailyUnlocked : this.progress.isUnlocked(id); }
 
   /** Tantangan hari ini, dihitung ulang bila tanggal berganti. */
   get daily(): DailyScenario {
