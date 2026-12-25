@@ -1,7 +1,7 @@
 /** Peta pilih misi: setiap misi punya pin, rute sesuai tempatnya, dan semua pin muat di layar. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampView, missionPlaces, missionRoute, pickedPlace, project, spreadPins, viewOf, zoomAt } from '../src/app/missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, pickedPlace, project, roomForNames, spreadPins, viewOf, zoomAt } from '../src/app/missionMap.ts';
 import { leadOf, MISSION_TABS, tabOf } from '../src/app/missions.ts';
 import { SCENARIOS } from '../src/config/scenarios.ts';
 import { loadWorld } from './helpers.ts';
@@ -16,7 +16,7 @@ test('Rute hanya digambar untuk misi yang berpindah tempat', async () => {
   assert.equal(route('perdana').length, 0);
   assert.equal(route('mendarat').length, 0);
   assert.equal(route('lintas').length, 2);
-  for (const id of ['wisata-kawah', 'wisata-waduk', 'wisata-gunung']) assert.equal(route(id).length, 4, id);
+  for (const id of ['wisata-kawah', 'wisata-waduk', 'wisata-gunung', 'wisata-merapi', 'wisata-pesisir']) assert.equal(route(id).length, 4, id);
 });
 
 test('Semua pin berada di dalam ruang yang tersisa, dengan utara di atas', async () => {
@@ -35,6 +35,21 @@ test('Pin yang berdekatan dijauhkan, yang sudah renggang tidak bergeser', () => 
   const placed = spreadPins([{ x: 0, y: 0 }, { x: 5, y: 20 }, { x: 300, y: 300 }], 52);
   assert.ok(Math.hypot(placed[0].x - placed[1].x, placed[0].y - placed[1].y) >= 51.9);
   assert.deepEqual(placed[2], { x: 300, y: 300 });
+});
+
+test('Nama pin yang bertabrakan disembunyikan, kecuali milik misi terpilih', () => {
+  const tag = (x: number, y: number) => ({ x, y, width: 120, isFlipped: false });
+  assert.deepEqual(roomForNames([tag(0, 0), tag(80, 10), tag(0, 200)]), [false, true, true]);
+  assert.deepEqual(roomForNames([tag(0, 0), tag(80, 10), tag(0, 200)], 0), [true, false, true]);
+});
+
+test('Mendekat ke misi memperlihatkan rutenya cukup besar walau wilayah peta melebar', async () => {
+  const world = await loadWorld();
+  for (const id of ['wisata-kawah', 'wisata-merapi', 'wisata-pesisir']) {
+    const route = missionRoute(SCENARIOS.find((scenario) => scenario.id === id)!, world), { toX, toY } = project(viewOf(route, AREA, focusScale(AREA)), AREA);
+    const x = route.map((point) => toX(point.y)), y = route.map((point) => toY(point.x));
+    assert.ok(Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)) > 150, id);
+  }
 });
 
 test('Misi yang dipilihkan sebuah tab memang ada di tab itu', () => {

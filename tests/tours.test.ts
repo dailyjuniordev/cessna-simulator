@@ -32,7 +32,7 @@ for (const tour of TOURS) {
 
 test('Tempat wisata punya catatan, dan misinya di luar jalur belajar', async () => {
   const world = await loadWorld();
-  assert.equal(TOURS.length, 3);
+  assert.equal(TOURS.length, 5);
   for (const tour of TOURS) {
     assert.ok(!PATH.includes(tour.id) && tour.finish);
     for (const { sight } of tour.steps) if (sight) assert.ok(world.landmark(sight).note, sight);

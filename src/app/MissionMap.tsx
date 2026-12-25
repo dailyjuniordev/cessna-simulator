@@ -6,12 +6,13 @@ import type { MiniMap } from '../ui/MiniMap.ts';
 import type { World } from '../world/World.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { clampView, missionPlaces, missionRoute, pickedPlace, project, spreadPins, viewOf, zoomAt } from './missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, pickedPlace, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
 import type { Area, MapFit, MapView, Place, Point } from './missionMap.ts';
 
 const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
-/** Skala saat mendekat ke satu tempat, dibanding pandangan awal. */
-const PLACE_ZOOM = 1.7, ZOOM_STEP = 1.5;
+/** Ruang (px) untuk tombol perbesar di tepi kanan layar kecil, supaya tidak menutupi pin. */
+const ZOOM_COLUMN = 92;
+const ZOOM_STEP = 1.5;
 /** Skala terbesar (px per m) sebelum gambar relief terlihat buram. */
 const SHARP_SCALE = 0.02;
 const GLIDE_MS = 450;
@@ -19,6 +20,8 @@ const GLIDE_MS = 450;
 const DRAG_START = 6;
 const GRID = 44;
 const PIN_GAP = 52;
+/** Perkiraan lebar nama pin (px): per huruf, ditambah bingkainya. */
+const LETTER = 8.4, TAG_FRAME = 26;
 
 /** Gambar relief, petak kertas, lalu rute. */
 function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { scale, toX, toY }: MapFit, route: Point[]) {
@@ -58,8 +61,8 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
   useLayoutEffect(() => {
     const measure = () => {
       const { width, height } = root.current!.getBoundingClientRect(), list = root.current!.parentElement!.querySelector('.menu-box')!.getBoundingClientRect();
-      const padding = height < COMPACT_WIDTH / 2 || width < COMPACT_WIDTH ? COMPACT_PADDING : PADDING;
-      const inset = { top: padding, right: padding, bottom: padding, left: padding };
+      const isCompact = height < COMPACT_WIDTH / 2 || width < COMPACT_WIDTH, padding = isCompact ? COMPACT_PADDING : PADDING;
+      const inset = { top: padding, right: isCompact ? ZOOM_COLUMN : padding, bottom: padding, left: padding };
       if (width < height) inset.bottom += height - list.top; else inset.left += list.right;
       setArea((last) => (last && last.width === width && last.height === height && last.inset.left === inset.left && last.inset.bottom === inset.bottom ? last : { width, height, inset }));
     };
@@ -68,9 +71,15 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
     measure();
     return () => observer.disconnect();
   }, []);
-  useLayoutEffect(() => { cancelAnimationFrame(frame.current); setView(home); }, [home]);
+  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. */
+  const focused = useRef<Point[] | null>(null);
+  const viewFor = useCallback((points: Point[], area: Area, home: MapView) => viewOf(points, area, Math.max(focusScale(area), home.scale)), []);
+  useLayoutEffect(() => {
+    cancelAnimationFrame(frame.current);
+    setView(area && home && focused.current ? viewFor(focused.current, area, home) : home);
+  }, [area, home, viewFor]);
 
-  const maxScale = home ? Math.max(home.scale * PLACE_ZOOM, SHARP_SCALE) : SHARP_SCALE;
+  const maxScale = Math.max(home?.scale ?? 0, SHARP_SCALE);
   const limit = useCallback((next: MapView) => (home ? clampView(next, world.terrain, home.scale * 0.7, maxScale) : next), [home, maxScale, world]);
   /** Ubah pandangan langsung, menghentikan gerak otomatis yang sedang berjalan. */
   const move = useCallback((change: (view: MapView, area: Area) => MapView) => {
@@ -92,7 +101,7 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
     };
     frame.current = requestAnimationFrame(step);
   }, [limit]);
-  const focusOn = useCallback((points: Point[]) => { if (area && home) glide(viewOf(points, area, home.scale * PLACE_ZOOM)); }, [area, glide, home]);
+  const focusOn = useCallback((points: Point[]) => { focused.current = points; if (area && home) glide(viewFor(points, area, home)); }, [area, glide, home, viewFor]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const lastScenario = useRef(scenario);
@@ -158,14 +167,16 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
   };
   const zoomBy = (factor: number) => { if (view) glide({ ...view, scale: view.scale * factor }); };
   const spots = fit && spreadPins(places.map(({ at }) => ({ x: fit.toX(at.y), y: fit.toY(at.x) })), PIN_GAP);
-  const pins = area && spots && places.map((place, i) => {
+  const isFlipped = (x: number) => area !== null && x > area.width * 0.7;
+  const named = spots && roomForNames(spots.map(({ x, y }, i) => ({ x, y, width: places[i].name.length * LETTER + TAG_FRAME, isFlipped: isFlipped(x) })), places.findIndex((place) => place.id === pickedId));
+  const pins = spots && named && places.map((place, i) => {
     const { x, y } = spots[i], { missions } = place, isPicked = place.id === pickedId;
     const isLocked = !isPicked && missions.every((mission) => !progress.isUnlocked(mission.id));
     const icon = isPicked ? scenario.id : (missions.find((mission) => mission.id === progress.next) ?? missions[0]).id;
     const note = isLocked ? 'Terkunci' : missions.length > 1 ? `${missions.length} misi` : missions[0].isTour ? 'Wisata' : '1 misi';
     return (
       <button key={place.id} id={`pin-${place.id}`} type="button" aria-pressed={isPicked} style={{ left: x, top: y }} onClick={() => tap(place)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible') && view) glide({ ...view, ...place.at, scale: view.scale }); }}
-        className={`map-pin${isPicked ? ' picked' : ''}${isLocked ? ' locked' : ''}${x > area.width * 0.7 ? ' flip' : ''}`}>
+        className={`map-pin${isPicked ? ' picked' : ''}${isLocked ? ' locked' : ''}${isFlipped(x) ? ' flip' : ''}${named[i] ? '' : ' unnamed'}`}>
         <MissionIcon id={icon} />
         <span className="map-name"><b>{place.name}</b><small>{note}</small></span>
       </button>
@@ -187,7 +198,7 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
         <div className="map-zoom">
           <button type="button" className="icon-button" aria-label="Perbesar peta" title="Perbesar" disabled={view.scale >= maxScale * 0.99} onClick={() => zoomBy(ZOOM_STEP)}><Glyph name="plus" /></button>
           <button type="button" className="icon-button" aria-label="Perkecil peta" title="Perkecil" disabled={view.scale <= home.scale * 0.71} onClick={() => zoomBy(1 / ZOOM_STEP)}><Glyph name="minus" /></button>
-          <button type="button" className="icon-button" aria-label="Lihat semua tempat" title="Lihat semua tempat" onClick={() => glide(home)}><Glyph name="whole" /></button>
+          <button type="button" className="icon-button" aria-label="Lihat semua tempat" title="Lihat semua tempat" onClick={() => { focused.current = null; glide(home); }}><Glyph name="whole" /></button>
         </div>
       )}
     </div>
