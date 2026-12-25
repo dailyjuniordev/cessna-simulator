@@ -46,6 +46,32 @@ The installed app opens full screen.
 
 The live site can count events such as missions started, landings, crashes and the step where a flight was left. They go to [GoatCounter](https://www.goatcounter.com), without cookies or player identifiers. Set the site code in `src/config/stats.ts`; while it is empty nothing is sent. Nothing is sent from other hosts, when the browser asks not to be tracked, or when the player turns it off in the settings.
 
+### Leaderboard
+
+Players can send their best daily challenge score of the day under a name they choose. The server in `leaderboard/` is a Cloudflare Worker with a D1 database. It needs Node 24 and is not part of the static site. Set its address in `src/config/leaderboard.ts`; while it is empty the leaderboard is hidden. On localhost the game always uses the local server on port 8788.
+
+```sh
+cd leaderboard
+npm install
+npm run dev          # local server with its own database
+npm test
+npm run typecheck
+```
+
+First deployment, after `npx cf auth login`:
+
+```sh
+npx cf d1 create --name mengudara-leaderboard     # put the id in cloudflare.config.ts
+npx cf d1 migrations apply <database id>
+npm run deploy                                    # put the address in src/config/leaderboard.ts
+```
+
+The server stores a name, a score, a time and a hash of a random player id, and deletes them after 30 days. Names are checked by `src/core/playerName.ts` in the game and again on the server. Scores are computed in the browser, so a determined player can send a false one; the server only checks the range and limits how often one address can send. To remove an entry:
+
+```sh
+npx cf d1 query <database id> --sql "DELETE FROM scores WHERE date = '2026-12-25' AND name = 'Name'"
+```
+
 ## Code layout
 
 | Folder | Contents | May depend on |
@@ -60,6 +86,7 @@ The live site can count events such as missions started, landings, crashes and t
 | `src/app` | React interface: menu, dialogs, HUD, drawers and touch controls. Reads `game.ui` with `useUi`, sends commands through `game.act` | `game/uiState`, `core` |
 | `src/audio` | Web Audio sound | `core` |
 | `src/game` | Coordinator: wires everything together, missions, scoring | everything |
+| `leaderboard` | Leaderboard server on Cloudflare Workers, with its own packages and tests | `core/playerName`, `config/leaderboard` |
 | `tests` | Run in Bun (`node:test`) without a browser | |
 | `tools` | Terrain data builder from open sources | |
 

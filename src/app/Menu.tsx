@@ -8,6 +8,7 @@ import { WEATHER } from '../config/weather.ts';
 import { clock } from '../core/format.ts';
 import { install, installState } from '../core/pwa.ts';
 import { load } from '../core/storage.ts';
+import { isLeaderboardAvailable } from '../core/leaderboard.ts';
 import { DAILY_ID } from '../game/daily.ts';
 import type { FreeFlight } from '../game/FlightSetup.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
@@ -123,6 +124,7 @@ export function Menu() {
             </div>
           </details>
           <DailyCard isChecked={settings.scenario === DAILY_ID} onClick={choose(DAILY_ID)} />
+          {isLeaderboardAvailable() && <button type="button" className="link-button" onClick={() => game.showLeaderboard(game.setup.daily.date)}>Lihat papan peringkat hari ini</button>}
           <LearningPath />
           <div className="scenarios" role="radiogroup" aria-label="Jalur belajar">{PATH_SCENARIOS.map(card)}</div>
           {!game.progress.isAllUnlocked && <button type="button" className="link-button" onClick={() => game.unlockAll()}>Sudah mahir? Buka semua misi</button>}

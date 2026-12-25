@@ -27,3 +27,19 @@ jobs:
       - run: bun test tests
       - run: bun run typecheck
       - run: bun run build
+
+  leaderboard:
+    name: Leaderboard server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: leaderboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
