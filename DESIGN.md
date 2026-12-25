@@ -1,4 +1,4 @@
-# Arah desain Langit Priangan
+# Arah desain Mengudara
 
 Catatan ini menulis ulang arahan yang sudah diberikan pemilik dan keputusan yang sudah ada di `styles/base.css`. Kalau ada yang berubah, ubah token di sana dan catatannya di sini.
 
@@ -12,6 +12,12 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 1. Dial ini dibaca dari tampilan yang sekaran
 - **ENERGY 2:** ramah dan hangat, tapi pemandangan 3D tetap jadi bintangnya.
 - **RHYTHM 2:** pola stiker yang konsisten, dengan beberapa jeda: kartu tantangan harian, dan coretan "mulai di sini!".
 - **MOTION 1:** gerak hanya sebagai jawaban atas aksi pemain, atau untuk menarik perhatian sekali.
+
+## Logo
+
+- Nama game: **Mengudara**. Simbolnya huruf M berbentuk dua gunung, dengan burung walet kuning naik di antaranya. Di tulisan "Mengudara", simbol itu menjadi huruf M.
+- Berkas master ada di `docs/branding/logo`. `public/logo.svg` dan `public/icons` adalah salinannya.
+- Di latar gelap pakai versi terbalik. Di bawah 48 px pakai `simbol-kecil` atau `ikon-kecil`.
 
 ## Warna
 

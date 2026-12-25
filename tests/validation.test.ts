@@ -1,5 +1,5 @@
 /**
- * Uji validasi: perilaku pesawat harus cocok dengan angka POH Cessna 172S.
+ * Uji validasi: perilaku pesawat harus cocok dengan angka buku manual (POH) pesawat latih 180 hp.
  * Jalankan: npm test
  */
 import test from 'node:test';
