@@ -52,6 +52,8 @@ import { crashTip } from './crashTips.ts';
 import { Navigation } from './Navigation.ts';
 import { DAILY_ID } from './daily.ts';
 import { PATH, Progress, starsFor } from './Progress.ts';
+import { shareInfo } from './share.ts';
+import type { ShareInfo } from './share.ts';
 import { SCENARIOS } from '../config/scenarios.ts';
 import { ScenarioRunner, resolveStart } from './ScenarioRunner.ts';
 import type { World } from '../world/World.ts';
@@ -464,19 +466,19 @@ export class Game {
     if (!result) return;
     const isNewStamp = this.progress.landed(result);
     const target = this.scenario.target, isOnTarget = Boolean(target && result.isOnRunway && result.code === target.airport);
-    const stampName = isNewStamp && result.code ? this.world.airport(result.code)?.name : undefined;
+    const airport = result.code ? this.world.airport(result.code).name : undefined, stampName = isNewStamp ? airport : undefined;
     const { date } = this.scenario;
     if (this.scenario.id === DAILY_ID && date) {
       const daily = isOnTarget ? this.progress.recordDaily(date, result.total) : null;
       this.setup.progressChanged();
       const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(date)}.`;
-      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true });
+      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true, share: daily && shareInfo(this.scenario, result, { airport, isRated: true, streak: daily.streak }) });
       return;
     }
     const done = this.progress.complete(this.scenario.id, { stars: this.#isMission && isOnTarget ? starsFor(result.total) : 0, score: result.total });
     this.setup.progressChanged();
     const rewards: DialogPart = { type: 'rewards', outcome: this.#isMission && target ? done : null, unlockedName: this.#name(done.unlocked), stampName };
-    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [rewards, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true });
+    this.#finish({ title: result.verdict, text: done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '', body: [rewards, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true, share: shareInfo(this.scenario, result, { airport, isRated: this.#isMission && isOnTarget }) });
   }
 
   /** Misi jalur belajar (bukan terbang bebas) yang memberi bintang. */
@@ -488,18 +490,21 @@ export class Game {
   get #isMission() { return PATH.includes(this.scenario.id); }
   #name(id: string | null) { return SCENARIOS.find((item) => item.id === id)?.name; }
 
-  #finish({ title, text, body = [], canContinue = false }: { title: string; text: string; body?: DialogPart[]; canContinue?: boolean }) {
+  #finish({ title, text, body = [], canContinue = false, share = null }: { title: string; text: string; body?: DialogPart[]; canContinue?: boolean; share?: ShareInfo | null }) {
     this.loop.isPaused = true;
     this.mode = 'over';
     this.input.isEnabled = false;
     if (!canContinue) this.view.rig.setView('chase');
     const buttons: DialogButton[] = [['Ulangi', () => this.fly({ brief: false })]];
     if (canContinue) buttons.push(['Terus terbang', () => { this.mode = 'flying'; this.input.isEnabled = true; this.loop.isPaused = false; }]);
-    const content: DialogContent = { title, text, body, buttons };
+    const content: DialogContent = { title, text, body, buttons, share };
     if (this.recorder.span()) buttons.push(['Tonton ulang', () => this.#startReplay(content)]);
     buttons.push(['Menu utama', () => this.toMenu()]);
     this.dialog.open(content);
   }
+
+  /** Foto pesawat saat ini untuk kartu hasil. */
+  photo() { return this.view.photo(this.sim); }
 
   /** Putar ulang detik-detik menjelang akhir penerbangan; tombol Selesai kembali ke dialog hasil. */
   #startReplay(returnTo: DialogContent) {

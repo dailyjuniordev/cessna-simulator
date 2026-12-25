@@ -6,3 +6,6 @@ export const THEME = {
 
 /** Siluet pesawat 24×24, hidung ke atas: logo, ikon menu, stiker di badan, dan penanda di peta. */
 export const PLANE_PATH = 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z';
+
+/** Bintang nilai 24×24. */
+export const STAR_PATH = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
