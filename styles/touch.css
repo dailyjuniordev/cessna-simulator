@@ -165,6 +165,6 @@
 .drawer-close { position: absolute; z-index: 1; top: max(8px, var(--safe-top)); right: max(8px, var(--safe-right)); width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
 
 /* Layar sentuh: setiap target sentuh minimal 44 px, juga di layar pendek yang memadatkan menu. */
-.touch #toolbar button, .touch .menu-tabs button, .touch .logbook-button, .touch .link-button,
+.touch #toolbar button, .touch .menu-tabs button, .touch .link-button,
 .touch :is(#menu, #dialog) .segments button, .touch #credits summary, .touch .brief-toggle { min-height: 44px; }
 .touch #credits summary { display: flex; align-items: center; }

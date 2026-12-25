@@ -1,7 +1,8 @@
-/** Pengaturan: penerbangan, kontrol, tampilan dan suara, serta sumber data. Dipakai di tab menu dan di menu Jeda. */
-import { useEffect, useId, useState } from 'react';
+/** Pengaturan: penerbangan, kontrol, tampilan dan suara, serta sumber data. Dipakai di menu utama dan di menu Jeda. */
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { REALISM } from '../config/assists.ts';
 import { isPhone } from '../core/device.ts';
+import { install, installState } from '../core/pwa.ts';
 import { isStatsAvailable, isStatsEnabled, setStatsEnabled } from '../core/stats.ts';
 import { load, save } from '../core/storage.ts';
 import { KEY_SENSITIVITY } from '../input/bindings.ts';
@@ -16,6 +17,7 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
   const [isFullscreen, setFullscreen] = useState(() => load('fullscreen', true));
   const [isStatsOn, setStatsOn] = useState(isStatsEnabled);
   const [sound, setSound] = useState(() => game.sound);
+  const { canInstall } = useSyncExternalStore(installState.subscribe, installState.get);
   const volumeId = useId();
   const realism = REALISM[settings.realism];
 
@@ -86,6 +88,12 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
       {!isFlying && (
         <section className="settings-group">
           <h2 className="menu-label">Tentang</h2>
+          {canInstall && (
+            <div className="setting">
+              <button type="button" className="settings-button" onClick={() => void install()}>Pasang di perangkat</button>
+              <p className="note">Mengudara bisa dibuka seperti aplikasi dan dimainkan tanpa internet.</p>
+            </div>
+          )}
           {isStatsAvailable && (
             <label className="option-toggle">
               <input type="checkbox" checked={isStatsOn} onChange={(event) => { setStatsOn(event.target.checked); setStatsEnabled(event.target.checked); }} />
