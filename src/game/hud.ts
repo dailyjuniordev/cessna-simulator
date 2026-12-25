@@ -51,7 +51,7 @@ export function flightChips(sim: Simulation, nav: NavReading, timeScale: number,
   if (controls.flapDetent) add(`Flap ${controls.flapDetent * 10}°`);
   if (autopilot.engaged) add(`AP ${autopilot.lateral} ${autopilot.vertical}`, 'active');
   if (nav.name) add(`${nav.name}: ${nav.distanceNm.toFixed(1)} NM${nav.minutes && nav.minutes < 200 ? `, ${Math.ceil(nav.minutes)} mnt` : ''}`, 'nav');
-  if (nav.name && nav.distanceNm < 8) {
+  if (nav.name && !nav.isSight && nav.distanceNm < 8) {
     const wind = windReport(sim, nav.courseDeg), limit = sim.aircraft.limits.crosswindKt;
     if (wind.kt >= 0.5) {
       const along = wind.headKt >= -0.5 ? `haluan ${Math.round(Math.max(wind.headKt, 0))}` : `buritan ${Math.round(-wind.headKt)}`;

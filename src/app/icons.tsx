@@ -41,6 +41,9 @@ const MISSION_ICONS: Record<string, { colors: [string, string]; art: React.React
   lintas: { colors: ['#c79bff', '#6a3df0'], art: <><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="6" r="2.2" /><path className="line dash" d="M6.5 16.5C10 14 8 10 12 10s4-2 5.5-2.5" /></> },
   malam: { colors: ['#4b5a9c', '#141a3d'], art: <><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z" /><path d="M17 3l.6 1.6L19 5l-1.4.5L17 7l-.6-1.5L15 5l1.4-.4z" /></> },
   ils: { colors: ['#a9bccb', '#43586a'], art: <><circle className="line" cx="12" cy="12" r="8.5" /><path className="line" d="M10.5 4v16M4 13.5h16" /></> },
+  'wisata-kawah': { colors: ['#ffb8a1', '#c4553b'], art: <><path className="line" d="M2 20 8.5 8l2 2.5h3l2-2.5L22 20z" /><path className="line" d="M10.5 6c0-1.5 1.5-1.5 1.5-3M13.5 6.5c0-1 1-1 1-2.2" /></> },
+  'wisata-waduk': { colors: ['#8ed1fc', '#1f7fc4'], art: <path className="line" d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0" /> },
+  'wisata-gunung': { colors: ['#ffe27a', '#e58a2b'], art: <><path className="line" d="M2 20 8.5 9l4 6 2.5-3.5L22 20z" /><circle cx="17" cy="6" r="2.6" /></> },
   bebas: { colors: ['#d8f06a', '#5bb83a'], art: <><circle className="line" cx="12" cy="12" r="9" /><path d="M15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6z" /></> },
 };
 

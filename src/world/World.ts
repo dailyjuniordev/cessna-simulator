@@ -24,18 +24,24 @@ type AirportSource = (typeof AIRPORTS)[number];
 /** Bandara dalam koordinat lokal, dengan landasan dan ketinggian tanahnya. */
 export type Airport = Omit<AirportSource, 'runways'> & { runways: Runway[]; x: number; y: number; elevation: number };
 
+/** Tempat bernama dalam koordinat lokal, dengan ketinggian tanahnya. */
+export type Landmark = World['landmarks'][number];
+
 export class World {
   terrain: TerrainData;
   airports: Airport[];
   vors: Array<(typeof VORS)[number] & { x: number; y: number }>;
-  landmarks: Array<(typeof LANDMARKS)[number] & { x: number; y: number }>;
+  landmarks: Array<(typeof LANDMARKS)[number] & { x: number; y: number; elevation: number }>;
   isWet = false;
 
   constructor(terrain: TerrainData) {
     this.terrain = terrain;
     this.airports = AIRPORTS.map((airport) => this.#buildAirport(airport));
     this.vors = VORS.map((vor) => ({ ...vor, ...terrain.toLocal(vor.lat, vor.lon) }));
-    this.landmarks = LANDMARKS.map((mark) => ({ ...mark, ...terrain.toLocal(mark.lat, mark.lon) }));
+    this.landmarks = LANDMARKS.map((mark) => {
+      const at = terrain.toLocal(mark.lat, mark.lon);
+      return { ...mark, ...at, elevation: terrain.heightAt(at.x, at.y) };
+    });
   }
 
   #buildAirport(airport: AirportSource): Airport {
@@ -57,6 +63,12 @@ export class World {
   airport(code: string) {
     const found = this.airports.find((airport) => airport.code === code);
     if (!found) throw new Error(`Bandara ${code} tidak dikenal`);
+    return found;
+  }
+
+  landmark(name: string) {
+    const found = this.landmarks.find((mark) => mark.name === name);
+    if (!found) throw new Error(`Tempat ${name} tidak dikenal`);
     return found;
   }
 

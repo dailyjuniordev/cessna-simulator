@@ -19,7 +19,8 @@ import { tabAfter } from './tabs.ts';
 
 const PATH_SCENARIOS = PATH.map((id) => SCENARIOS.find((scenario) => scenario.id === id)!).filter(Boolean);
 const FREE_SCENARIOS = SCENARIOS.filter((scenario) => scenario.id === 'bebas');
-const OTHER_SCENARIOS = SCENARIOS.filter((scenario) => !PATH.includes(scenario.id) && scenario.id !== 'bebas');
+const OTHER_SCENARIOS = SCENARIOS.filter((scenario) => !PATH.includes(scenario.id) && !scenario.isTour && scenario.id !== 'bebas');
+const TOUR_SCENARIOS = SCENARIOS.filter((scenario) => scenario.isTour);
 
 /** Goyangkan kartu misi yang masih terkunci. */
 function nudge(event: MouseEvent<HTMLElement>) {
@@ -125,6 +126,8 @@ export function Menu() {
           <LearningPath />
           <div className="scenarios" role="radiogroup" aria-label="Jalur belajar">{PATH_SCENARIOS.map(card)}</div>
           {!game.progress.isAllUnlocked && <button type="button" className="link-button" onClick={() => game.unlockAll()}>Sudah mahir? Buka semua misi</button>}
+          <h2 className="menu-label">Wisata</h2>
+          <div className="scenarios" role="radiogroup" aria-label="Wisata">{TOUR_SCENARIOS.map(card)}</div>
           <h2 className="menu-label">Misi lain</h2>
           <div className="scenarios" role="radiogroup" aria-label="Misi lain">{OTHER_SCENARIOS.map(card)}</div>
           <h2 className="menu-label">Terbang bebas</h2>
