@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/math.ts';
 import { DEG } from '../core/units.ts';
 import { AircraftModel } from './AircraftModel.ts';
-import { AirportMesh } from './AirportMesh.ts';
+import { AirportField } from './AirportField.ts';
 import { CameraRig } from './CameraRig.ts';
 import { Clouds } from './Clouds.ts';
 import { CockpitModel } from './CockpitModel.ts';
@@ -53,7 +53,7 @@ export class SceneRenderer {
   readonly lights: Array<{ sun: THREE.DirectionalLight; sky: THREE.HemisphereLight }>;
   readonly sky = new Sky();
   readonly terrain: TerrainMesh;
-  readonly airports: AirportMesh[];
+  readonly airports: AirportField;
   scenery: Scenery;
   readonly aircraft = new AircraftModel();
   readonly cockpit = new CockpitModel();
@@ -96,10 +96,10 @@ export class SceneRenderer {
     });
 
     this.terrain = new TerrainMesh(world.terrain, quality);
-    this.airports = world.airports.map((airport) => new AirportMesh(airport));
+    this.airports = new AirportField(world.airports);
     this.scenery = new Scenery(world, quality);
     this.rig = new CameraRig(world);
-    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, this.runwayMarker.sprite, ...this.airports.map((airport) => airport.group));
+    this.scene.add(this.sky.mesh, this.terrain.group, this.scenery.group, this.aircraft.shadow, this.runwayMarker.sprite, this.airports.group);
     this.nearScene.add(this.aircraft.root, this.cockpit.root);
     this.pmrem = new THREE.PMREMGenerator(this.gl);
   }
@@ -127,7 +127,7 @@ export class SceneRenderer {
       sun.position.copy(light.sunDirection).multiplyScalar(100); sun.color.copy(light.sunColor); sun.intensity = 2.6;
       sky.color.copy(skyTint); sky.groundColor.set('#4d4a38').multiply(light.horizon); sky.intensity = light.ambient * (2.6 + light.night * 5);
     }
-    for (const airport of this.airports) airport.setNight(light.night);
+    this.airports.setNight(light.night);
     this.aircraft.shadow.material.opacity = 0.55 * clamp(light.sunColor.r / 2, 0, 1);
     this.#bakeReflections();
   }
@@ -173,6 +173,7 @@ export class SceneRenderer {
     const eye = toScene(sim.state.position);
     this.terrain.prepare(eye);
     this.scenery.update(eye, 1000);
+    this.airports.update(sim.state.position, Infinity);
   }
 
   /** Catat ukuran baru. Kanvas baru diubah saat menggambar, karena mengubahnya mengosongkan gambar dan tampak sebagai kedipan. */
@@ -220,7 +221,7 @@ export class SceneRenderer {
     const density = lerp(this.light.fogDensity, 0.016, inCloud ** 2);
     this.fog.density = density; this.terrain.material.uniforms.uFog.value = density;
     this.clouds.puffs.visible = inCloud < 0.97;
-    for (const airport of this.airports) airport.update({ x: -eye.z, y: eye.x, z: -eye.y });
+    this.airports.update({ x: -eye.z, y: eye.x, z: -eye.y });
     this.#placeShadow(sim, pose);
     this.runwayMarker.update(this.markerTarget, camera, { visibility: this.weather.visibilityKm * 1000, cloud: inCloud, screenHeight: this.height });
 

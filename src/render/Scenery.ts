@@ -11,6 +11,8 @@ interface ScatterItem { position: THREE.Vector3; yaw: number; scale: THREE.Vecto
 type Placer = (random: Random, x0: number, z0: number, cell: number, count: number) => Array<ScatterItem | null>;
 interface ScatterOptions { geometry: THREE.BufferGeometry; material: THREE.Material; cell: number; radius: number; perCell: number; place: Placer }
 
+/** Di luar jarak ini (m) bandara pasti tidak menghalangi rumah dan pohon. */
+const AIRPORT_REACH = 8000;
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const ROOFS = ['#a8705a', '#93604e', '#b58468', '#a3a19a', '#c4beb0', '#87918f', '#9b7a68'];
 const LEAVES = ['#3f5f26', '#34541f', '#4d6c2c', '#587a35', '#2f4a1e'];
@@ -113,7 +115,7 @@ export class Scenery {
   constructor(world: World, quality: { scenery: number }) {
     this.world = world;
     const lambert = () => new THREE.MeshLambertMaterial({ vertexColors: true });
-    const isClear = (x: number, y: number) => world.airports.every((airport) => airport.runways.every((runway) => {
+    const isClear = (x: number, y: number) => world.airports.every((airport) => Math.max(Math.abs(x - airport.x), Math.abs(y - airport.y)) > AIRPORT_REACH || airport.runways.every((runway) => {
       const at = world.runwayPosition(runway.low, x, y);
       return at.along < -700 || at.along > runway.length + 700 || Math.abs(at.right - airport.apronSide * 100) > 480 || (Math.abs(at.right) > 160 && (at.along < -260 || at.along > runway.length + 260));
     }));
