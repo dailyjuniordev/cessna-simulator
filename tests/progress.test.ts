@@ -85,6 +85,12 @@ test('Tantangan harian terbuka setelah Mendarat di Halim', () => {
   assert.ok(progress.isDailyUnlocked);
 });
 
+test('Tantangan harian tetap terbuka bagi pemain undangan yang sudah punya nilai', () => {
+  const store = memory();
+  new Progress(store).recordDaily('2026-12-25', 60);
+  assert.ok(new Progress(store).isDailyUnlocked);
+});
+
 test('Rentetan harian naik, bertahan sehari, lalu putus', () => {
   const progress = new Progress(memory());
   assert.deepEqual(progress.recordDaily('2026-12-30', 60), { isBest: true, streak: 1, isNewDay: true });

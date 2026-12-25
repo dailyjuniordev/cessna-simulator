@@ -237,7 +237,6 @@ export class Game {
     this.#leaveFlight();
     this.prepare(this.setup.scenario);
     this.stats.start(this.scenario.id);
-    save('flown', true);
     this.progress.startFlight();
     this.audio.start();
     this.alert = null;
@@ -319,6 +318,7 @@ export class Game {
   toMenu() {
     this.#leaveFlight();
     this.progress.save();
+    this.setup.advance();
     this.setup.progressChanged();
     this.mode = 'menu';
     this.dialog.close();

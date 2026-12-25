@@ -9,7 +9,7 @@ The in-game interface is in Indonesian.
 
 | Cockpit on approach to Halim | Main menu |
 | --- | --- |
-| ![Cockpit view with the six-pack instruments, approaching Halim with Jakarta on the horizon](docs/screenshots/cockpit.jpg) | ![Main menu with how-to-play steps and the Walet 180 on the runway](docs/screenshots/menu.jpg) |
+| ![Cockpit view with the six-pack instruments, approaching Halim with Jakarta on the horizon](docs/screenshots/cockpit.jpg) | ![Main menu with the first flight ready to start and the Walet 180 on the runway](docs/screenshots/menu.jpg) |
 
 ![Phone in landscape: touch throttle, flap, trim and brake buttons on the left, stick on the right](docs/screenshots/phone.jpg)
 
@@ -34,7 +34,7 @@ because the game loads terrain data at runtime. Change the port with `PORT=5174 
 ### Install and offline play
 
 The game is a PWA. `public/` holds the manifest, the service worker (`sw.js`) and the icons; they are served
-as is and copied to the root of `dist/`. Over HTTPS (or on localhost), Chrome shows a **Pasang** button in the menu.
+as is and copied to the root of `dist/`. Over HTTPS (or on localhost), Chrome shows a **Pasang di perangkat** button in Pengaturan.
 The installed app opens full screen.
 
 - **First visit:** the service worker stores the page, the code, the terrain data (about 4 MB) and the fonts, so the next visit works without internet.
