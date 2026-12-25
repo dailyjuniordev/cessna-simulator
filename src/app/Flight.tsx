@@ -126,18 +126,17 @@ function Chips() {
   );
 }
 
-/** Kotak tugas; di layar sentuh mengecil jadi satu baris setelah beberapa detik, ketuk untuk membuka lagi. */
+/** Kotak tugas; di tablet mengecil jadi satu baris setelah beberapa detik. Di HP teks tetap utuh. Ketuk untuk mengecilkan atau membuka. */
 function Task() {
   const task = useUi((state) => state.task);
   const isTouch = isTouchDevice(), phone = isPhone();
-  // HP: langsung satu baris; ketuk untuk membaca lengkap.
-  const [isCollapsed, setCollapsed] = useState(phone);
-  useEffect(() => { setCollapsed(phone); }, [phone, task?.count, task?.text]);
+  const [isCollapsed, setCollapsed] = useState(false);
+  useEffect(() => { setCollapsed(false); }, [task?.count, task?.text]);
   useEffect(() => {
-    if (!isTouch || isCollapsed || !task) return;
+    if (!isTouch || phone || isCollapsed || !task) return;
     const timer = setTimeout(() => setCollapsed(true), TASK_FULL_MS);
     return () => clearTimeout(timer);
-  }, [isTouch, isCollapsed, task]);
+  }, [isTouch, phone, isCollapsed, task]);
   return (
     <div id="task" hidden={!task} className={isTouch && isCollapsed ? 'collapsed' : undefined} onClick={() => setCollapsed(!isCollapsed)}>
       <span id="task-count">{task?.count}</span>
