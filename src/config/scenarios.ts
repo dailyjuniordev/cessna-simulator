@@ -20,6 +20,8 @@ export interface ScenarioStart {
   altitudeFt?: number;
   /** Posisi di udara relatif terhadap ambang landasan (NM). */
   offsetNm?: { along: number; right: number };
+  /** Posisi di udara sebagai koordinat; mengalahkan `offsetNm`. */
+  at?: { lat: number; lon: number };
 }
 
 /** Yang diterima `done` di tiap langkah. */
@@ -27,6 +29,8 @@ export interface StepContext {
   sim: Simulation; inst: InstrumentState; derived: Derived; nav: NavReading; elapsed: number;
   /** Posisi relatif terhadap ambang landasan mulai (m): `along` searah lepas landas, `right` ke kanan garis tengah. */
   ground: { along: number; right: number; length: number } | null;
+  /** Jarak ke tempat wisata pada langkah ini (NM); tak hingga bila langkahnya tidak punya tempat. */
+  sightNm: number;
 }
 
 export interface ScenarioStep {
@@ -35,6 +39,8 @@ export interface ScenarioStep {
   action?: string;
   /** Lama syarat harus terpenuhi (detik). */
   hold?: number;
+  /** Nama di LANDMARKS yang dituju langkah ini; navigasi, peta, dan penanda ikut menunjuk ke sana. */
+  sight?: string;
   done: (context: StepContext) => boolean;
 }
 
@@ -54,6 +60,8 @@ export interface Scenario {
   failure?: { system: 'engine' | 'alternator' | 'vacuum' | 'pitot' | 'static' | 'flaps'; afterSeconds: number };
   steps: ScenarioStep[];
   finish?: string;
+  /** Misi wisata: terbang santai melewati beberapa tempat, tanpa nilai. */
+  isTour?: boolean;
   /** Hanya untuk tantangan harian. */
   date?: string;
   conditions?: string[];
@@ -66,6 +74,12 @@ const heading = (inst: InstrumentState, goal: number, tolerance: number) => Math
 const HALIM_LINK = 0.4;
 const atHalimLink = (ground: StepContext['ground']) => ground !== null && Math.abs(ground.along - ground.length * HALIM_LINK) < 45;
 const LOW_CLOUD: Weather = { ...WEATHER.hujan, label: 'Awan rendah', cloudCover: 1, cloudBaseFt: 700, visibilityKm: 3, rain: 0.2, windFromDeg: 250, windKt: 6, gustKt: 0, turbulence: 0.12, qnhHpa: 1009 };
+
+/** Langit jernih dan tenang untuk misi wisata; awan sedikit dan jauh di atas gunung. */
+const TOUR_WEATHER: Weather = { ...WEATHER.cerah, cloudCover: 0.2, cloudBaseFt: 13000, windKt: 3, turbulence: 0.02, thermals: 0 };
+/** Tempat wisata dianggap dilewati dalam jarak ini (NM). */
+const SIGHT_RADIUS = 1;
+const visit = (sight: string, text: string, action = 'roll'): ScenarioStep => ({ text, sight, action, done: ({ sightNm }) => sightNm < SIGHT_RADIUS });
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -179,6 +193,37 @@ export const SCENARIOS: Scenario[] = [
       { text: 'Keluar dari awan. Landasan di depan? Flap penuh, gas idle di atas ambang, lalu mendarat', action: 'flaps', done: ({ sim }) => sim.state.onGround },
       { text: 'Rem sampai berhenti', action: 'brakes', done: ({ derived }) => derived.groundSpeedKt < 2 },
     ],
+  },
+  {
+    id: 'wisata-kawah', isTour: true, name: 'Kawah Tangkuban Perahu', summary: 'Dari atas kota Bandung, lewat Lembang, sampai ke bibir kawah gunung perahu terbalik.', minutes: 8,
+    start: { place: 'air', airport: 'WICC', runway: '29', at: { lat: -6.985, lon: 107.665 }, altitudeFt: 7800, headingDeg: 321, speedKt: 100, throttle: 0.8 }, hour: 7.5, weather: TOUR_WEATHER, fuel: 40, passengers: 2,
+    steps: [
+      visit('Bandung', 'Terbang ke arah 320 menuju pusat kota Bandung. Tahan 7.800 kaki'),
+      visit('Lembang', 'Belok kanan ke utara menuju Lembang'),
+      visit('Tangkuban Perahu', 'Kawah Tangkuban Perahu di depan. Tetap di atas 7.800 kaki'),
+      { text: 'Putari kawah: miring 20° ke kiri sampai kembali ke arah selatan', action: 'roll', done: ({ inst }) => heading(inst, 180, 25) },
+    ],
+    finish: 'Kamu sudah melewati Bandung, Lembang, dan kawah Tangkuban Perahu. Bandara Husein ada di selatan kalau mau mendarat.',
+  },
+  {
+    id: 'wisata-waduk', isTour: true, name: 'Tiga waduk Citarum', summary: 'Menyusuri Sungai Citarum ke hulu: Jatiluhur, Cirata, lalu Saguling. Waktu bisa dipercepat.', minutes: 14,
+    start: { place: 'air', airport: 'WICC', runway: '29', at: { lat: -6.47, lon: 107.325 }, altitudeFt: 4500, headingDeg: 157, speedKt: 100, throttle: 0.7 }, hour: 16.3, weather: TOUR_WEATHER, fuel: 40, passengers: 2,
+    steps: [
+      visit('Waduk Jatiluhur', 'Terbang ke arah 155 menuju Waduk Jatiluhur. Tahan 4.500 kaki'),
+      visit('Waduk Cirata', 'Belok kanan ke arah 190 dan ikuti sungai ke Waduk Cirata'),
+      visit('Waduk Saguling', 'Belok kiri ke arah 150 menuju Waduk Saguling'),
+    ],
+    finish: 'Kamu sudah menyusuri tiga waduk di Sungai Citarum. Bandara Husein ada di timur kalau mau mendarat.',
+  },
+  {
+    id: 'wisata-gunung', isTour: true, name: 'Salak dan Gede saat pagi', summary: 'Pagi hari di atas Bogor, lalu melewati Gunung Salak dan puncak kembar Gede–Pangrango. Waktu bisa dipercepat.', minutes: 13,
+    start: { place: 'air', airport: 'WIHH', runway: '24', at: { lat: -6.53, lon: 106.82 }, altitudeFt: 10800, headingDeg: 197, speedKt: 95, throttle: 1 }, hour: 7, weather: TOUR_WEATHER, fuel: 40, passengers: 1,
+    steps: [
+      visit('Bogor', 'Terbang ke arah 195 menuju Bogor. Tahan 10.800 kaki'),
+      visit('G. Salak', 'Belok sedikit ke kanan, ke arah 207, menuju Gunung Salak'),
+      visit('G. Gede–Pangrango', 'Belok kiri ke arah 105 menuju Gede–Pangrango. Puncaknya 9.900 kaki, jadi tahan 10.800 kaki'),
+    ],
+    finish: 'Kamu sudah melewati Bogor, Gunung Salak, dan Gede–Pangrango. Turun pelan-pelan ke utara kalau mau mendarat di Halim.',
   },
   {
     id: 'bebas', name: 'Terbang bebas', summary: 'Pilih bandara, jam, cuaca, muatan, dan cara mulai sendiri.', minutes: null,

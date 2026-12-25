@@ -24,7 +24,7 @@ export function resolveStart(world: World, scenario: Scenario): StartState {
   }
   if (start.place === 'air') {
     const { along, right } = start.offsetNm ?? { along: -1, right: 0 };
-    return { ...common, position: offset(along * NM, right * NM), headingDeg: start.headingDeg ?? end.headingDeg, altitudeM: start.altitudeFt ? start.altitudeFt * FT : airport.elevation + 3000 * FT, speedKt: start.speedKt ?? 100, trim: 0.16 };
+    return { ...common, position: start.at ? world.terrain.toLocal(start.at.lat, start.at.lon) : offset(along * NM, right * NM), headingDeg: start.headingDeg ?? end.headingDeg, altitudeM: start.altitudeFt ? start.altitudeFt * FT : airport.elevation + 3000 * FT, speedKt: start.speedKt ?? 100, trim: 0.16 };
   }
   if (start.place === 'apron') {
     const main = airport.runways[0].low, side = airport.apronSide, mainCos = Math.cos(main.headingDeg * DEG), mainSin = Math.sin(main.headingDeg * DEG);
@@ -54,6 +54,12 @@ export class ScenarioRunner {
     return { ...this.world.runwayPosition(end, sim.state.position.x, sim.state.position.y), length: runway.length };
   }
 
+  #sightNm(sim: Simulation) {
+    if (!this.world || !this.step?.sight) return Infinity;
+    const mark = this.world.landmark(this.step.sight);
+    return Math.hypot(mark.x - sim.state.position.x, mark.y - sim.state.position.y) / NM;
+  }
+
   get step() { return this.scenario.steps[this.index] ?? null; }
 
   update(sim: Simulation, nav: NavReading, dt: number): 'step' | 'finished' | 'stopped' | null {
@@ -68,7 +74,7 @@ export class ScenarioRunner {
 
     const current = this.step;
     if (!current) return null;
-    const context = { sim, inst: sim.state.instruments, derived: sim.derived, nav, elapsed: this.elapsed, ground: this.#ground(sim) };
+    const context = { sim, inst: sim.state.instruments, derived: sim.derived, nav, elapsed: this.elapsed, ground: this.#ground(sim), sightNm: this.#sightNm(sim) };
     this.held = current.done(context) ? this.held + dt : 0;
     if (this.held < (current.hold ?? 0.2)) return null;
     this.index++; this.held = 0;
