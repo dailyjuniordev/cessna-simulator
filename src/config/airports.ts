@@ -36,8 +36,16 @@ export const VORS = [
   { code: 'BTO', name: 'Budiarto', mhz: 115.8, lat: -6.29248, lon: 106.583 },
 ];
 
-export const LANDMARKS = [
-  { name: 'Jakarta', lat: -6.19, lon: 106.823 }, { name: 'Bogor', lat: -6.595, lon: 106.8 }, { name: 'Bandung', lat: -6.917, lon: 107.61 },
-  { name: 'G. Gede–Pangrango', lat: -6.782, lon: 106.97 }, { name: 'G. Salak', lat: -6.72, lon: 106.735 },
-  { name: 'Tangkuban Perahu', lat: -6.76, lon: 107.6 }, { name: 'Waduk Jatiluhur', lat: -6.55, lon: 107.36 },
+/** Tempat bernama di peta. `note` tampil saat pemain melewatinya dalam misi wisata. */
+export const LANDMARKS: Array<{ name: string; lat: number; lon: number; note?: string }> = [
+  { name: 'Jakarta', lat: -6.19, lon: 106.823 },
+  { name: 'Bogor', lat: -6.595, lon: 106.8, note: 'Bogor, kota hujan di kaki Gunung Salak' },
+  { name: 'Bandung', lat: -6.917, lon: 107.61, note: 'Bandung, kota di cekungan bekas danau purba' },
+  { name: 'Lembang', lat: -6.812, lon: 107.617, note: 'Lembang, tempat Observatorium Bosscha' },
+  { name: 'G. Gede–Pangrango', lat: -6.782, lon: 106.97, note: 'Pangrango 3.019 m dan Gede 2.958 m' },
+  { name: 'G. Salak', lat: -6.72, lon: 106.735, note: 'Gunung Salak, 2.211 m' },
+  { name: 'Tangkuban Perahu', lat: -6.76, lon: 107.6, note: 'Tangkuban Perahu, 2.084 m. Artinya perahu terbalik' },
+  { name: 'Waduk Jatiluhur', lat: -6.534, lon: 107.352, note: 'Waduk Jatiluhur, waduk terbesar di Indonesia' },
+  { name: 'Waduk Cirata', lat: -6.726, lon: 107.313, note: 'Waduk Cirata, dengan panel surya terapung' },
+  { name: 'Waduk Saguling', lat: -6.927, lon: 107.42, note: 'Waduk Saguling, paling hulu dari ketiganya' },
 ];

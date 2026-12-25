@@ -45,6 +45,7 @@ export async function play(id: string | Scenario, realism: RealismLevel, seconds
   navigation.setTarget(scenario.target?.airport ?? null, scenario.target?.runway);
   let lowest = Infinity;
   for (let t = 0; t < seconds; t += DT) {
+    navigation.setSight(runner.step?.sight ?? null);
     navigation.update(sim);
     pilot(sim, navigation.reading, runner, t);
     sim.step(DT); judge.track(sim);

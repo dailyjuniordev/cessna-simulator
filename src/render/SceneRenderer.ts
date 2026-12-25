@@ -13,7 +13,7 @@ import { Clouds } from './Clouds.ts';
 import { CockpitModel } from './CockpitModel.ts';
 import { Rain } from './Rain.ts';
 import { RunwayMarker } from './RunwayMarker.ts';
-import type { RunwayTarget } from './RunwayMarker.ts';
+import type { MarkerTarget } from './RunwayMarker.ts';
 import { Scenery } from './Scenery.ts';
 import { Sky } from './Sky.ts';
 import { TerrainMesh } from './TerrainMesh.ts';
@@ -60,7 +60,7 @@ export class SceneRenderer {
   readonly rig: CameraRig;
   readonly runwayMarker = new RunwayMarker();
   /** Landasan yang diberi penanda; null menyembunyikannya. */
-  runwayTarget: RunwayTarget | null = null;
+  markerTarget: MarkerTarget | null = null;
   readonly nearCamera = new THREE.PerspectiveCamera();
   readonly pmrem: THREE.PMREMGenerator;
   private readonly previousEye = new THREE.Vector3();
@@ -219,7 +219,7 @@ export class SceneRenderer {
     this.clouds.puffs.visible = inCloud < 0.97;
     for (const airport of this.airports) airport.update({ x: -eye.z, y: eye.x, z: -eye.y });
     this.#placeShadow(sim, pose);
-    this.runwayMarker.update(this.runwayTarget, camera, { visibility: this.weather.visibilityKm * 1000, cloud: inCloud, screenHeight: this.height });
+    this.runwayMarker.update(this.markerTarget, camera, { visibility: this.weather.visibilityKm * 1000, cloud: inCloud, screenHeight: this.height });
 
     this.gl.clear();
     if (this.isDrawingOff) return;

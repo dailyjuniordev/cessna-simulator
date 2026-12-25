@@ -52,13 +52,13 @@ export class MiniMap {
     g.strokeStyle = 'rgba(31,42,68,.6)'; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([1, 5]);
     g.beginPath(); this.trail.forEach((p, i) => (i ? g.lineTo(X(p.y), Y(p.x)) : g.moveTo(X(p.y), Y(p.x)))); g.lineTo(w / 2, h / 2); g.stroke(); g.setLineDash([]);
 
-    const target = world.airports.find((airport) => nav.name.startsWith(airport.code));
+    const target = nav.isSight ? world.landmarks.find((mark) => mark.name === nav.name) : world.airports.find((airport) => nav.name.startsWith(airport.code));
     if (target) {
       // Garis rute ke tujuan, seperti ditarik dengan spidol merah.
       g.strokeStyle = THEME.signal; g.lineWidth = 2.5; g.setLineDash([8, 6]);
       g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(X(target.y), Y(target.x)); g.stroke(); g.setLineDash([]);
     }
-    for (const mark of world.landmarks) handwrite(g, mark.name, X(mark.y), Y(mark.x));
+    for (const mark of world.landmarks) if (mark !== target) handwrite(g, mark.name, X(mark.y), Y(mark.x));
     for (const vor of world.vors) drawVor(g, X(vor.y), Y(vor.x));
     this.airports = world.airports.map((airport) => ({ code: airport.code, sx: X(airport.y), sy: Y(airport.x) }));
     world.airports.forEach((airport, i) => {
@@ -70,6 +70,7 @@ export class MiniMap {
       }
       tag(g, airport.code, X(airport.y), Y(airport.x) - 18, airport === target ? THEME.marker : '#ffffff', TILTS[i % TILTS.length]);
     });
+    if (nav.isSight && target) tag(g, nav.name, X(target.y), Y(target.x), THEME.marker, TILTS[0]);
     drawAircraft(g, w / 2, h / 2, sim.derived.euler.yaw);
 
     drawNorth(g);

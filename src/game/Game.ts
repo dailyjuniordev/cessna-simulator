@@ -17,6 +17,7 @@ import type { Weather } from '../config/weather.ts';
 import type { Scenario } from '../config/scenarios.ts';
 import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
+import type { MarkerTarget } from '../render/RunwayMarker.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
 import { blendPose, copyPose } from '../sim/pose.ts';
 import { Store } from '../core/Store.ts';
@@ -82,6 +83,10 @@ const createCanvas = (id: string, label: string) => Object.assign(document.creat
 export interface GameSnapshot { settings: Settings; sim: SimSnapshot; step: number; elapsed: number; view: ViewId }
 
 type FlightOutcome = 'step' | 'finished' | 'stopped';
+
+/** Jarak terjauh penanda melayang (NM). */
+const RUNWAY_MARKER_NM = 10, SIGHT_MARKER_NM = 20;
+const SIGHT_NOTE_SECONDS = 8;
 
 export class Game {
   readonly world: World;
@@ -234,6 +239,7 @@ export class Game {
     save('flown', true);
     this.progress.startFlight();
     this.audio.start();
+    this.alert = null;
     this.input.reset();
     this.input.sensitivity = this.setup.settings.keys;
     this.mode = 'flying';
@@ -395,6 +401,7 @@ export class Game {
   /** Tampilkan langkah misi ke-`index`, atau sembunyikan kotak tugas. Kontrol yang dibutuhkan diberi tanda. */
   #setTask(index: number | null) {
     const step = index === null ? null : this.runner.step;
+    this.navigation.setSight(step?.sight ?? null);
     this.task = step && index !== null ? { step, index, count: this.scenario.steps.length } : null;
     this.#refreshUi();
   }
@@ -483,6 +490,8 @@ export class Game {
   }
 
   #onOutcome(outcome: FlightOutcome) {
+    const passed = this.navigation.sight;
+    if (outcome !== 'stopped' && passed?.note) this.showAlert(passed.note, SIGHT_NOTE_SECONDS);
     if (outcome === 'step') { this.#setTask(this.runner.index); return; }
     this.#setTask(null);
     if (outcome === 'finished') {
@@ -490,7 +499,7 @@ export class Game {
       this.loop.isPaused = true;
       const done = this.progress.complete(this.scenario.id, { stars: 3 });
       this.setup.progressChanged();
-      this.dialog.open({ title: 'Pelajaran selesai', text: this.scenario.finish, body: [{ type: 'rewards', outcome: PATH.includes(this.scenario.id) ? done : null, unlockedName: this.#name(done.unlocked) }], buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
+      this.dialog.open({ title: this.scenario.isTour ? 'Wisata selesai' : 'Pelajaran selesai', text: this.scenario.finish, body: [{ type: 'rewards', outcome: PATH.includes(this.scenario.id) ? done : null, unlockedName: this.#name(done.unlocked) }], buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
       return;
     }
     const result = this.judge.result();
@@ -582,7 +591,7 @@ export class Game {
   }
 
   #renderFlight(dt: number, blend: number) {
-    this.view.runwayTarget = this.mode === 'flying' && this.sim.assists.landingHelp && !this.sim.state.onGround ? this.navigation.target : null;
+    this.view.markerTarget = this.mode === 'flying' && !this.sim.state.onGround ? this.#markerTarget() : null;
     const isFlying = this.mode === 'flying' && !this.loop.isPaused;
     if (isFlying) this.input.apply(this.sim, dt);
     if (this.mode === 'menu' && !reducedMotion) this.view.rig.look.yaw += dt * 0.06;
@@ -594,9 +603,17 @@ export class Game {
     }
   }
 
+  /** Tempat wisata selalu ditandai; landasan hanya bila bantuan mendarat menyala. */
+  #markerTarget(): MarkerTarget | null {
+    const { sight, target } = this.navigation;
+    if (sight) return { x: sight.x, y: sight.y, elevation: sight.elevation, label: sight.name, rangeNm: SIGHT_MARKER_NM };
+    if (!target || !this.sim.assists.landingHelp) return null;
+    return { x: target.end.x, y: target.end.y, elevation: target.airport.elevation, label: target.end.id, rangeNm: RUNWAY_MARKER_NM };
+  }
+
   /** Tampilkan rekaman pada waktu siaran ulang; simulasi hanya dipakai sebagai wadah keadaan, tidak dijalankan. */
   #playReplay(player: ReplayPlayer, saved: SimSnapshot, dt: number) {
-    this.view.runwayTarget = null;
+    this.view.markerTarget = null;
     const previous = player.advance(dt);
     if (this.recorder.marks.some((mark) => mark.time > previous && mark.time <= player.time)) this.audio.play('chirp', 0.8);
     const { before, after, blend } = this.recorder.at(player.time);
