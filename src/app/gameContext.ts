@@ -5,7 +5,7 @@ import type { SetupState } from '../game/FlightSetup.ts';
 import type { UiState } from '../game/uiState.ts';
 
 /** Bagian Game yang boleh dipakai antarmuka. */
-export type GameApi = Pick<Game, 'ui' | 'act' | 'operate' | 'input' | 'map' | 'canvases' | 'dialog' | 'setup' | 'progress' | 'world' | 'fly' | 'showControls' | 'showSettings' | 'showLogbook' | 'configure' | 'sound' | 'setSound' | 'pick' | 'unlockAll' | 'layout' | 'photo' | 'replayControls'>;
+export type GameApi = Pick<Game, 'ui' | 'act' | 'operate' | 'input' | 'map' | 'canvases' | 'dialog' | 'setup' | 'progress' | 'world' | 'fly' | 'showControls' | 'showSettings' | 'showLogbook' | 'showLeaderboard' | 'configure' | 'sound' | 'setSound' | 'pick' | 'unlockAll' | 'layout' | 'photo' | 'replayControls'>;
 
 export const GameContext = createContext<GameApi | null>(null);
 

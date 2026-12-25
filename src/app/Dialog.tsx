@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import type { DialogPart } from '../game/DialogController.ts';
 import { useGame } from './gameContext.ts';
 import { ControlGuide, Essentials } from './keys.tsx';
+import { Leaderboard } from './Leaderboard.tsx';
 import { Briefing, Grades, Logbook, Rewards, Tip } from './results.tsx';
 import { Settings } from './Settings.tsx';
 import { ShareButton } from './ShareButton.tsx';
@@ -16,6 +17,7 @@ function Part({ part }: { part: DialogPart }) {
     case 'controls': return <ControlGuide />;
     case 'logbook': return <Logbook />;
     case 'settings': return <Settings isFlying />;
+    case 'leaderboard': return <Leaderboard date={part.date} />;
     case 'rewards': return <Rewards {...part} />;
     case 'tip': return <Tip text={part.text} />;
     case 'grades': return <Grades result={part.result} />;

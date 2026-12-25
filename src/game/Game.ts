@@ -53,6 +53,7 @@ import { LandingJudge } from './LandingJudge.ts';
 import { crashTip } from './crashTips.ts';
 import { Navigation } from './Navigation.ts';
 import { DAILY_ID, shortDate } from './daily.ts';
+import { isLeaderboardAvailable } from '../core/leaderboard.ts';
 import { PATH, Progress, starsFor } from './Progress.ts';
 import { FlightStats } from './FlightStats.ts';
 import { shareInfo } from './share.ts';
@@ -307,6 +308,14 @@ export class Game {
     });
   }
 
+  /** Papan peringkat tantangan harian. @param returnTo dialog yang dibuka lagi setelah papan ditutup */
+  showLeaderboard(date: string, returnTo?: DialogContent) {
+    this.dialog.open({
+      title: `Papan peringkat ${shortDate(date)}`, text: 'Semua pemain mendapat bandara dan cuaca yang sama. Nilai terbaik yang dihitung.',
+      body: [{ type: 'leaderboard', date }], buttons: [returnTo ? ['Kembali', () => this.dialog.open(returnTo)] : ['Tutup', () => {}]],
+    });
+  }
+
   toMenu() {
     this.#leaveFlight();
     this.progress.save();
@@ -513,7 +522,7 @@ export class Game {
       const daily = isOnTarget ? this.progress.recordDaily(date, result.total) : null;
       this.setup.progressChanged();
       const text = !daily ? 'Mendarat di landasan tujuan untuk mencatat nilai hari ini.' : daily.isBest ? 'Nilai terbaikmu hari ini.' : `Nilai terbaik hari ini tetap ${this.progress.dailyBest(date)}.`;
-      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true, share: daily && shareInfo(this.scenario, result, { airport, isRated: true, streak: daily.streak }) });
+      this.#finish({ title: result.verdict, text, body: [{ type: 'rewards', outcome: null, stampName, streak: daily?.isNewDay ? daily.streak : 0 }, { type: 'tip', text: result.tip }, { type: 'grades', result }], canContinue: true, boardDate: daily && isLeaderboardAvailable() ? date : null, share: daily && shareInfo(this.scenario, result, { airport, isRated: true, streak: daily.streak }) });
       return;
     }
     const done = this.progress.complete(this.scenario.id, { stars: this.#isMission && isOnTarget ? starsFor(result.total) : 0, score: result.total });
@@ -531,7 +540,7 @@ export class Game {
   get #isMission() { return PATH.includes(this.scenario.id); }
   #name(id: string | null) { return SCENARIOS.find((item) => item.id === id)?.name; }
 
-  #finish({ title, text, body = [], canContinue = false, share = null }: { title: string; text: string; body?: DialogPart[]; canContinue?: boolean; share?: ShareInfo | null }) {
+  #finish({ title, text, body = [], canContinue = false, boardDate = null, share = null }: { title: string; text: string; body?: DialogPart[]; canContinue?: boolean; boardDate?: string | null; share?: ShareInfo | null }) {
     this.loop.isPaused = true;
     this.mode = 'over';
     this.input.isEnabled = false;
@@ -539,6 +548,7 @@ export class Game {
     const buttons: DialogButton[] = [['Ulangi', () => this.fly({ brief: false })]];
     if (canContinue) buttons.push(['Terus terbang', () => { this.mode = 'flying'; this.input.isEnabled = true; this.loop.isPaused = false; }]);
     const content: DialogContent = { title, text, body, buttons, share };
+    if (boardDate) buttons.push(['Papan peringkat', () => this.showLeaderboard(boardDate, content)]);
     if (this.recorder.span()) buttons.push(['Tonton ulang', () => this.#startReplay(content)]);
     buttons.push(['Menu utama', () => this.toMenu()]);
     this.dialog.open(content);
