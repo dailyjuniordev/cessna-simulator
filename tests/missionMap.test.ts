@@ -1,7 +1,7 @@
 /** Peta pilih misi: setiap misi punya pin, rute sesuai tempatnya, dan semua pin muat di layar. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampView, focusScale, missionPlaces, missionRoute, pickedPlace, project, roomForNames, spreadPins, viewOf, zoomAt } from '../src/app/missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from '../src/app/missionMap.ts';
 import { leadOf, MISSION_TABS, tabOf } from '../src/app/missions.ts';
 import { SCENARIOS } from '../src/config/scenarios.ts';
 import { loadWorld } from './helpers.ts';
@@ -43,6 +43,19 @@ test('Nama pin yang bertabrakan disembunyikan, kecuali milik misi terpilih', () 
   assert.deepEqual(roomForNames([tag(0, 0), tag(80, 10), tag(0, 200)], 0), [true, false, true]);
 });
 
+test('Setiap bandara ada di peta, sebagai pin misi atau tanda kecil', async () => {
+  const world = await loadWorld(), places = missionPlaces(world);
+  const codes = [...places.flatMap((place) => place.airport ?? []), ...otherAirports(world, places).map((airport) => airport.code)];
+  assert.deepEqual(codes.sort(), world.airports.map((airport) => airport.code).sort());
+});
+
+test('Tanda bandara tidak tertutup pin misi, dan namanya tidak bertabrakan', () => {
+  const tag = (x: number, y: number) => ({ x, y, width: 80, isFlipped: false });
+  const placed = placeAirports([tag(10, 5), tag(90, 0), tag(300, 0), tag(350, 5), tag(600, 0)], [tag(0, 0)], [true]);
+  assert.deepEqual(placed.map(({ isShown }) => isShown), [false, false, true, true, true]);
+  assert.deepEqual(placed.map(({ isNamed }) => isNamed), [false, false, false, true, true]);
+});
+
 test('Mendekat ke misi memperlihatkan rutenya cukup besar walau wilayah peta melebar', async () => {
   const world = await loadWorld();
   for (const id of ['wisata-kawah', 'wisata-merapi', 'wisata-pesisir']) {
@@ -56,7 +69,7 @@ test('Misi yang dipilihkan sebuah tab memang ada di tab itu', () => {
   for (const [tab] of MISSION_TABS) for (const next of ['mendarat', null]) assert.equal(tabOf(leadOf(tab, { next })), tab);
 });
 
-test('Terbang bebas memakai pin bandaranya, atau tanpa pin bila bandaranya tidak ada di peta misi', async () => {
+test('Misi tanpa pin sendiri memakai pin bandaranya, atau tanpa pin bila bandaranya tidak punya misi', async () => {
   const world = await loadWorld(), places = missionPlaces(world), free = SCENARIOS.find((scenario) => scenario.id === 'bebas')!;
   const other = world.airports.find((airport) => !['WIHH', 'WICC'].includes(airport.code))!;
   assert.equal(pickedPlace({ ...free, start: { ...free.start, airport: 'WICC' } }, places)?.id, 'bandung');
