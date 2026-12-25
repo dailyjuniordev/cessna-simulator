@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react';
 import { REALISM } from '../config/assists.ts';
 import { isPhone } from '../core/device.ts';
+import { isStatsAvailable, isStatsEnabled, setStatsEnabled } from '../core/stats.ts';
 import { load, save } from '../core/storage.ts';
 import { KEY_SENSITIVITY } from '../input/bindings.ts';
 import { useGame, useSetup } from './gameContext.ts';
@@ -13,6 +14,7 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
   const game = useGame(), { settings } = useSetup();
   const [isBriefing, setBriefing] = useState(() => load('briefing', true));
   const [isFullscreen, setFullscreen] = useState(() => load('fullscreen', true));
+  const [isStatsOn, setStatsOn] = useState(isStatsEnabled);
   const [sound, setSound] = useState(() => game.sound);
   const volumeId = useId();
   const realism = REALISM[settings.realism];
@@ -84,6 +86,12 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
       {!isFlying && (
         <section className="settings-group">
           <h2 className="menu-label">Tentang</h2>
+          {isStatsAvailable && (
+            <label className="option-toggle">
+              <input type="checkbox" checked={isStatsOn} onChange={(event) => { setStatsOn(event.target.checked); setStatsEnabled(event.target.checked); }} />
+              <span>Statistik anonim <small>Menghitung misi yang dimainkan dan hasilnya, serta jenis browser dan perangkat, bahasa, negara, dan situs asal, lewat GoatCounter. Tanpa cookie dan nama, dan alamat IP tidak disimpan.</small></span>
+            </label>
+          )}
           <details id="credits">
             <summary>Sumber data</summary>
             <p>Medan: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Organisasi pengelola program Copernicus tidak bertanggung jawab atas penggunaan data ini.</p>

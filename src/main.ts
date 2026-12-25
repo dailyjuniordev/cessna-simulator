@@ -7,6 +7,7 @@ import { $ } from './core/dom.ts';
 import { mountUi } from './app/mount.tsx';
 import { detectPhone, isTouchDevice } from './core/device.ts';
 import { setupPwa } from './core/pwa.ts';
+import { track } from './core/stats.ts';
 import type { GameSnapshot } from './game/Game.ts';
 
 /** Penyimpan keadaan saat halaman dimuat ulang, bila tersedia di lingkungan pratinjau. */
@@ -40,6 +41,8 @@ async function boot(saved: GameSnapshot | null | undefined) {
     if (location.hostname === 'localhost') Object.assign(window, { game });
     hot?.snapshot?.(() => game.snapshot());
     const date = invitedDate(location.search);
+    track('buka', document.referrer);
+    if (date) track('buka/tautan-tantangan');
     if (date && !saved) game.invite(date);
     game.restore(saved ?? null);
   } catch (error) {
