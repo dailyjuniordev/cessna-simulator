@@ -42,6 +42,10 @@ The installed app opens full screen.
 - **Development:** the dev server (`bun run dev`) never registers the service worker.
 - **New cached files:** after changing which files must be cached, bump `CACHE` in `public/sw.js`.
 
+### Anonymous statistics
+
+The live site can count events such as missions started, landings, crashes and the step where a flight was left. They go to [GoatCounter](https://www.goatcounter.com), without cookies or player identifiers. Set the site code in `src/config/stats.ts`; while it is empty nothing is sent. Nothing is sent from other hosts, when the browser asks not to be tracked, or when the player turns it off in the settings.
+
 ## Code layout
 
 | Folder | Contents | May depend on |
