@@ -83,6 +83,14 @@ test('Tantangan harian bisa didaratkan di berbagai bandara dan cuaca', async () 
   }
   assert.equal(seen.size, 5);
 });
+test('Setiap bandara bisa didarati', async () => {
+  const world = await loadWorld(), free = SCENARIOS.find((scenario) => scenario.id === 'mendarat')!;
+  for (const { code, runways: [{ low }] } of world.airports) {
+    const memory: Memory = {}, start = { ...free.start, airport: code, runway: low.id }, target = { airport: code, runway: low.id };
+    const result = report(await play({ ...free, start, target }, 'santai', 400, (sim, nav) => land(sim, nav, { memory })));
+    assert.ok(result?.isOnRunway && result.code === code, `gagal mendarat di ${code} ${low.id}`);
+  }
+});
 test('Mesin mati: landasan masih terjangkau dengan melayang', async () => {
   const memory: Memory = {}, run = await play('mesin-mati', 'santai', 500, (sim, nav) => {
     const { controls: c, derived: d, state: s } = sim, inst = s.instruments;
