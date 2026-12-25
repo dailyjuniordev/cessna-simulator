@@ -62,9 +62,9 @@ kbd { display: inline-block; padding: 2px 8px; border: 2px solid var(--paper-ink
 /* Judul dengan coretan stabilo bergelombang di bawahnya. */
 .doodle-under, .sheet h2 { padding-bottom: 6px; background: var(--squiggle) 0 100% / 74px 8px no-repeat; }
 
-.brand { display: flex; align-items: center; gap: 10px; font: 800 15px var(--ui); letter-spacing: -.01em; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--paper-ink); border-radius: 10px 12px 9px 13px; background: var(--marker); box-shadow: var(--sticker); transform: rotate(-8deg); }
-.brand-mark svg { width: 18px; height: 18px; fill: var(--paper-ink); transform: rotate(45deg); }
+.brand img { display: block; width: auto; height: 28px; }
+body.phone .brand img { height: 23px; }
+#loading .brand img { height: 64px; }
 .hero { font-size: clamp(26px, 3.1vw, 36px); line-height: 1.15; }
 
 #loading { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px; background: var(--graph); text-align: center; }

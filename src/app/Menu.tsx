@@ -82,7 +82,7 @@ export function Menu() {
     <section id="menu" className="paper" ref={root} hidden={!isVisible}>
       <header>
         <div className="menu-top">
-          <p className="brand"><span className="brand-mark"><PlaneIcon /></span>Langit Priangan</p>
+          <p className="brand"><img src="logo.svg" alt="Mengudara" /></p>
           <div className="menu-actions">
             {canInstall && (
               <button type="button" className="logbook-button" onClick={() => void install()}>
