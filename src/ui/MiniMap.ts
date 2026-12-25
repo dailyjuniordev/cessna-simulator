@@ -12,7 +12,8 @@ export class MiniMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly world: World;
   private readonly g: CanvasRenderingContext2D;
-  private readonly base: HTMLCanvasElement;
+  /** Gambar relief seluruh wilayah, dipakai juga oleh peta pilih misi. */
+  readonly relief: HTMLCanvasElement;
   /** Jarak dari tengah ke tepi peta (NM). */
   private rangeNm = 12;
   /** Jejak terbang (m, sumbu NED). */
@@ -24,7 +25,7 @@ export class MiniMap {
     this.canvas = canvas;
     this.world = world;
     this.g = canvas.getContext('2d')!;
-    this.base = drawRelief(world.terrain);
+    this.relief = drawRelief(world.terrain);
     canvas.addEventListener('click', (event) => {
       const box = canvas.getBoundingClientRect(), hit = this.airports.find((a) => Math.hypot(a.sx - (event.clientX - box.left), a.sy - (event.clientY - box.top)) < 26);
       if (hit) onSelect(hit.code);
@@ -43,7 +44,7 @@ export class MiniMap {
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = THEME.paper; g.fillRect(0, 0, w, h);
     g.imageSmoothingEnabled = true;
-    g.drawImage(this.base, X(terrain.west), Y(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale);
+    g.drawImage(this.relief, X(terrain.west), Y(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale);
     drawGrid(g, w, h, X, Y, x, y, this.rangeNm);
 
     const last = this.trail[this.trail.length - 1];

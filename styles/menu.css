@@ -1,10 +1,10 @@
-#menu { position: fixed; inset: 12px auto 12px 12px; width: min(460px, 46vw); display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--paper-ink); border-radius: var(--wobble); background: var(--graph); box-shadow: 6px 7px 0 var(--paper-ink); margin-left: var(--safe-left); }
-#menu > header { padding: max(24px, var(--safe-top)) 26px 18px; }
+.menu-box { position: fixed; inset: 12px auto 12px 12px; width: min(460px, 46vw); display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--paper-ink); border-radius: var(--wobble); background: var(--graph); box-shadow: 6px 7px 0 var(--paper-ink); margin-left: var(--safe-left); }
+.menu-box > header { padding: max(24px, var(--safe-top)) 26px 18px; }
 .scroll-area { flex: 1; overflow-y: auto; padding: 0 26px 22px; }
 .menu-panel { display: grid; gap: 22px; align-content: start; padding-top: 10px; }
-#menu > footer { padding: 14px 26px max(18px, var(--safe-bottom)); border-top: 2px dashed var(--paper-line); background: var(--paper); }
+.menu-box > footer { padding: 14px 26px max(18px, var(--safe-bottom)); border-top: 2px dashed var(--paper-line); background: var(--paper); }
 #fly { width: 100%; min-height: 58px; }
-#menu > footer #fly small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-box > footer #fly small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .menu-label, legend { margin: 0 0 -10px; padding: 0 0 4px; font: 700 24px/1 var(--hand); letter-spacing: 0; color: var(--paper-ink); background: var(--squiggle) 0 100% / 60px 7px no-repeat; }
 legend { margin-bottom: 8px; }
@@ -47,50 +47,116 @@ fieldset { margin: 0; padding: 0; border: 0; }
 #credits p + p { margin-top: 8px; }
 
 @media (max-width: 760px) and (orientation: portrait) {
-  #menu { inset: auto 0 0 0; width: auto; height: 70%; margin: 0; border-radius: 26px 26px 0 0; display: block; overflow-y: auto; overscroll-behavior: contain; }
-  .scroll-area { overflow: visible; }
-  #menu > footer { position: sticky; bottom: 0; z-index: 1; }
-  #menu > header { padding: 20px 20px 12px; }
+  .menu-box { inset: auto 0 0 0; width: auto; height: 70%; margin: 0; border-radius: 26px 26px 0 0;  overflow-y: auto; overscroll-behavior: contain; }
+  .scroll-area { flex: 1 0 auto; overflow: visible; }
+  .menu-box > footer { position: sticky; bottom: 0; z-index: 1; }
+  .menu-box > header { padding: 20px 20px 12px; }
   .scroll-area { padding-inline: 20px; }
-  #menu > footer { padding-inline: 20px; }
+  .menu-box > footer { padding-inline: 20px; }
 }
 @media (max-height: 480px) {
-  #menu { inset: 8px auto 8px 8px; width: 54vw; border-radius: 20px; display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .menu-box { inset: 8px auto 8px 8px; width: 54vw; border-radius: 20px; display: block; overflow-y: auto; overscroll-behavior: contain; }
   .scroll-area { overflow: visible; }
-  #menu > footer { position: sticky; bottom: 0; z-index: 1; }
-  #menu > header { padding-block: 12px 8px; }
-  #menu > footer { padding-block: 8px max(8px, var(--safe-bottom)); }
+  .menu-box > footer { position: sticky; bottom: 0; z-index: 1; }
+  .menu-box > header { padding-block: 12px 8px; }
+  .menu-box > footer { padding-block: 8px max(8px, var(--safe-bottom)); }
 }
 
-.menu-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.menu-actions { display: flex; gap: 8px; }
-.menu-back { justify-content: flex-start; }
+.menu-actions { position: absolute; top: max(20px, var(--safe-top)); right: max(24px, var(--safe-right)); display: flex; gap: 10px; }
+.menu-actions .icon-button { box-shadow: var(--sticker); }
+.menu-back { display: flex; align-items: center; gap: 12px; }
 .menu-back h1 { font-size: 22px; outline: none; }
 .icon-button { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
 .icon-button svg { width: 22px; height: 22px; fill: currentColor; }
-.icon-button .glyph-icon .line, .home-links .line { stroke-width: 2.6; stroke-linejoin: round; }
+.icon-button .glyph-icon .line { stroke-width: 2.6; stroke-linejoin: round; }
 
-/* Halaman awal: panel setinggi isinya, supaya pemandangan tetap terlihat. */
-#menu.view-home { top: auto; bottom: 20px; max-height: calc(100% - 32px); width: min(410px, 46vw); overflow-y: auto; }
-@media (max-width: 760px) and (orientation: portrait) { #menu.view-home { bottom: 0; width: auto; height: auto; max-height: 80%; } }
-@media (max-height: 480px) { #menu.view-home { bottom: 8px; max-height: calc(100% - 16px); } }
-.home-flight { display: grid; gap: 14px; padding: 4px 26px 14px; }
-.home-flight .menu-label { justify-self: start; margin: 0; padding-bottom: 7px; }
-.home-title { display: flex; align-items: center; gap: 16px; }
-.home-title h1 { font-size: 28px; }
+/* Menu menutup layar tanpa menghalangi pemandangan; hanya isinya yang bisa diketuk. */
+#menu { position: fixed; inset: 0; pointer-events: none; }
+#menu > * { pointer-events: auto; }
+
+/* Halaman awal: stiker di atas pemandangan, tanpa panel. */
+#menu > .home-main { position: absolute; left: calc(40px + var(--safe-left)); top: 0; bottom: 0; width: min(400px, 40vw); display: grid; align-content: center; gap: 26px; pointer-events: none; }
+.home-main > * { pointer-events: auto; }
+.home-logo img { display: block; width: 100%; height: auto; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
+.home-mission { display: grid; gap: 14px; padding: 20px 22px 10px; border: 2px solid var(--paper-ink); border-radius: var(--wobble); background: var(--graph); box-shadow: 0 0 0 4px #fff, 4px 6px 0 4px #1f2a4433; }
+.home-mission .menu-label { justify-self: start; margin: 0; padding-bottom: 7px; }
+.home-title { display: flex; align-items: center; gap: 14px; }
+.home-title h2 { font-size: 25px; }
 .home-title .mission-icon { flex: none; }
-.home-summary { font-size: 15.5px; line-height: 1.5; }
-.home-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; font-size: 13.5px; color: var(--paper-soft); }
-.home-meta .stars { margin: 0; }
-.home-meta button { display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; border: 0; background: none; box-shadow: none; font-weight: 500; color: var(--paper-soft); }
-.home-meta button:hover, .home-meta b { color: var(--paper-ink); }
-.home-links { display: grid; padding: 6px 12px max(8px, var(--safe-bottom)); border-top: 2px dashed var(--paper-line); background: var(--paper); }
-.home-links button { display: grid; grid-template-columns: 22px 1fr 18px; align-items: center; gap: 14px; min-height: 60px; padding: 6px 14px; border: 0; background: none; box-shadow: none; text-align: left; }
-.home-links button:hover { background: var(--paper-deep); }
-.home-links svg { width: 100%; height: auto; }
-.home-links b, .home-links small { display: block; }
-.home-links b { font-size: 15.5px; }
-.home-links small { margin-top: 1px; font-size: 13px; font-weight: 500; color: var(--paper-soft); }
+.home-summary { font-size: 15px; line-height: 1.45; }
+.home-facts { display: flex; gap: 8px 26px; flex-wrap: wrap; margin: 0; padding-top: 12px; border-top: 2px dashed var(--paper-line); }
+.home-facts dt { font-size: 12.5px; font-weight: 600; color: var(--paper-soft); }
+.home-facts dd { margin: 0; font: 700 17px/1.3 var(--num); }
+.home-mission #fly { min-height: 66px; font-size: 24px; }
+#home-realism { justify-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: var(--paper-soft); }
+#home-realism b { color: var(--paper-ink); }
+.home-cards { position: absolute; right: max(28px, var(--safe-right)); bottom: max(28px, var(--safe-bottom)); display: flex; align-items: flex-end; gap: 20px; }
+.home-cards button { display: grid; gap: 2px; width: 210px; padding: 10px 12px 12px; border-radius: var(--wobble-sm); box-shadow: var(--sticker); text-align: left; font-weight: 500; transition: transform .15s; }
+.home-cards button:hover { background: #fff; transform: translateY(-3px); }
+.home-cards b { font: 800 17px/1.3 var(--ui); }
+.home-cards small { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--paper-soft); }
+#home-missions { transform: rotate(-1.5deg); }
+#home-daily { padding: 16px 16px 18px; background: var(--sky); transform: rotate(1.2deg); }
+#home-daily.locked { background: #dde4ec; }
+#home-daily > svg { width: 26px; height: 26px; margin-bottom: 4px; }
+#home-daily small { color: var(--paper-ink); }
+#home-daily .daily-best { margin-top: 6px; }
+.map-thumb { display: block; width: 100%; height: 120px; margin-bottom: 6px; border: 2px solid var(--paper-ink); border-radius: 8px 10px 7px 11px; }
+
+/* Peta pilih misi. */
+.mission-map { position: absolute; inset: 0; overflow: clip; background: var(--graph); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mission-map.dragging { cursor: grabbing; }
+.map-zoom { position: absolute; z-index: 3; top: max(20px, var(--safe-top)); right: max(20px, var(--safe-right)); display: grid; gap: 10px; }
+.map-zoom button { box-shadow: var(--sticker); }
+.map-zoom button:disabled { background: #dde4ec; color: #5a647c; }
+.phone .map-zoom { top: 12px; right: max(12px, var(--safe-right)); gap: 8px; }
+.mission-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-pin { position: absolute; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none !important; box-shadow: none; text-align: left; transform: translate(-26px, -50%); }
+.map-pin:active { transform: translate(-26px, calc(-50% + 2px)); box-shadow: none; }
+.map-pin.flip { flex-direction: row-reverse; transform: translate(calc(-100% + 26px), -50%); }
+.map-pin .mission-icon { flex: none; }
+.map-pin.locked .mission-icon { filter: grayscale(1); }
+.map-pin.locked .lock-badge { display: grid; }
+.map-name { padding: 4px 11px; border: 2px solid var(--paper-ink); border-radius: 9px 12px 8px 13px; background: #fff; white-space: nowrap; }
+.map-name b, .map-name small { display: block; line-height: 1.25; }
+.map-name b { font-size: 15px; }
+.map-name small { font-size: 12.5px; font-weight: 600; color: var(--paper-soft); }
+.map-pin:hover .map-name { background: var(--paper-deep); }
+.map-pin.picked { z-index: 2; }
+.map-pin.picked .map-name { background: var(--marker); }
+.map-pin.picked small { color: var(--paper-ink); }
+.menu-box { z-index: 3; }
+#fly:disabled { background: #dde4ec; color: #5a647c; cursor: not-allowed; }
+@media (min-width: 941px) and (min-height: 641px) and (orientation: landscape) { .view-settings .menu-box { width: calc(min(400px, 40vw) + 28px); } }
+@media (orientation: portrait), (max-height: 640px), (max-width: 940px) {
+  .map-name { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .map-pin.picked .mission-icon { outline: 4px solid var(--marker); outline-offset: 2px; }
+}
+
+@media (orientation: portrait) {
+  #menu > .home-main { inset: auto 20px 172px; width: auto; }
+  .home-logo { position: fixed; top: max(20px, var(--safe-top)); left: 20px; width: min(240px, 52vw); }
+  .home-cards { left: 20px; right: 20px; bottom: max(20px, var(--safe-bottom)); align-items: stretch; }
+  .home-cards button { flex: 1; width: auto; }
+  #home-missions { grid-template-columns: 68px 1fr; column-gap: 12px; align-content: center; }
+  .map-thumb { grid-row: 1 / 3; height: 68px; margin: 0; }
+  #home-missions small { display: grid; gap: 0; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .home-cards { gap: 12px; }
+  .home-cards b { font-size: 15px; }
+  .home-mission .menu-label { display: none; }
+}
+@media (orientation: landscape) and (max-width: 940px), (orientation: landscape) and (max-height: 640px) {
+  #menu > .home-main { left: calc(24px + var(--safe-left)); gap: 14px; }
+  .home-logo img { width: 240px; }
+  .home-mission { gap: 10px; padding-top: 16px; }
+  .home-mission .menu-label, .home-summary { display: none; }
+  .home-cards { gap: 14px; }
+  .home-cards button { width: auto; min-width: 140px; }
+  #home-daily { padding: 10px 12px 12px; }
+  .map-thumb, #home-daily > svg, #home-daily small { display: none; }
+}
 
 .menu-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-bottom: 2px solid var(--paper-ink); }
 .menu-tabs button { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 15px; font-weight: 800; color: var(--paper-soft); }
@@ -162,9 +228,9 @@ fieldset { margin: 0; padding: 0; border: 0; }
 #dialog .settings { margin-top: 4px; }
 
 
-/* HP mendatar: panel lebih sempit dan rapat; di halaman awal keterangan kecil disembunyikan. */
-.phone #menu { width: min(48vw, 420px); }
-.phone #menu > header, .phone .scroll-area, .phone #menu > footer { padding-inline: 16px; }
+/* HP mendatar: panel lebih sempit dan rapat. */
+.phone .menu-box { width: min(48vw, 420px); }
+.phone .menu-box > header, .phone .scroll-area, .phone .menu-box > footer { padding-inline: 16px; }
 .phone .menu-panel { gap: 16px; }
 .phone .menu-tabs { margin-top: 4px; }
 .phone .scenarios button { grid-template-columns: 40px 1fr auto; gap: 0 10px; padding: 8px 10px; }
@@ -175,16 +241,39 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .phone .scenarios .summary { font-size: 13px; }
 .phone .paper .daily-card { padding: 10px 14px; gap: 4px; }
 .phone .scribble { top: -12px; font-size: 17px; }
-.phone .home-flight { gap: 6px; padding: 0 16px 2px; }
-.phone .home-flight .menu-label, .phone .home-links small, .phone .home-links svg { display: none; }
-.phone .home-title { gap: 12px; }
-.phone .home-title h1 { font-size: 20px; }
-.phone .home-summary { font-size: 14px; line-height: 1.35; }
-.phone .home-flight #fly { min-height: 48px; }
-.phone .home-links { grid-template-columns: auto auto; justify-content: space-between; padding-block: 0; }
-.phone .home-links button { display: block; min-height: 44px; padding: 0 6px; }
-.phone .home-links b { font-size: 13px; }
 .phone .scribble-arrow, .phone .path-bar { display: none; }
 .phone .path-head { margin-bottom: 0; }
-.phone #menu > header { padding-bottom: 4px; }
-.phone #menu > footer #fly { min-height: 48px; }
+.phone .menu-box > header { padding-bottom: 4px; }
+.phone .menu-box > footer #fly { min-height: 48px; }
+.phone #menu > .home-main { left: calc(16px + var(--safe-left)); width: min(43vw, 340px); gap: 10px; }
+.phone .home-logo img { width: 190px; }
+.phone .home-mission { gap: 8px; padding: 12px 14px 0; }
+.phone .home-mission .menu-label, .phone .home-summary { display: none; }
+.phone .home-title h2 { font-size: 19px; }
+.phone .home-facts { padding-top: 6px; }
+.phone .home-facts dd { font-size: 15px; }
+.phone .home-mission #fly { min-height: 52px; font-size: 21px; }
+.phone .menu-actions { top: 12px; right: max(14px, var(--safe-right)); }
+.phone .home-cards { right: max(14px, var(--safe-right)); bottom: max(14px, var(--safe-bottom)); gap: 14px; }
+.phone #home-daily { padding: 7px 9px 8px; }
+.phone #home-daily .daily-best { margin-top: 0; }
+.phone .home-cards button { width: auto; min-width: 128px; min-height: 44px; padding: 7px 9px 8px; }
+.phone .home-cards b { font-size: 14px; }
+.phone .home-cards small { font-size: 12px; }
+.phone .map-thumb, .phone #home-daily > svg, .phone #home-daily small { display: none; }
+.phone .map-pin { transform: translate(-22px, -50%); min-height: 44px; }
+.phone .map-pin.flip { transform: translate(calc(-100% + 22px), -50%); }
+.phone .map-pin .mission-icon { width: 44px; height: 44px; }
+
+/* Layar kecil: seluruh kotak bergulir, jadi tombol kembali dan tab ditahan di atas. */
+.scenarios button { scroll-margin-block: 16px; }
+@media (max-width: 760px) and (orientation: portrait), (max-height: 480px) {
+  .menu-box > header { position: sticky; top: 0; z-index: 2; background: var(--paper); }
+  .scenarios button { scroll-margin-block: 130px 110px; }
+}
+@media (max-height: 480px) {
+  .view-missions .menu-box > header { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; }
+  .view-missions .menu-box h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .view-missions .menu-tabs { flex: 1; margin: 0; }
+  .scenarios button { scroll-margin-block: 84px 90px; }
+}
