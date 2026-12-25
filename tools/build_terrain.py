@@ -1,6 +1,9 @@
-"""Membangun data/height.png, data/cover.png, dan data/region.json dari data terbuka.
+"""Membangun height.png, cover.png, dan region.json di tools/terrain/ dari data terbuka.
 
-Pakai:  python3 tools/build_terrain.py <folder_unduhan> data/
+Pakai:  python3 tools/build_terrain.py <folder_unduhan> tools/terrain/
+        bun tools/cut_terrain.ts
+Perintah kedua memotong hasilnya menjadi petak di data/ yang dimuat game.
+
 Folder unduhan berisi petak Copernicus DEM GLO-30 (*.tif), ESA WorldCover 2021 (wc_*.tif),
 dan runways.csv dari OurAirports.
 

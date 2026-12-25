@@ -2,14 +2,21 @@
  * Service worker Mengudara: menyimpan halaman, kode, data medan, dan huruf supaya game bisa dibuka tanpa internet.
  * Halaman diambil dari jaringan dulu supaya versi baru langsung terpakai; file lain dari simpanan dulu lalu diperbarui diam-diam.
  */
-const CACHE = 'mengudara-v1';
-const CORE = ['./', 'data/height.png', 'data/cover.png', 'data/region.json', 'manifest.webmanifest', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'mengudara-v2';
+const CORE = ['./', 'data/terrain.json', 'manifest.webmanifest', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 /** Kode dan gaya yang dirujuk halaman, supaya kunjungan pertama pun sudah lengkap untuk luring. */
 async function pageAssets(response) {
   const html = await response.clone().text();
   return [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css|png|svg|webmanifest))"/g)].map((match) => match[1]).filter((url) => !/^https?:/.test(url));
+}
+
+/** Semua petak medan, dengan alamat yang sama seperti yang diminta `TerrainData`. */
+async function terrainFiles(cache) {
+  const { width, height, tile, version } = await (await cache.match('data/terrain.json')).json(), names = ['overview'];
+  for (let row = 0; row * tile < height; row++) for (let column = 0; column * tile < width; column++) names.push(`${row}-${column}`);
+  return names.flatMap((name) => ['height', 'cover'].map((kind) => `data/terrain/${name}-${kind}.png?v=${version}`));
 }
 
 /** Lembar gaya Google Fonts beserta file huruf latinnya. Gagal di sini tidak menggagalkan pemasangan. */
@@ -37,6 +44,7 @@ self.addEventListener('install', (event) => {
     const page = await fetch('./', { cache: 'no-cache' });
     await cache.put('./', page.clone());
     await cache.addAll([...new Set([...CORE.slice(1), ...(await pageAssets(page))])]);
+    await cache.addAll(await terrainFiles(cache));
     await cacheFonts(cache, page);
     await self.skipWaiting();
   })());

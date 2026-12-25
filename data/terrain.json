@@ -1,0 +1,32 @@
+{
+  "lat0": -6.2666,
+  "lon0": 106.891,
+  "metersPerLat": 110582,
+  "metersPerLon": 111020,
+  "latNorth": -5.9,
+  "lonWest": 106.36,
+  "cell": 100,
+  "width": 1798,
+  "height": 1614,
+  "heightStep": 0.2,
+  "tile": 256,
+  "overviewStep": 4,
+  "version": "d9804066",
+  "elevations": {
+    "WIHH": 25,
+    "WICC": 742,
+    "WIII": 6,
+    "WIHP": 61,
+    "WICB": 42,
+    "Jakarta": 6.37,
+    "Bogor": 252.9,
+    "Bandung": 710.16,
+    "Lembang": 1251.97,
+    "G. Gede–Pangrango": 2491.7,
+    "G. Salak": 2001.8,
+    "Tangkuban Perahu": 2049.39,
+    "Waduk Jatiluhur": 102,
+    "Waduk Cirata": 214,
+    "Waduk Saguling": 652.78
+  }
+}

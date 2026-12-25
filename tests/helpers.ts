@@ -19,8 +19,11 @@ import { World } from '../src/world/World.ts';
 export const DT = 1 / 120;
 let world: World | undefined;
 export async function loadWorld() {
-  globalThis.fetch = Object.assign(async (url: string | URL | Request) => new Response(await readFile(new URL(`../${String(url).slice(2)}`, import.meta.url))), { preconnect: () => {} });
-  return (world ??= new World(await TerrainData.load(() => {})));
+  globalThis.fetch = Object.assign(async (url: string | URL | Request) => new Response(await readFile(new URL(`../${String(url).slice(2).split('?')[0]}`, import.meta.url))), { preconnect: () => {} });
+  if (world) return world;
+  const terrain = await TerrainData.load();
+  await terrain.loadAround(0, 0, { radius: Infinity });
+  return (world = new World(terrain));
 }
 
 /** Stik miring untuk mencapai sudut miring tertentu (derajat), seperti pilot yang menggerakkan kemudi sampai sayap pas. */

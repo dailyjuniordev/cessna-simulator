@@ -1,9 +1,10 @@
 /** Medan bertingkat detail: quadtree petak 32×32 yang makin halus di dekat kamera. */
 import * as THREE from 'three';
+import { CoverWindow } from './CoverWindow.ts';
 import { createTerrainMaterial } from './terrainMaterial.ts';
-import type { TerrainData } from '../world/TerrainData.ts';
+import type { TerrainData, TerrainTile } from '../world/TerrainData.ts';
 
-const SEGMENTS = 32, ROOT = 204_800, SMALLEST = 1600, BUILD_PER_FRAME = 5, CACHE_LIMIT = 520;
+const SEGMENTS = 32, SMALLEST = 1600, BUILD_PER_FRAME = 5, CACHE_LIMIT = 520;
 
 export class TerrainMesh {
   readonly terrain: TerrainData;
@@ -12,15 +13,21 @@ export class TerrainMesh {
   readonly group = new THREE.Group();
   private readonly index = createIndex();
   private readonly tiles = new Map<string, THREE.Mesh>();
-  private readonly origin: { x: number; z: number };
+  private readonly cover: CoverWindow;
+  /** Petak terbesar, cukup untuk menutup seluruh wilayah. */
+  private readonly root: { x: number; z: number; size: number };
   private frame = 0;
   private budget = 0;
 
   constructor(terrain: TerrainData, quality: { detail: number }) {
     this.terrain = terrain;
     this.detail = quality.detail;
-    this.material = createTerrainMaterial(terrain);
-    this.origin = { x: (terrain.west + terrain.east - ROOT) / 2, z: (-terrain.north - terrain.south - ROOT) / 2 };
+    this.cover = new CoverWindow(terrain);
+    this.material = createTerrainMaterial(terrain, this.cover);
+    let size = SMALLEST;
+    while (size < Math.max(terrain.east - terrain.west, terrain.north - terrain.south)) size *= 2;
+    this.root = { x: (terrain.west + terrain.east - size) / 2, z: (-terrain.north - terrain.south - size) / 2, size };
+    terrain.onTile((tile) => this.#markStale(tile));
   }
 
   /** @param budget petak baru yang boleh dibuat pada gambar ini */
@@ -28,7 +35,8 @@ export class TerrainMesh {
     this.frame++;
     this.budget = budget;
     for (const tile of this.tiles.values()) tile.visible = false;
-    this.#visit(this.origin.x, this.origin.z, ROOT, eye);
+    this.#visit(this.root.x, this.root.z, this.root.size, eye);
+    this.cover.update(eye);
     this.material.uniforms.uEye.value.copy(eye);
     if (this.tiles.size > CACHE_LIMIT) this.#evict();
   }
@@ -58,12 +66,39 @@ export class TerrainMesh {
       this.budget--;
       tile = this.#build(x, z, size);
       this.tiles.set(key, tile);
+    } else if (tile.userData.isStale && this.budget > 0) {
+      this.budget--;
+      tile.geometry.dispose();
+      tile.geometry = this.#shape(x, z, size);
+      tile.userData.isStale = false;
     }
     tile.userData.frame = this.frame;
     return tile;
   }
 
+  /** Data rinci baru tiba: bentuk yang tadinya memakai peta ringkas dibangun ulang saat giliran. */
+  #markStale({ column, row, grid }: TerrainTile) {
+    const { terrain } = this, west = terrain.west + column * grid.cell, north = -terrain.north + row * grid.cell, { tileSize } = terrain;
+    for (const { userData } of this.tiles.values()) {
+      if (userData.isRough || userData.x > west + tileSize || userData.x + userData.size < west || userData.z > north + tileSize || userData.z + userData.size < north) continue;
+      userData.isStale = true;
+    }
+  }
+
+  /** Jarak antartitik sekasar peta ringkas, jadi petak rinci tidak diperlukan. */
+  #isRough(size: number) { return size / SEGMENTS >= this.terrain.overview.cell; }
+
   #build(x: number, z: number, size: number) {
+    const mesh = new THREE.Mesh(this.#shape(x, z, size), this.material);
+    mesh.position.set(x + size / 2, 0, z + size / 2);
+    mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
+    Object.assign(mesh.userData, { x, z, size, isRough: this.#isRough(size), isStale: false });
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  #shape(x: number, z: number, size: number) {
+    const { terrain } = this, isRough = this.#isRough(size);
     const row = SEGMENTS + 3, step = size / SEGMENTS;
     const positions = new Float32Array(row * row * 3), normals = new Float32Array(row * row * 3);
     const cx = x + size / 2, cz = z + size / 2;
@@ -73,7 +108,7 @@ export class TerrainMesh {
         // Baris terluar adalah rok yang menutup celah antar tingkat detail.
         const isSkirt = i === 0 || j === 0 || i === row - 1 || j === row - 1;
         const px = x + Math.min(Math.max(i - 1, 0), SEGMENTS) * step, pz = z + Math.min(Math.max(j - 1, 0), SEGMENTS) * step;
-        const height = this.terrain.heightAt(-pz, px), normal = this.terrain.normalAt(-pz, px, Math.max(step, 60));
+        const height = isRough ? terrain.roughHeightAt(-pz, px) : terrain.heightAt(-pz, px), normal = terrain.normalAt(-pz, px, Math.max(step, 60), isRough);
         low = Math.min(low, height); high = Math.max(high, height);
         positions[at] = px - cx; positions[at + 1] = height - (isSkirt ? size * 0.03 + 5 : 0); positions[at + 2] = pz - cz;
         normals[at] = normal.y; normals[at + 1] = -normal.z; normals[at + 2] = -normal.x;
@@ -84,11 +119,7 @@ export class TerrainMesh {
     geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
     geometry.setIndex(this.index);
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (low + high) / 2, 0), Math.hypot(size * 0.71, (high - low) / 2 + size * 0.03));
-    const mesh = new THREE.Mesh(geometry, this.material);
-    mesh.position.set(cx, 0, cz);
-    mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
-    this.group.add(mesh);
-    return mesh;
+    return geometry;
   }
 
   #evict() {
