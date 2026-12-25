@@ -20,12 +20,13 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 LAT0, LON0 = -6.2666, 106.8910            # titik acuan: Halim
 M_LAT, M_LON = 110582.0, 111320.0 * math.cos(math.radians(LAT0)) * 1.0033
 CELL = 100.0                               # meter per piksel
-LAT_N, LAT_S, LON_W, LON_E = -5.90, -7.36, 106.36, 107.98
+LAT_N, LAT_S, LON_W, LON_E = -5.90, -8.25, 106.36, 111.70
 HEIGHT_STEP = 0.2
 # Dibulatkan ke 1 m supaya PNG sekitar 0,8 MB lebih kecil. Satuan file tetap 0,2 m, jadi height.png lama dan baru
 # sama-sama benar dengan region.json mana pun (service worker dan CDN bisa sesaat menyajikan campuran keduanya).
 HEIGHT_ROUND = 1.0
-AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB"}
+# Kode seperti di runways.csv. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
+AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB", "WICA", "WICD", "WICM", "WICN", "WAHL", "WAHI", "WARJ", "WARQ", "WARS"}
 FLAT, BLEND = 450.0, 1500.0                # radius rata dan radius peralihan di sekitar landasan
 
 w = int((LON_E - LON_W) * M_LON / CELL)
