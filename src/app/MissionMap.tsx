@@ -1,4 +1,4 @@
-/** Peta Jawa Barat di samping daftar misi: bisa digeser dan diperbesar, dan otomatis menuju misi yang dipilih. */
+/** Peta Jawa di samping daftar misi: bisa digeser dan diperbesar, dan otomatis menuju misi yang dipilih. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lerp } from '../core/math.ts';
 import { reducedMotion } from '../core/motion.ts';
