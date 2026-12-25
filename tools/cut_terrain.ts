@@ -2,7 +2,7 @@
  * Memotong raster medan di tools/terrain/ menjadi petak untuk dimuat game.
  *
  * Pakai:  bun tools/cut_terrain.ts
- * Hasil:  data/terrain.json (skala, ukuran, ketinggian tempat bernama), data/terrain/overview-*.png (seluruh wilayah, 400 m),
+ * Hasil:  data/terrain.json (skala, ukuran, ketinggian tempat bernama), data/terrain/overview-*.png (seluruh wilayah, 800 m),
  *         dan data/terrain/<baris>-<kolom>-*.png (petak 100 m).
  */
 import { mkdir } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { Grid } from '../src/world/Grid.ts';
 import type { TerrainIndex } from '../src/world/TerrainData.ts';
 
 const SOURCE = new URL('./terrain/', import.meta.url), DATA = new URL('../data/', import.meta.url), OUT = new URL('./terrain/', DATA);
-const TILE = 256, OVERVIEW_STEP = 4;
+const TILE = 256, OVERVIEW_STEP = 8;
 
 interface Raster { width: number; height: number; channels: number; data: Uint8Array | Uint16Array }
 

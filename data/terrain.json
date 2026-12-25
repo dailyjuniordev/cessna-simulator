@@ -10,8 +10,8 @@
   "height": 1614,
   "heightStep": 0.2,
   "tile": 256,
-  "overviewStep": 4,
-  "version": "d9804066",
+  "overviewStep": 8,
+  "version": "d6631960",
   "elevations": {
     "WIHH": 25,
     "WICC": 742,

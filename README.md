@@ -111,7 +111,7 @@ Commands go back through `game.act(name)` or `game.operate(change)`. The panel a
 ## Terrain tiles
 
 `tools/build_terrain.py` writes the full rasters to `tools/terrain/`, which are not shipped. `bun tools/cut_terrain.ts` cuts them into what the game loads from `data/`:
-a 400 m overview of the whole region, and 25.6 km tiles at 100 m. The game loads the tiles within 30 km of the aircraft and drops those farther than 90 km.
+an 800 m overview of the whole region, and 25.6 km tiles at 100 m. The game loads the tiles within 30 km of the aircraft and drops those farther than 90 km.
 
 ## Axes and units
 
