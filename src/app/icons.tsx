@@ -17,6 +17,8 @@ const GLYPHS = {
   gauge: <><path className="line" d="M5 18.5a9 9 0 1 1 14 0M12 13.5l4-4.5" /><circle cx="12" cy="13.5" r="2" /></>,
   camera: <><path className="line" d="M8.6 5h6.8l1.4 2.3H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.3a1 1 0 0 1 1-1h3.2z" /><circle className="line" cx="12" cy="13" r="3.3" /></>,
   pause: <><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" /></>,
+  next: <path className="line" d="M9 5.5 15.5 12 9 18.5" />,
+  back: <path className="line" d="M15 5.5 8.5 12l6.5 6.5" />,
 } satisfies Record<string, React.ReactNode>;
 
 export type GlyphName = keyof typeof GLYPHS;
@@ -44,6 +46,7 @@ const MISSION_ICONS: Record<string, { colors: [string, string]; art: React.React
   'wisata-kawah': { colors: ['#ffb8a1', '#c4553b'], art: <><path className="line" d="M2 20 8.5 8l2 2.5h3l2-2.5L22 20z" /><path className="line" d="M10.5 6c0-1.5 1.5-1.5 1.5-3M13.5 6.5c0-1 1-1 1-2.2" /></> },
   'wisata-waduk': { colors: ['#8ed1fc', '#1f7fc4'], art: <path className="line" d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0" /> },
   'wisata-gunung': { colors: ['#ffe27a', '#e58a2b'], art: <><path className="line" d="M2 20 8.5 9l4 6 2.5-3.5L22 20z" /><circle cx="17" cy="6" r="2.6" /></> },
+  harian: { colors: ['#ffd76a', '#f0873a'], art: <><circle cx="12" cy="12" r="4.2" /><path className="line" d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></> },
   bebas: { colors: ['#d8f06a', '#5bb83a'], art: <><circle className="line" cx="12" cy="12" r="9" /><path d="M15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6z" /></> },
 };
 

@@ -47,6 +47,7 @@ export class FlightSetup {
     if (!QUALITY_CHOICES.includes(settings.quality)) settings.quality = DEFAULTS.quality;
     if (!this.isOpen(settings.scenario)) settings.scenario = progress.next ?? 'perdana';
     this.store = new Store({ settings, progressVersion: 0 });
+    this.advance();
   }
 
   get settings() { return this.store.get().settings; }
@@ -55,6 +56,13 @@ export class FlightSetup {
     const settings = { ...this.settings, ...patch };
     save('settings', settings);
     this.store.set({ ...this.store.get(), settings });
+  }
+
+  /** Bila misi terpilih sudah selesai, pilihkan misi jalur belajar berikutnya. Wisata dan terbang bebas tidak diganti. */
+  advance() {
+    const { scenario } = this.settings, { next } = this.progress;
+    const isDone = scenario === DAILY_ID ? this.progress.dailyBest(dateKey(new Date())) !== null : this.progress.stars(scenario) > 0;
+    if (isDone && next) this.update({ scenario: next });
   }
 
   /** Beri tahu menu bahwa kemajuan pemain berubah. */

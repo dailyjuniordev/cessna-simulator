@@ -96,8 +96,8 @@ export class Progress {
     return !stamp;
   }
 
-  /** Tantangan harian terbuka setelah pemain pernah mendarat di misi Mendarat di Halim. */
-  get isDailyUnlocked() { return this.data.unlockAll || this.stars('mendarat') > 0; }
+  /** Tantangan harian terbuka setelah Mendarat di Halim berbintang, atau setelah pernah menyelesaikan tantangan lewat undangan. */
+  get isDailyUnlocked() { return this.data.unlockAll || this.stars('mendarat') > 0 || Object.keys(this.data.daily).length > 0; }
   /** Nilai terbaik tantangan pada tanggal itu, atau null bila belum berhasil. */
   dailyBest(key: string) { return this.data.daily[key] ?? null; }
   /** Rentetan hari berturut-turut; putus bila kemarin dan hari ini sama-sama terlewat. */

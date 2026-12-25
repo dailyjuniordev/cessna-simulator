@@ -48,3 +48,19 @@ test('Undangan membuka tantangan harian tanpa mengubah kemajuan pemain', async (
   assert.equal(setup.isOpen('angin-samping'), false);
   assert.equal(progress.isDailyUnlocked, false);
 });
+
+test('Menu maju ke misi berikutnya setelah misi terpilih selesai', async () => {
+  const progress = new Progress(), setup = new FlightSetup(await loadWorld(), progress);
+  setup.advance();
+  assert.equal(setup.settings.scenario, 'perdana');
+  progress.complete('perdana', { stars: 1 });
+  setup.advance();
+  assert.equal(setup.settings.scenario, 'mendarat');
+  setup.update({ scenario: 'wisata-kawah' });
+  setup.advance();
+  assert.equal(setup.settings.scenario, 'wisata-kawah');
+  progress.recordDaily(dateKey(new Date()), 70);
+  setup.update({ scenario: DAILY_ID });
+  setup.advance();
+  assert.equal(setup.settings.scenario, 'mendarat');
+});
