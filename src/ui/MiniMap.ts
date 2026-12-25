@@ -6,8 +6,6 @@ import type { Simulation } from '../sim/Simulation.ts';
 import type { TerrainData } from '../world/TerrainData.ts';
 import type { World } from '../world/World.ts';
 
-const SKIP = 3;
-
 export class MiniMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly world: World;
@@ -44,7 +42,7 @@ export class MiniMap {
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.fillStyle = THEME.paper; g.fillRect(0, 0, w, h);
     g.imageSmoothingEnabled = true;
-    g.drawImage(this.relief, X(terrain.west), Y(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale);
+    g.drawImage(this.relief, X(terrain.west), Y(terrain.north), terrain.overview.width * terrain.overview.cell * scale, terrain.overview.height * terrain.overview.cell * scale);
     drawGrid(g, w, h, X, Y, x, y, this.rangeNm);
 
     const last = this.trail[this.trail.length - 1];
@@ -167,11 +165,11 @@ function drawScale(g: CanvasRenderingContext2D, right: number, bottom: number, s
 }
 
 /** Relief pastel seperti peta di kertas: warna menurut ketinggian, bayangan bukit tipis, garis kontur, dan garis pantai. */
-function drawRelief(terrain: TerrainData) {
-  const w = Math.floor(terrain.width / SKIP), h = Math.floor(terrain.height / SKIP), canvas = document.createElement('canvas');
+function drawRelief({ overview }: TerrainData) {
+  const { width: w, height: h, heights, cover, step } = overview, canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  const g = canvas.getContext('2d')!, image = g.createImageData(w, h), { heights, cover } = terrain, step = terrain.region.heightStep;
-  const at = (x: number, y: number) => (Math.min(Math.max(y, 0), h - 1) * SKIP * terrain.width) + Math.min(Math.max(x, 0), w - 1) * SKIP;
+  const g = canvas.getContext('2d')!, image = g.createImageData(w, h);
+  const at = (x: number, y: number) => Math.min(Math.max(y, 0), h - 1) * w + Math.min(Math.max(x, 0), w - 1);
   const isWater = (i: number) => cover[i * 3 + 2] > 128;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = at(x, y), o = (y * w + x) * 4, height = heights[i] * step;

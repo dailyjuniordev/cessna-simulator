@@ -151,6 +151,7 @@ export class SceneRenderer {
     this.quality = QUALITY[name];
     this.terrain.detail = this.quality.detail;
     this.scene.remove(this.scenery.group);
+    this.scenery.dispose();
     this.scenery = new Scenery(this.world, this.quality);
     this.scene.add(this.scenery.group);
   }
@@ -159,8 +160,10 @@ export class SceneRenderer {
   setTrail(points: Vec3[] | null) {
     if (this.trail) { this.scene.remove(this.trail); this.trail.geometry.dispose(); (this.trail.material as THREE.Material).dispose(); this.trail = null; }
     if (!points || points.length < 2) return;
-    const geometry = new THREE.BufferGeometry().setFromPoints(points.map((point) => toScene(point)));
+    const geometry = new THREE.BufferGeometry(), start = toScene(points[0]);
+    geometry.setFromPoints(points.map((point) => toScene(point).sub(start)));
     this.trail = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#ffc531', transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
+    this.trail.position.copy(start);
     this.trail.frustumCulled = false;
     this.scene.add(this.trail);
   }
@@ -205,6 +208,7 @@ export class SceneRenderer {
     this.#frameCamera(pose);
 
     const eye = camera.position;
+    this.world.terrain.follow(-eye.z, eye.x);
     this.terrain.update(eye);
     this.terrain.material.uniforms.uTime.value = state.time;
     this.terrain.material.uniforms.uDrift.value.copy(this.clouds.drift).negate();

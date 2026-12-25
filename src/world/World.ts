@@ -40,7 +40,7 @@ export class World {
     this.vors = VORS.map((vor) => ({ ...vor, ...terrain.toLocal(vor.lat, vor.lon) }));
     this.landmarks = LANDMARKS.map((mark) => {
       const at = terrain.toLocal(mark.lat, mark.lon);
-      return { ...mark, ...at, elevation: terrain.heightAt(at.x, at.y) };
+      return { ...mark, ...at, elevation: terrain.elevationOf(mark.name) };
     });
   }
 
@@ -57,7 +57,7 @@ export class World {
     });
     const main = runways[0];
     const x = (main.low.x + main.high.x) / 2, y = (main.low.y + main.high.y) / 2;
-    return { ...airport, runways, x, y, elevation: this.terrain.heightAt(x, y) };
+    return { ...airport, runways, x, y, elevation: this.terrain.elevationOf(airport.code) };
   }
 
   airport(code: string) {
