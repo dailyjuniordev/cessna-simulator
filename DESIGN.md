@@ -6,7 +6,7 @@ Catatan ini menulis ulang arahan yang sudah diberikan pemilik dan keputusan yang
 
 - **Arahan pemilik:** "playful minimalism", dengan aksen gambar tangan (doodle) dan stiker.
 - **Kiasan utama:** papan catatan pilot (kneeboard) di atas kertas berpetak. HUD dan menu adalah stiker yang ditempel di atasnya.
-- **Untuk siapa:** pemula yang ingin belajar terbang di atas Jawa Barat. Mode Realistis tersedia untuk yang sudah mahir.
+- **Untuk siapa:** pemula yang ingin belajar terbang di atas Jawa. Mode Realistis tersedia untuk yang sudah mahir.
 
 Dial: ENERGY 2 / RHYTHM 2 / MOTION 1. Dial ini dibaca dari tampilan yang sekarang dan sudah dikonfirmasi pemilik (2026-12-24).
 - **ENERGY 2:** ramah dan hangat, tapi pemandangan 3D tetap jadi bintangnya.
