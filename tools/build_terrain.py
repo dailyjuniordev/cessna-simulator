@@ -25,8 +25,10 @@ HEIGHT_STEP = 0.2
 # Dibulatkan ke 1 m supaya PNG sekitar 0,8 MB lebih kecil. Satuan file tetap 0,2 m, jadi height.png lama dan baru
 # sama-sama benar dengan region.json mana pun (service worker dan CDN bisa sesaat menyajikan campuran keduanya).
 HEIGHT_ROUND = 1.0
-# Kode seperti di runways.csv. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
+# Kode seperti di runways.csv, yang masih memakai kode lama untuk Semarang, Solo, dan Adisutjipto. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
 AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB", "WICA", "WICD", "WICM", "WICN", "WAHL", "WAHI", "WARJ", "WARQ", "WARS"}
+# Semarang: runways.csv masih memuat landasan lama 1.850 m; ini ambang landasan 2.560 m, sama seperti di src/config/airports.ts.
+RUNWAY_FIXES = {"WARS": {"le_latitude_deg": -6.9623, "le_longitude_deg": 110.3633, "he_latitude_deg": -6.9773, "he_longitude_deg": 110.3810}}
 FLAT, BLEND = 450.0, 1500.0                # radius rata dan radius peralihan di sekitar landasan
 
 w = int((LON_E - LON_W) * M_LON / CELL)
@@ -86,6 +88,7 @@ def flatten_airports(height, water):
     for r in csv.DictReader(open(f"{SRC}/runways.csv")):
         code = r["airport_ident"]
         if code not in AIRPORTS: continue
+        r.update(RUNWAY_FIXES.get(code, {}))
         a, b = [np.array([(float(r[f"{e}_longitude_deg"]) - LON_W) * M_LON, (LAT_N - float(r[f"{e}_latitude_deg"])) * M_LAT]) for e in ("le", "he")]
         d = b - a; t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (d @ d), 0, 1)
         q = np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1])
