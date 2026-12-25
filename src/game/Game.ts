@@ -65,8 +65,8 @@ const GOVERNOR_PERIOD = 1.5, SETTLE_SECONDS = 0.5;
 const autoQuality = (): QualityName => (isTouchDevice() ? 'low' : 'medium');
 /** Ruang untuk label status dan kotak tugas yang sudah mengecil (px). */
 const TASK_ROOM = 70;
-/** Di HP kotak tugas hanya satu baris. */
-const PHONE_TASK_ROOM = 40;
+/** Di HP kotak tugas biasanya dua baris. */
+const PHONE_TASK_ROOM = 56;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
 const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
