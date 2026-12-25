@@ -37,7 +37,8 @@ The game is a PWA. `public/` holds the manifest, the service worker (`sw.js`) an
 as is and copied to the root of `dist/`. Over HTTPS (or on localhost), Chrome shows a **Pasang di perangkat** button in Pengaturan.
 The installed app opens full screen.
 
-- **First visit:** the service worker stores the page, the code, the terrain data (about 4 MB) and the fonts, so the next visit works without internet.
+- **First visit:** the service worker stores the page, the code, the fonts and the terrain overview, so the next visit works without internet.
+- **Terrain tiles:** each tile is stored the first time it is loaded, so offline flights work in areas the player has visited. Tiles are kept per data version and survive a `CACHE` bump.
 - **Updates:** pages come from the network first, so a new deploy is picked up on the next online visit.
 - **Development:** the dev server (`bun run dev`) never registers the service worker.
 - **New cached files:** after changing which files must be cached, bump `CACHE` in `public/sw.js`.

@@ -137,6 +137,8 @@ export class Game {
   alert: { text: string; id: number } | null = null;
   private readonly stats = new FlightStats(track);
   private alertUntil = 0;
+  /** Pemain sudah diberi tahu dalam penerbangan ini bahwa medan di depan belum tersimpan. */
+  private isMissingTerrainTold = false;
   private previewTimer = 0;
   private isSceneHidden = false;
   /** Misi terpilih sudah berganti, tetapi pemandangannya belum dibangun. */
@@ -155,6 +157,11 @@ export class Game {
     this.judge = new LandingJudge(world);
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
+    world.terrain.onMissing = () => {
+      if (this.mode !== 'flying' || this.isMissingTerrainTold) return;
+      this.isMissingTerrainTold = true;
+      this.showAlert('Medan di depan belum tersimpan. Sambungkan internet', 6);
+    };
     this.prepare(this.setup.scenario);
     const debug = isDebug() ? new DebugOverlay(this.view.gl, this.#debugExperiments()) : null;
     this.loop = new FixedLoop({
@@ -268,7 +275,7 @@ export class Game {
     } catch (error) {
       console.warn('Medan gagal dimuat', error);
       this.dialog.open({
-        title: 'Medan gagal dimuat', text: 'Periksa koneksi internet, lalu coba lagi.',
+        title: 'Medan gagal dimuat', text: 'Daerah ini belum tersimpan di perangkatmu. Sambungkan internet, lalu coba lagi.',
         buttons: [['Coba lagi', retry], this.mode === 'menu' ? ['Tutup', () => {}] : ['Menu utama', () => this.toMenu()]],
       });
       return false;
@@ -292,6 +299,7 @@ export class Game {
     this.progress.startFlight();
     this.audio.start();
     this.alert = null;
+    this.isMissingTerrainTold = false;
     this.input.reset();
     this.input.sensitivity = this.setup.settings.keys;
     this.mode = 'flying';

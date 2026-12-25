@@ -7,6 +7,16 @@ interface InstallPromptEvent extends Event { prompt: () => Promise<void>; userCh
 export const installState = new Store({ canInstall: false });
 let deferred: InstallPromptEvent | null = null;
 
+/** Jeda supaya petak yang sedang diunduh saat service worker mulai bekerja ikut tercatat. */
+const STORE_DELAY = 4000;
+
+/** Petak medan yang dimuat sebelum service worker bekerja belum tersimpan untuk luring. Minta sekali lagi lewat service worker; isinya biasanya masih di cache HTTP. */
+function storeLoadedTiles() {
+  setTimeout(() => {
+    for (const { name } of performance.getEntriesByType('resource')) if (name.includes('/data/terrain/')) fetch(name).catch(() => {});
+  }, STORE_DELAY);
+}
+
 /** Pasang manifest dan service worker. Dilewati di server pengembangan (HMR) dan di pratinjau tertanam. */
 export function setupPwa() {
   const isPreview = 'claude' in window;
@@ -22,6 +32,7 @@ export function setupPwa() {
   });
   window.addEventListener('appinstalled', () => { deferred = null; installState.set({ canInstall: false }); });
   if (import.meta.hot || isPreview || !('serviceWorker' in navigator) || !isSecureContext) return;
+  navigator.serviceWorker.addEventListener('controllerchange', storeLoadedTiles);
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Service worker gagal dipasang', error)); });
 }
 
