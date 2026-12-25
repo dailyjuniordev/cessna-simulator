@@ -1,5 +1,6 @@
 /** Titik masuk: muat data medan, bangun dunia, lalu buka menu. */
 import { Game } from './game/Game.ts';
+import { invitedDate } from './game/daily.ts';
 import { TerrainData } from './world/TerrainData.ts';
 import { World } from './world/World.ts';
 import { $ } from './core/dom.ts';
@@ -38,6 +39,8 @@ async function boot(saved: GameSnapshot | null | undefined) {
     $('#loading').hidden = true;
     if (location.hostname === 'localhost') Object.assign(window, { game });
     hot?.snapshot?.(() => game.snapshot());
+    const date = invitedDate(location.search);
+    if (date && !saved) game.invite(date);
     game.restore(saved ?? null);
   } catch (error) {
     console.error(error);

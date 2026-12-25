@@ -20,6 +20,24 @@ export function previousDay(key: string) {
   return dateKey(new Date(y, m - 1, d - 1));
 }
 
+/** Tanggal pendek dari kunci YYYY-MM-DD, misalnya "25 Des". */
+export const shortDate = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+const LINK_PARAM = 'tantangan';
+
+/** Tautan yang membuka tantangan harian. Tanggalnya ikut supaya penerima tahu bila tantangannya sudah berganti. */
+export function dailyLink(url: string, key: string) {
+  const link = new URL(url);
+  link.searchParams.set(LINK_PARAM, key);
+  return link.href;
+}
+
+/** Tanggal tantangan dari alamat halaman, atau null bila halaman tidak dibuka lewat tautan tantangan. */
+export function invitedDate(search: string) {
+  const key = new URLSearchParams(search).get(LINK_PARAM);
+  return key && /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+}
+
 /** Benih bilangan bulat dari teks (FNV-1a). */
 function seedOf(text: string) {
   let hash = 0x811c9dc5;
