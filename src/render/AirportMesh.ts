@@ -101,14 +101,40 @@ export class AirportMesh {
     }
   }
 
+  /** Bebaskan memori kartu grafis. */
+  dispose() {
+    this.group.traverse((item) => {
+      if (!(item instanceof THREE.Mesh || item instanceof THREE.Points)) return;
+      item.geometry.dispose();
+      item.material.map?.dispose();
+      item.material.dispose();
+    });
+  }
+
   setNight(night: number) { this.night = night; this.materials.lights.size = 2 + 5 * night; }
 }
 
+/**
+ * Campur kabut sebelum pemetaan warna, sama seperti medan. Bawaan Three.js mencampurnya sesudah itu,
+ * sehingga bandara yang jauh menjadi bercak pucat yang tidak pernah hilang di balik kabut.
+ * `fogColor` datang dalam sRGB karena dunia digambar langsung ke layar, jadi dikembalikan ke linear dulu.
+ */
+const HAZE = `
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, sRGBTransferEOTF(vec4(fogColor, 1.)).rgb, 1. - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
+  #include <tonemapping_fragment>`;
+
+function fadeLikeTerrain<T extends THREE.Material>(material: T) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', HAZE);
+  };
+  return material;
+}
+
 function createMaterials() {
-  const ground = (factor: number) => new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -factor, polygonOffsetUnits: -factor * 4 });
+  const ground = (factor: number) => fadeLikeTerrain(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -factor, polygonOffsetUnits: -factor * 4 }));
   const dot = circleTexture();
   return {
-    pavement: ground(2), paint: ground(5), building: createMarkerMaterial({ vertexColors: true }),
+    pavement: ground(2), paint: ground(5), building: fadeLikeTerrain(createMarkerMaterial({ vertexColors: true })),
     lights: new THREE.PointsMaterial({ vertexColors: true, size: 3, sizeAttenuation: false, transparent: true, map: dot, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
     papi: new THREE.PointsMaterial({ vertexColors: true, size: 7, sizeAttenuation: false, transparent: true, map: dot, depthWrite: false, fog: false, toneMapped: false }),
   };

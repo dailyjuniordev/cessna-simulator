@@ -198,7 +198,7 @@ export class Game {
       hide('Tanpa awan', () => [view.clouds.group]),
       hide('Tanpa tinta', inkMaterials),
       hide('Tanpa medan', () => [view.terrain.group]),
-      hide('Tanpa gedung', () => [view.scenery.group, ...view.airports.map((airport) => airport.group)]),
+      hide('Tanpa gedung', () => [view.scenery.group, view.airports.group]),
       { label: 'Resolusi 50%', toggle: () => {
         this.#fixedResolution = this.#fixedResolution === null ? 0.5 : null;
         this.governor.resolution = this.#fixedResolution ?? 1;
