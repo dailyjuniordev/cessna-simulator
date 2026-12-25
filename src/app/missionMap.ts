@@ -33,7 +33,7 @@ export function missionPlaces(world: World): Place[] {
   ];
 }
 
-/** Tempat misi terpilih. Tantangan harian dan terbang bebas memakai pin bandaranya, bila ada. */
+/** Tempat misi terpilih. Tantangan harian memakai pin bandaranya, bila ada. */
 export function pickedPlace(scenario: Scenario, places: Place[]): Place | undefined {
   return places.find((place) => place.missions.some((mission) => mission.id === scenario.id)) ?? places.find((place) => place.airport === scenario.start.airport);
 }
@@ -96,21 +96,50 @@ export function spreadPins(pins: Array<{ x: number; y: number }>, gap: number) {
 }
 
 export interface Tag { x: number; y: number; width: number; isFlipped: boolean }
-const ICON_HALF = 26, TAG_GAP = 10, TAG_HALF_HEIGHT = 22;
+interface Box { left: number; right: number; top: number; bottom: number }
+/** Ukuran tanda di peta (px): setengah lebar dan tinggi gambarnya, jarak ke nama, dan setengah tinggi namanya. */
+const PIN = { half: 26, high: 27, gap: 10, tall: 22 }, DOT = { half: 12, high: 11, gap: 2, tall: 11 };
+
+const markBox = ({ x, y }: Tag, { half, high }: typeof PIN): Box => ({ left: x - half, right: x + half, top: y - high, bottom: y + high });
+function nameBox({ x, y, width, isFlipped }: Tag, { half, gap, tall }: typeof PIN): Box {
+  const left = isFlipped ? x - half - gap - width : x + half + gap;
+  return { left, right: left + width, top: y - tall, bottom: y + tall };
+}
+const isCovered = (box: Box, others: Box[]) => others.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
 
 /**
  * Tentukan nama pin mana yang muat tanpa menutupi pin atau nama lain. Pin yang tidak muat tampil tanpa nama.
  * @param first indeks pin yang namanya selalu tampil
  */
 export function roomForNames(tags: Tag[], first = -1): boolean[] {
-  const shown = tags.map(() => false), taken: Array<{ left: number; right: number; y: number; owner: number }> = tags.map(({ x, y }, owner) => ({ left: x - ICON_HALF, right: x + ICON_HALF, y, owner }));
+  const shown = tags.map(() => false), marks = tags.map((tag) => markBox(tag, PIN)), names: Box[] = [];
   const order = tags.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
   for (const i of order) {
-    const { x, y, width, isFlipped } = tags[i], left = isFlipped ? x - ICON_HALF - TAG_GAP - width : x + ICON_HALF + TAG_GAP, right = left + width;
-    const isBlocked = taken.some((box) => box.owner !== i && left < box.right && right > box.left && Math.abs(box.y - y) < TAG_HALF_HEIGHT * 2);
-    if (isBlocked && i !== first) continue;
+    const box = nameBox(tags[i], PIN);
+    if (i !== first && isCovered(box, [...marks.filter((_, owner) => owner !== i), ...names])) continue;
     shown[i] = true;
-    taken.push({ left, right, y, owner: i });
+    names.push(box);
   }
   return shown;
+}
+
+/** Bandara yang tidak punya pin misi; di peta tampil sebagai tanda kecil. */
+export function otherAirports(world: World, places: Place[]) {
+  return world.airports.filter((airport) => !places.some((place) => place.airport === airport.code));
+}
+
+/** Tentukan tanda bandara yang tidak tertutup pin misi, namanya, atau tanda lain, lalu nama mana yang masih muat. */
+export function placeAirports(dots: Tag[], pins: Tag[], named: boolean[]): Array<{ isShown: boolean; isNamed: boolean }> {
+  const taken = pins.flatMap((pin, i) => (named[i] ? [markBox(pin, PIN), nameBox(pin, PIN)] : [markBox(pin, PIN)]));
+  const shown = dots.map((dot) => {
+    const box = markBox(dot, DOT);
+    if (isCovered(box, taken)) return false;
+    taken.push(box);
+    return true;
+  });
+  return dots.map((dot, i) => {
+    const box = nameBox(dot, DOT), isNamed = shown[i] && !isCovered(box, taken);
+    if (isNamed) taken.push(box);
+    return { isShown: shown[i], isNamed };
+  });
 }
