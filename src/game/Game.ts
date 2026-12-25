@@ -19,6 +19,7 @@ import type { ViewId } from '../render/CameraRig.ts';
 import type { SimEvent, SimSnapshot } from '../sim/Simulation.ts';
 import type { MarkerTarget } from '../render/RunwayMarker.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
+import { reducedMotion } from '../core/motion.ts';
 import { blendPose, copyPose } from '../sim/pose.ts';
 import { Store } from '../core/Store.ts';
 import { readUiState } from './uiState.ts';
@@ -74,10 +75,11 @@ const TASK_ROOM = 70;
 /** Di HP kotak tugas biasanya dua baris. */
 const PHONE_TASK_ROOM = 56;
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
+/** Sudut kamera di menu: dari depan samping, supaya hidung dan baling-baling terlihat. */
+const MENU_LOOK = { yaw: 2.45, pitch: -0.05, zoom: 1.25 };
 const PREVIEW_DELAY = 250;
 /** Jeda antar kiriman keadaan ke antarmuka React (detik). */
 const UI_INTERVAL = 0.1;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const createCanvas = (id: string, label: string) => Object.assign(document.createElement('canvas'), { id, ariaLabel: label });
 
 /** Data polos untuk melanjutkan penerbangan setelah halaman diperbarui. */
@@ -136,6 +138,9 @@ export class Game {
   private readonly stats = new FlightStats(track);
   private alertUntil = 0;
   private previewTimer = 0;
+  private isSceneHidden = false;
+  /** Misi terpilih sudah berganti, tetapi pemandangannya belum dibangun. */
+  private isSceneStale = false;
 
   constructor(world: World) {
     this.world = world;
@@ -204,6 +209,7 @@ export class Game {
 
   /** Susun simulasi dan pemandangan untuk satu misi; dipakai menu dan awal penerbangan. */
   prepare(scenario: Scenario) {
+    this.isSceneStale = false;
     this.scenario = scenario;
     this.weather = typeof scenario.weather === 'string' ? WEATHER[scenario.weather] : scenario.weather;
     this.world.isWet = this.weather.rain > 0.3;
@@ -226,6 +232,7 @@ export class Game {
     this.view.setQuality(this.governor.level);
     this.view.setConditions(scenario.hour, this.weather);
     this.view.rig.setView('chase');
+    if (this.mode === 'menu') Object.assign(this.view.rig.look, MENU_LOOK);
     this.view.prepare(this.sim);
     this.#restartFrames();
   }
@@ -346,16 +353,33 @@ export class Game {
     }
     if (patch.free) {
       clearTimeout(this.previewTimer);
-      this.previewTimer = window.setTimeout(() => { if (this.mode === 'menu') this.prepare(this.setup.scenario); }, PREVIEW_DELAY);
+      this.previewTimer = window.setTimeout(() => this.#preview(), PREVIEW_DELAY);
     }
   }
 
   /** Pilih misi di menu. Mengembalikan false bila misi masih terkunci. */
   pick(id: string) {
     if (!this.setup.isOpen(id)) return false;
+    if (id === this.setup.settings.scenario) return true;
     this.setup.update({ scenario: id });
-    this.prepare(this.setup.scenario);
+    this.#preview();
     return true;
+  }
+
+  /** Bangun pemandangan misi terpilih, atau tunda selama tertutup peta. */
+  #preview() {
+    if (this.mode !== 'menu') return;
+    if (this.isSceneHidden) this.isSceneStale = true;
+    else this.prepare(this.setup.scenario);
+  }
+
+  /** Peta pilih misi menutup seluruh pemandangan, jadi selama itu pemandangan tidak perlu digambar. */
+  hideScene(isHidden: boolean) {
+    if (isHidden === this.isSceneHidden) return;
+    this.isSceneHidden = isHidden;
+    if (isHidden) return;
+    if (this.isSceneStale) this.#preview();
+    this.#restartFrames();
   }
 
   unlockAll() { this.progress.unlockAll(); this.setup.progressChanged(); }
@@ -594,6 +618,7 @@ export class Game {
   };
 
   #render(dt: number, blend: number) {
+    if (this.mode === 'menu' && this.isSceneHidden) { this.#publish(dt); return; }
     if (this.replay) this.#playReplay(this.replay.player, this.replay.saved, dt);
     else this.#renderFlight(dt, blend);
     this.#publish(dt);
@@ -715,12 +740,12 @@ export class Game {
     const { covered } = this.view, isPortrait = innerWidth < innerHeight;
     const isTouch = document.body.classList.contains('touch');
     const topbarBottom = document.getElementById('topbar')?.getBoundingClientRect().bottom ?? 0;
-    const deck = document.getElementById('deck'), menu = document.getElementById('menu');
+    const deck = document.getElementById('deck'), menu = document.querySelector('#menu .menu-cover')?.getBoundingClientRect();
     document.body.style.setProperty('--hud-bottom', `${Math.round(topbarBottom)}px`);
     if (deck) document.body.style.setProperty('--deck-top', `${Math.round(deck.getBoundingClientRect().top)}px`);
     covered.left = 0; covered.bottom = 0; covered.top = 0;
     const isOverlay = Boolean(deck?.classList.contains('compact')) && !isTouch;
-    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu?.offsetHeight ?? 0; else covered.left = menu?.offsetWidth ?? 0; } else if (!isOverlay) covered.bottom = deck?.offsetHeight ?? 0;
+    if (this.mode === 'menu') { if (isPortrait) covered.bottom = menu ? innerHeight - menu.top : 0; else covered.left = menu?.right ?? 0; } else if (!isOverlay) covered.bottom = deck?.offsetHeight ?? 0;
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
     if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.

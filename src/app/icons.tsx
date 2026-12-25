@@ -17,6 +17,9 @@ const GLYPHS = {
   gauge: <><path className="line" d="M5 18.5a9 9 0 1 1 14 0M12 13.5l4-4.5" /><circle cx="12" cy="13.5" r="2" /></>,
   camera: <><path className="line" d="M8.6 5h6.8l1.4 2.3H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.3a1 1 0 0 1 1-1h3.2z" /><circle className="line" cx="12" cy="13" r="3.3" /></>,
   pause: <><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" /></>,
+  plus: <path className="line" d="M12 5v14M5 12h14" />,
+  minus: <path className="line" d="M5 12h14" />,
+  whole: <path className="line" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   next: <path className="line" d="M9 5.5 15.5 12 9 18.5" />,
   back: <path className="line" d="M15 5.5 8.5 12l6.5 6.5" />,
 } satisfies Record<string, React.ReactNode>;

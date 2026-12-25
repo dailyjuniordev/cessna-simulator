@@ -71,6 +71,7 @@ export class SceneRenderer {
   clouds: Clouds;
   /** Percobaan ?debug: lewati gambar 3D untuk melihat apakah fps dibatasi perangkat. */
   isDrawingOff = false;
+  private fitted = { width: 0, height: 0, pixelRatio: 0 };
   rain: Rain;
   /** Garis jalur pesawat saat siaran ulang. */
   private trail: THREE.Line | null = null;
@@ -152,7 +153,6 @@ export class SceneRenderer {
     this.scene.remove(this.scenery.group);
     this.scenery = new Scenery(this.world, this.quality);
     this.scene.add(this.scenery.group);
-    this.resize(this.width, this.height);
   }
 
   /** Tampilkan jalur terbang (koordinat simulasi), atau hapus dengan `null`. */
@@ -172,25 +172,24 @@ export class SceneRenderer {
     this.scenery.update(eye, 1000);
   }
 
-  resize(width: number, height: number) {
-    const pixelRatio = Math.min(window.devicePixelRatio, this.quality.pixelRatio) * this.resolution;
-    // Mengubah ukuran mengosongkan kanvas, jadi lewati bila tidak ada yang berubah.
-    if (width === this.width && height === this.height && pixelRatio === this.gl.getPixelRatio()) return;
-    this.width = Math.max(width, 1); this.height = Math.max(height, 1);
+  /** Catat ukuran baru. Kanvas baru diubah saat menggambar, karena mengubahnya mengosongkan gambar dan tampak sebagai kedipan. */
+  resize(width: number, height: number) { this.width = Math.max(width, 1); this.height = Math.max(height, 1); }
+
+  #fitCanvas() {
+    const pixelRatio = Math.min(window.devicePixelRatio, this.quality.pixelRatio) * this.resolution, { fitted } = this;
+    if (fitted.width === this.width && fitted.height === this.height && fitted.pixelRatio === pixelRatio) return;
+    this.fitted = { width: this.width, height: this.height, pixelRatio };
     this.gl.setPixelRatio(pixelRatio);
     this.gl.setSize(this.width, this.height, false);
   }
 
   /** @param scale bagian dari resolusi penuh, diatur `FrameGovernor` */
-  setResolution(scale: number) {
-    if (scale === this.resolution) return;
-    this.resolution = scale;
-    this.resize(this.width, this.height);
-  }
+  setResolution(scale: number) { this.resolution = scale; }
 
   /** @param pose posisi dan arah yang digambar, bisa di antara dua langkah fisika */
   render(sim: Simulation, dt: number, pose: Pose = sim.state) {
     const { state, controls } = sim, { rig, aircraft } = this, { camera } = rig;
+    this.#fitCanvas();
     toScene(pose.position, aircraft.root.position);
     quatToScene(pose.attitude, aircraft.root.quaternion);
     aircraft.update(state, controls, dt);
