@@ -61,6 +61,15 @@ export function Menu() {
     if (!game.pick(id)) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`#mission-${id}`)?.click());
   };
 
+  /** Terbang bebas dari bandara yang diketuk di peta. Landasan yang sudah dipilih di bandara itu tidak diganti. */
+  const pickAirport = (code: string) => {
+    const { free } = game.setup.settings;
+    setTab('free');
+    if (!free.runway.startsWith(`${code} `)) game.configure({ free: { ...free, runway: `${code} ${game.world.airport(code).runways[0].low.id}` } });
+    game.pick('bebas');
+    scrollToTop();
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || view === 'home') return;
     event.preventDefault();
@@ -90,7 +99,7 @@ export function Menu() {
           </div>
         </>
       )}
-      {view === 'missions' && <MissionMap onPick={pickPin} />}
+      {view === 'missions' && <MissionMap onPick={pickPin} onAirport={pickAirport} />}
       {view === 'missions' && (
         <div className="menu-box menu-cover">
           <header>

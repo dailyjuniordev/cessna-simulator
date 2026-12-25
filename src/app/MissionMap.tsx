@@ -6,7 +6,7 @@ import type { MiniMap } from '../ui/MiniMap.ts';
 import type { World } from '../world/World.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { clampView, focusScale, missionPlaces, missionRoute, pickedPlace, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
 import type { Area, MapFit, MapView, Place, Point } from './missionMap.ts';
 
 const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
@@ -22,6 +22,9 @@ const GRID = 44;
 const PIN_GAP = 52;
 /** Perkiraan lebar nama pin (px): per huruf, ditambah bingkainya. */
 const LETTER = 8.4, TAG_FRAME = 26;
+/** Sama dengan syarat di menu.css: di layar kecil pin misi tampil tanpa nama. */
+const SMALL_SCREEN = '(orientation: portrait), (max-height: 640px), (max-width: 940px)';
+const AIRPORT_LETTER = 7.4, AIRPORT_FRAME = 6;
 
 /** Gambar relief, petak kertas, lalu rute. */
 function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { scale, toX, toY }: MapFit, route: Point[]) {
@@ -45,18 +48,23 @@ function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { sc
   }
 }
 
-/** @param onPick dipanggil dengan id misi di pin yang diketuk; misi itu bisa saja masih terkunci */
-export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
+/**
+ * @param onPick dipanggil dengan id misi di pin yang diketuk; misi itu bisa saja masih terkunci
+ * @param onAirport dipanggil dengan kode bandara tanpa misi yang diketuk
+ */
+export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void; onAirport: (code: string) => void }) {
   const { map, progress, setup, world } = useGame(), { settings } = useSetup();
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const [area, setArea] = useState<Area | null>(null);
   const [view, setView] = useState<MapView | null>(null);
   const latest = useRef<{ area: Area | null; view: MapView | null }>({ area, view }), frame = useRef(0);
   latest.current = { area, view };
-  const places = useMemo(() => missionPlaces(world), [world]);
-  const { scenario } = setup, pickedId = pickedPlace(scenario, places)?.id;
+  const { scenario } = setup, isFree = scenario.id === 'bebas';
+  /** Saat terbang bebas, peta hanya menampilkan bandara. */
+  const places = useMemo(() => (isFree ? [] : missionPlaces(world)), [isFree, world]), airports = useMemo(() => otherAirports(world, places), [world, places]);
+  const pickedId = pickedPlace(scenario, places)?.id;
   const route = useMemo(() => missionRoute(scenario, world), [scenario, world]);
-  const home = useMemo(() => area && viewOf(places.map((place) => place.at), area), [area, places]);
+  const home = useMemo(() => area && viewOf([...missionPlaces(world).map((place) => place.at), ...world.airports], area), [area, world]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -168,7 +176,17 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
   const zoomBy = (factor: number) => { if (view) glide({ ...view, scale: view.scale * factor }); };
   const spots = fit && spreadPins(places.map(({ at }) => ({ x: fit.toX(at.y), y: fit.toY(at.x) })), PIN_GAP);
   const isFlipped = (x: number) => area !== null && x > area.width * 0.7;
-  const named = spots && roomForNames(spots.map(({ x, y }, i) => ({ x, y, width: places[i].name.length * LETTER + TAG_FRAME, isFlipped: isFlipped(x) })), places.findIndex((place) => place.id === pickedId));
+  const start = !pickedId && fit && area && world.airport(scenario.start.airport);
+  const isSmall = matchMedia(SMALL_SCREEN).matches;
+  const pinTag = (x: number, y: number, name: string) => ({ x, y, width: isSmall ? 0 : name.length * LETTER + TAG_FRAME, isFlipped: isFlipped(x) });
+  const tags = spots?.map(({ x, y }, i) => pinTag(x, y, places[i].name));
+  if (tags && start) tags.push({ ...pinTag(fit.toX(start.y), fit.toY(start.x), start.name.length > scenario.name.length ? start.name : scenario.name), isFlipped: false });
+  const named = tags && roomForNames(tags, start ? tags.length - 1 : places.findIndex((place) => place.id === pickedId));
+  const dots = fit && airports.filter((airport) => airport !== start).map((airport) => {
+    const x = fit.toX(airport.y), y = fit.toY(airport.x), width = airport.name.length * AIRPORT_LETTER + AIRPORT_FRAME;
+    return { airport, x, y, width, isFlipped: area !== null && x + width > area.width - area.inset.right };
+  });
+  const dotRoom = dots && tags && named && placeAirports(dots, tags, named);
   const pins = spots && named && places.map((place, i) => {
     const { x, y } = spots[i], { missions } = place, isPicked = place.id === pickedId;
     const isLocked = !isPicked && missions.every((mission) => !progress.isUnlocked(mission.id));
@@ -182,11 +200,17 @@ export function MissionMap({ onPick }: { onPick: (id: string) => void }) {
       </button>
     );
   });
-  const start = !pickedId && fit && area && world.airport(scenario.start.airport);
 
   return (
     <div className="mission-map" ref={root}>
       <canvas ref={canvas} aria-hidden="true" />
+      {dotRoom && dots.map(({ airport, x, y, isFlipped }, i) => dotRoom[i].isShown && (
+        <button key={airport.code} id={`airport-${airport.code}`} type="button" aria-label={`Terbang bebas dari ${airport.name}, ${airport.city}`} title={`${airport.name}, ${airport.city}`} style={{ left: x, top: y }}
+          className={`map-airport${isFlipped ? ' flip' : ''}`} onClick={() => onAirport(airport.code)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible') && view) glide({ x: airport.x, y: airport.y, scale: view.scale }); }}>
+          <i style={{ rotate: `${airport.runways[0].low.headingDeg}deg` }} />
+          {dotRoom[i].isNamed && <span>{airport.name}</span>}
+        </button>
+      ))}
       {pins}
       {start && (
         <p className="map-pin picked" style={{ left: fit.toX(start.y), top: fit.toY(start.x) }}>
