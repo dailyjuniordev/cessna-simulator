@@ -226,6 +226,26 @@ export const SCENARIOS: Scenario[] = [
     finish: 'Kamu sudah melewati Bogor, Gunung Salak, dan Gede–Pangrango. Turun pelan-pelan ke utara kalau mau mendarat di Halim.',
   },
   {
+    id: 'wisata-merapi', isTour: true, name: 'Merapi dan Merbabu', summary: 'Melintasi puncak Merapi dan Merbabu saat pagi, lalu ke danau Rawa Pening. Waktu bisa dipercepat.', minutes: 10,
+    start: { place: 'air', airport: 'WAHH', runway: '09', at: { lat: -7.625, lon: 110.425 }, altitudeFt: 11200, headingDeg: 14, speedKt: 95, throttle: 1 }, hour: 6.8, weather: TOUR_WEATHER, fuel: 40, passengers: 1,
+    steps: [
+      visit('G. Merapi', 'Terbang ke arah 015 menuju puncak Merapi. Tahan 11.200 kaki'),
+      visit('G. Merbabu', 'Belok sedikit ke kiri, ke utara, menuju Merbabu. Puncaknya 10.200 kaki, jadi tahan 11.200 kaki'),
+      visit('Rawa Pening', 'Terus ke utara menuju danau Rawa Pening'),
+    ],
+    finish: 'Kamu sudah melewati Merapi, Merbabu, dan Rawa Pening. Bandara Semarang ada di utara kalau mau mendarat.',
+  },
+  {
+    id: 'wisata-pesisir', isTour: true, name: 'Pangandaran ke Cilacap', summary: 'Menyusuri pantai selatan: semenanjung Pangandaran, laguna Segara Anakan, lalu Cilacap. Waktu bisa dipercepat.', minutes: 13,
+    start: { place: 'air', airport: 'WICN', runway: '07', at: { lat: -7.665, lon: 108.56 }, altitudeFt: 2500, headingDeg: 112, speedKt: 100, throttle: 0.7 }, hour: 16.3, weather: TOUR_WEATHER, fuel: 40, passengers: 2,
+    steps: [
+      visit('Pangandaran', 'Terbang ke arah 110 menuju semenanjung Pangandaran. Tahan 2.500 kaki'),
+      visit('Segara Anakan', 'Belok kiri ke arah 085 menuju laguna Segara Anakan'),
+      visit('Cilacap', 'Belok kanan ke arah 105. Pulau Nusakambangan ada di kanan sampai Cilacap'),
+    ],
+    finish: 'Kamu sudah menyusuri Pangandaran, Segara Anakan, dan Cilacap. Bandara Tunggul Wulung ada di utara kalau mau mendarat.',
+  },
+  {
     id: 'bebas', name: 'Terbang bebas', summary: 'Pilih bandara, jam, cuaca, muatan, dan cara mulai sendiri.', minutes: null,
     start: { place: 'runway', airport: 'WIHH', runway: '24' }, hour: 9, weather: 'cerah', fuel: 40, passengers: 0, steps: [],
   },
