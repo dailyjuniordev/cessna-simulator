@@ -91,7 +91,7 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
           {canInstall && (
             <div className="setting">
               <button type="button" className="settings-button" onClick={() => void install()}>Pasang di perangkat</button>
-              <p className="note">Mengudara bisa dibuka seperti aplikasi dan dimainkan tanpa internet.</p>
+              <p className="note">Mengudara bisa dibuka seperti aplikasi dan dimainkan tanpa internet di daerah yang pernah kamu kunjungi.</p>
             </div>
           )}
           {isStatsAvailable && (

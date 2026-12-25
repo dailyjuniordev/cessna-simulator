@@ -37,7 +37,8 @@ async function boot(saved: GameSnapshot | null | undefined) {
     await Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
     await new Promise((done) => setTimeout(done, 30)); // beri layar kesempatan memperbarui teks
     const game = new Game(new World(terrain));
-    await game.loadStart((fraction) => showProgress(0.2 + 0.8 * fraction));
+    // Tanpa petak awal, menu tetap bisa dibuka dengan peta ringkas.
+    await game.loadStart((fraction) => showProgress(0.2 + 0.8 * fraction)).catch((error) => console.warn('Medan misi belum termuat', error));
     game.start();
     mountUi(game, $('#ui-root'));
     $('#loading').hidden = true;

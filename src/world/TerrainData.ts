@@ -59,6 +59,8 @@ export class TerrainData {
   private readonly pending = new Map<number, Promise<void>>();
   private readonly failedAt = new Map<number, number>();
   private readonly listeners = new Set<(tile: TerrainTile) => void>();
+  /** Dipanggil saat petak di sekitar pesawat gagal dimuat. */
+  onMissing = () => {};
   private followed = { x: Infinity, y: Infinity, at: 0 };
 
   static async load() {
@@ -154,7 +156,7 @@ export class TerrainData {
     this.followed = { x, y, at: now };
     for (const id of this.#near(x, y, DETAIL_RADIUS)) {
       if (this.tiles.has(id) || now - (this.failedAt.get(id) ?? -Infinity) < RETRY_AFTER) continue;
-      this.#load(id).catch((error) => { this.failedAt.set(id, performance.now()); console.warn('Petak medan belum termuat', error); });
+      this.#load(id).catch((error) => { this.failedAt.set(id, performance.now()); console.warn('Petak medan belum termuat', error); this.onMissing(); });
     }
     const kept = new Set(this.#near(x, y, KEEP_RADIUS));
     for (const id of this.tiles.keys()) if (!kept.has(id)) this.tiles.delete(id);
