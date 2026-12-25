@@ -1,5 +1,5 @@
 /**
- * Checklist berurutan seperti POH C172S, yang memeriksa dirinya sendiri dari keadaan pesawat.
+ * Checklist berurutan seperti buku manual (POH) pesawat latih, yang memeriksa dirinya sendiri dari keadaan pesawat.
  * Urutan larik adalah urutan penerbangan; `phase` menyatakan kapan checklist itu berlaku.
  */
 import { PRIME, isFlooded, isMixtureForPower } from '../sim/powerplant.ts';

@@ -9,7 +9,7 @@ export function RotatePrompt() {
         <circle className="rotate-dot" cx="60" cy="89" r="3" />
       </svg>
       <h2>Putar HP ke mendatar</h2>
-      <p>Langit Priangan dimainkan dalam posisi mendatar supaya pemandangan dan kemudi muat di layar.</p>
+      <p>Mengudara dimainkan dalam posisi mendatar supaya pemandangan dan kemudi muat di layar.</p>
     </section>
   );
 }

@@ -1,9 +1,9 @@
 /**
- * Service worker Langit Priangan: menyimpan halaman, kode, data medan, dan huruf supaya game bisa dibuka tanpa internet.
+ * Service worker Mengudara: menyimpan halaman, kode, data medan, dan huruf supaya game bisa dibuka tanpa internet.
  * Halaman diambil dari jaringan dulu supaya versi baru langsung terpakai; file lain dari simpanan dulu lalu diperbarui diam-diam.
  */
-const CACHE = 'langit-priangan-v1';
-const CORE = ['./', 'data/height.png', 'data/cover.png', 'data/region.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'mengudara-v1';
+const CORE = ['./', 'data/height.png', 'data/cover.png', 'data/region.json', 'manifest.webmanifest', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 /** Kode dan gaya yang dirujuk halaman, supaya kunjungan pertama pun sudah lengkap untuk luring. */

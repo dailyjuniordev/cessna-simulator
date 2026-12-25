@@ -1,5 +1,5 @@
 /**
- * Server Langit Priangan. Bun membundel index.html beserta JS dan CSS-nya;
+ * Server Mengudara. Bun membundel index.html beserta JS dan CSS-nya;
  * data medan di folder data/ dan file aplikasi di public/ (manifest, service worker, ikon) dilayani apa adanya.
  */
 import { resolve, sep } from 'node:path';
@@ -28,4 +28,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Langit Priangan berjalan di ${server.url}`);
+console.log(`Mengudara berjalan di ${server.url}`);

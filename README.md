@@ -1,4 +1,4 @@
-# Langit Priangan
+# Mengudara
 
 A flight simulator in the browser: a single-engine trainer over West Java, from Halim to Bandung.
 Written entirely in TypeScript: the interface in React, the scenery in Three.js, and the instrument panel and map drawn on canvas.
@@ -18,8 +18,8 @@ The in-game interface is in Indonesian.
 Requires Bun 1.5 or newer (`brew install oven-sh/bun/bun`).
 
 ```bash
-git clone https://github.com/dailyjuniordev/cessna-simulator.git
-cd cessna-simulator
+git clone https://github.com/dailyjuniordev/mengudara.git
+cd mengudara
 bun install
 bun run dev         # development server with hot reload: http://localhost:5173
 bun test            # physics checks against POH figures, systems tests and mission tests

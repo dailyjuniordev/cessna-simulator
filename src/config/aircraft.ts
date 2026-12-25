@@ -1,5 +1,5 @@
 /**
- * Data pesawat "Walet 180", berbasis POH Cessna 172S dan turunan stabilitas Roskam.
+ * Data pesawat "Walet 180", berbasis buku manual (POH) pesawat latih 180 hp dan turunan stabilitas Roskam.
  * Semua angka pesawat ada di sini; kode simulasi tidak menyimpan angka khusus pesawat.
  */
 import { DEG, FT, INCH, LB, SLUG_FT2 } from '../core/units.ts';
