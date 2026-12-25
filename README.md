@@ -9,9 +9,9 @@ The in-game interface is in Indonesian.
 
 | Cockpit on approach to Halim | Main menu |
 | --- | --- |
-| ![Cockpit view with the six-pack instruments, approaching Halim with Jakarta on the horizon](docs/screenshots/cockpit.jpg) | ![Main menu with how-to-play steps and the daily challenge](docs/screenshots/menu.jpg) |
+| ![Cockpit view with the six-pack instruments, approaching Halim with Jakarta on the horizon](docs/screenshots/cockpit.jpg) | ![Main menu with how-to-play steps and the Walet 180 on the runway](docs/screenshots/menu.jpg) |
 
-![Phone in landscape: touch throttle, flap and trim buttons, rudder bar and stick around the instrument strip](docs/screenshots/phone.jpg)
+![Phone in landscape: touch throttle, flap, trim and brake buttons on the left, stick on the right](docs/screenshots/phone.jpg)
 
 ## Running
 
