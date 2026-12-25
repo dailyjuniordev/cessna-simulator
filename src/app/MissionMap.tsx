@@ -27,8 +27,7 @@ function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { sc
   g.scale(ratio, ratio);
   g.imageSmoothingQuality = 'high';
   const sheet = [toX(terrain.west), toY(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale] as const;
-  const { overview } = terrain;
-  g.drawImage(map.relief, sheet[0], sheet[1], overview.width * overview.cell * scale, overview.height * overview.cell * scale);
+  g.drawImage(map.relief, ...sheet);
   g.strokeStyle = '#1f2a4414'; g.lineWidth = 1;
   g.beginPath();
   for (let x = GRID; x < width; x += GRID) { g.moveTo(x, 0); g.lineTo(x, height); }

@@ -1,6 +1,6 @@
 /**
  * Ketinggian dan tutupan lahan dalam koordinat lokal: x utara, y timur (m).
- * Peta ringkas 400 m selalu ada; petak 100 m dimuat di sekitar pesawat dan dilepas lagi setelah jauh.
+ * Peta ringkas 800 m selalu ada; petak 100 m dimuat di sekitar pesawat dan dilepas lagi setelah jauh.
  */
 import { clamp } from '../core/math.ts';
 import { decodePng } from '../core/png.ts';
