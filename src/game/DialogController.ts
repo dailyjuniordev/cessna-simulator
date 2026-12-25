@@ -2,6 +2,7 @@
 import type { Scenario } from '../config/scenarios.ts';
 import { Store } from '../core/Store.ts';
 import type { LandingResult } from './LandingJudge.ts';
+import type { ShareInfo } from './share.ts';
 
 /** Hasil `Progress.complete` yang ditampilkan sebagai bintang. */
 export interface MissionOutcome { stars: number; gained: number; unlocked: string | null }
@@ -19,7 +20,8 @@ export type DialogPart =
 /** Tombol pertama menjadi tombol utama. */
 export type DialogButton = [label: string, act: () => void];
 
-export interface DialogContent { title: string; text?: string; body?: DialogPart[]; buttons: DialogButton[]; wide?: boolean }
+/** `share` menambah tombol Bagikan setelah tombol utama; dialog tetap terbuka saat ditekan. */
+export interface DialogContent { title: string; text?: string; body?: DialogPart[]; buttons: DialogButton[]; wide?: boolean; share?: ShareInfo | null }
 
 export class DialogController {
   readonly store = new Store<{ content: DialogContent | null }>({ content: null });

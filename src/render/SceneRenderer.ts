@@ -35,6 +35,8 @@ export type QualityName = keyof typeof QUALITY;
 export type Quality = (typeof QUALITY)[QualityName];
 /** Kamera jauh: pesawat ikut lintasan dunia agar tertutup bangunan dengan benar. */
 const REMOTE_VIEWS = new Set(['tower', 'flyby']);
+/** Arah kamera foto hasil: dari belakang kanan pesawat (radian). */
+const PHOTO_YAW = 0.6;
 
 export class SceneRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -224,6 +226,23 @@ export class SceneRenderer {
     this.gl.render(this.scene, camera);
     this.gl.clearDepth();
     this.gl.render(this.nearScene, this.nearCamera);
+  }
+
+  /** Foto pesawat dari belakang samping, tanpa ruang untuk menu atau panel. Kamera dikembalikan setelahnya. */
+  photo(sim: Simulation) {
+    const { rig, covered, canvas } = this, { view } = rig, look = { ...rig.look }, area = { ...covered };
+    rig.setView('chase');
+    rig.look.yaw = PHOTO_YAW;
+    Object.assign(covered, { left: 0, top: 0, bottom: 0 });
+    this.render(sim, 0);
+    const photo = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
+    // Disalin di tugas yang sama dengan render: isi kanvas WebGL hilang setelah ditampilkan.
+    photo.getContext('2d')!.drawImage(canvas, 0, 0);
+    Object.assign(covered, area);
+    rig.setView(view);
+    Object.assign(rig.look, look);
+    this.render(sim, 0);
+    return photo;
   }
 
   #frameCamera({ position }: Pose) {

@@ -1,5 +1,5 @@
 /** Lembar dialog untuk briefing, jeda, kontrol, buku log, dan hasil penerbangan. */
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { Fragment, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { DialogPart } from '../game/DialogController.ts';
@@ -7,6 +7,7 @@ import { useGame } from './gameContext.ts';
 import { ControlGuide, Essentials } from './keys.tsx';
 import { Briefing, Grades, Logbook, Rewards, Tip } from './results.tsx';
 import { Settings } from './Settings.tsx';
+import { ShareButton } from './ShareButton.tsx';
 
 function Part({ part }: { part: DialogPart }) {
   switch (part.type) {
@@ -70,7 +71,10 @@ export function Dialog() {
           <div id="dialog-body">{content.body?.map((part, i) => <Part key={`${content.title}-${i}`} part={part} />)}</div>
           <div id="dialog-buttons" ref={buttons}>
             {content.buttons.map((button, i) => (
-              <button key={button[0]} type="button" className={i === 0 ? 'primary' : ''} onClick={() => dialog.press(button)}>{button[0]}</button>
+              <Fragment key={button[0]}>
+                <button type="button" className={i === 0 ? 'primary' : ''} onClick={() => dialog.press(button)}>{button[0]}</button>
+                {i === 0 && content.share && <ShareButton info={content.share} />}
+              </Fragment>
             ))}
           </div>
         </div>
