@@ -13,6 +13,7 @@ export type DialogPart =
   | { type: 'controls' }
   | { type: 'logbook' }
   | { type: 'settings' }
+  | { type: 'leaderboard'; date: string }
   | { type: 'rewards'; outcome: MissionOutcome | null; unlockedName?: string; stampName?: string; streak?: number }
   | { type: 'tip'; text: string }
   | { type: 'grades'; result: LandingResult };
