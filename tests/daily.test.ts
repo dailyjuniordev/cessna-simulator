@@ -1,7 +1,9 @@
 /** Tantangan harian: sama untuk tanggal yang sama, selalu bisa didaratkan. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyChallenge, dateKey, previousDay } from '../src/game/daily.ts';
+import { FlightSetup } from '../src/game/FlightSetup.ts';
+import { Progress } from '../src/game/Progress.ts';
+import { DAILY_ID, dailyChallenge, dailyLink, dateKey, invitedDate, previousDay } from '../src/game/daily.ts';
 import { DEG } from '../src/core/units.ts';
 import { loadWorld } from './helpers.ts';
 
@@ -29,4 +31,20 @@ test('Selama 60 hari: landasan menghadap angin dan tantangan bervariasi', async 
     seen.add(`${challenge.start.airport} ${challenge.start.runway}`);
   }
   assert.ok(seen.size >= 5, `hanya ${seen.size} landasan berbeda`);
+});
+
+test('Tautan tantangan membawa tanggalnya, dan alamat lain diabaikan', () => {
+  const link = dailyLink('https://contoh.test/game/', '2026-12-25');
+  assert.equal(link, 'https://contoh.test/game/?tantangan=2026-12-25');
+  assert.equal(invitedDate(new URL(link).search), '2026-12-25');
+  for (const search of ['', '?touch', '?tantangan', '?tantangan=besok', '?tantangan=2026-12-25x']) assert.equal(invitedDate(search), null, search);
+});
+
+test('Undangan membuka tantangan harian tanpa mengubah kemajuan pemain', async () => {
+  const progress = new Progress(), setup = new FlightSetup(await loadWorld(), progress);
+  assert.equal(setup.isOpen(DAILY_ID), false);
+  setup.isInvited = true;
+  assert.equal(setup.isOpen(DAILY_ID), true);
+  assert.equal(setup.isOpen('angin-samping'), false);
+  assert.equal(progress.isDailyUnlocked, false);
 });
