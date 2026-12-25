@@ -34,6 +34,7 @@ import { FrameGovernor } from '../render/FrameGovernor.ts';
 import { Simulation } from '../sim/Simulation.ts';
 import { alignHeading } from '../sim/instruments.ts';
 import { WindField } from '../sim/WindField.ts';
+import { track } from '../core/stats.ts';
 import { load, save } from '../core/storage.ts';
 import { isPhone, isTouchDevice } from '../core/device.ts';
 import { enterLandscape } from '../core/fullscreen.ts';
@@ -52,6 +53,7 @@ import { crashTip } from './crashTips.ts';
 import { Navigation } from './Navigation.ts';
 import { DAILY_ID, shortDate } from './daily.ts';
 import { PATH, Progress, starsFor } from './Progress.ts';
+import { FlightStats } from './FlightStats.ts';
 import { shareInfo } from './share.ts';
 import type { ShareInfo } from './share.ts';
 import { SCENARIOS } from '../config/scenarios.ts';
@@ -125,6 +127,7 @@ export class Game {
   /** Langkah misi yang sedang ditampilkan di kotak tugas. */
   task: { step: ScenarioStep; index: number; count: number } | null = null;
   alert: { text: string; id: number } | null = null;
+  private readonly stats = new FlightStats(track);
   private alertUntil = 0;
   private previewTimer = 0;
 
@@ -225,7 +228,9 @@ export class Game {
   fly({ brief = true }: { brief?: boolean } = {}) {
     if (isPhone()) void enterLandscape(load('fullscreen', true));
     clearTimeout(this.previewTimer);
+    this.#leaveFlight();
     this.prepare(this.setup.scenario);
+    this.stats.start(this.scenario.id);
     save('flown', true);
     this.progress.startFlight();
     this.audio.start();
@@ -297,6 +302,7 @@ export class Game {
   }
 
   toMenu() {
+    this.#leaveFlight();
     this.progress.save();
     this.setup.progressChanged();
     this.mode = 'menu';
@@ -307,6 +313,9 @@ export class Game {
     this.prepare(this.setup.scenario);
     this.layout();
   }
+
+  /** Catat penerbangan yang ditinggalkan sebelum ada hasil. */
+  #leaveFlight() { this.stats.left(this.runner.step ? this.runner.index + 1 : null); }
 
   /** Ubah pilihan menu. Grafis langsung dibangun ulang; isian terbang bebas menunggu sampai berhenti digeser. */
   configure(patch: Partial<Settings>) {
@@ -467,6 +476,7 @@ export class Game {
       this.recorder.record(this.sim, true);
       this.audio.play('crash');
       this.progress.crash();
+      this.stats.crashed(this.scenario.id, event.cause);
       const outcome = this.#isMission && !this.runner.isFinished ? { stars: 0, gained: 0, unlocked: null as string | null } : null;
       this.#finish({ title: 'Kecelakaan', text: `${event.reason}.`, body: [{ type: 'rewards', outcome }, { type: 'tip', text: crashTip(event.cause, event.isStalled) }] });
     }
@@ -476,6 +486,7 @@ export class Game {
     if (outcome === 'step') { this.#setTask(this.runner.index); return; }
     this.#setTask(null);
     if (outcome === 'finished') {
+      this.stats.finished(this.scenario.id);
       this.loop.isPaused = true;
       const done = this.progress.complete(this.scenario.id, { stars: 3 });
       this.setup.progressChanged();
@@ -484,6 +495,7 @@ export class Game {
     }
     const result = this.judge.result();
     if (!result) return;
+    this.stats.landed(this.scenario.id, result);
     const isNewStamp = this.progress.landed(result);
     const target = this.scenario.target, isOnTarget = Boolean(target && result.isOnRunway && result.code === target.airport);
     const airport = result.code ? this.world.airport(result.code).name : undefined, stampName = isNewStamp ? airport : undefined;
@@ -646,6 +658,7 @@ export class Game {
     for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (event) => { pointers.delete((event as PointerEvent).pointerId); rig.isLooking = pointers.size > 0; });
     canvas.addEventListener('wheel', (event) => { event.preventDefault(); rig.zoom(Math.exp(-event.deltaY * 0.0012)); }, { passive: false });
     new ResizeObserver(() => this.layout()).observe(document.body);
+    addEventListener('pagehide', () => this.#leaveFlight());
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });
     // HP diputar tegak saat terbang: jeda, supaya setelah diputar kembali pemain melihat menu Jeda.
     matchMedia('(orientation: portrait)').addEventListener('change', (event) => { if (event.matches && isPhone() && this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); });

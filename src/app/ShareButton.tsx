@@ -1,5 +1,6 @@
 /** Tombol "Bagikan" di dialog hasil: gambar dan teks lewat menu berbagi perangkat, atau teks disalin bila tidak tersedia. */
 import { useEffect, useRef, useState } from 'react';
+import { track } from '../core/stats.ts';
 import type { ShareInfo } from '../game/share.ts';
 import { shareText } from '../game/share.ts';
 import { useGame } from './gameContext.ts';
@@ -35,6 +36,7 @@ export function ShareButton({ info }: { info: ShareInfo }) {
       if (files.length && navigator.canShare?.({ files, text })) await navigator.share({ files, text });
       else if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setNotice('Teks disalin'); }
+      track('bagikan');
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice('Gagal, coba lagi');
     }
