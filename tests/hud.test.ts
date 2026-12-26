@@ -37,3 +37,11 @@ test('Angin HUD: teks lengkap di layar lebar, ringkas dengan tanda hembusan di H
   assert.equal(((wide.towardDeg % 360) + 360) % 360, 90, 'angin dari barat bertiup ke kanan hidung yang menghadap utara');
   assert.equal(windDisplay(make(), false).text, 'Tenang');
 });
+
+test('Label HUD: flap macet menampilkan posisi sebenarnya, tanpa peringatan kecepatan flap', () => {
+  const sim = make();
+  sim.controls.flapDetent = 3; sim.state.surfaces.flaps = 18; sim.failures.flaps = true; sim.state.instruments.airspeedKt = 120;
+  const labels = flightChips(sim, noTarget, 1, false).map((chip) => chip.label);
+  assert.ok(labels.includes('Flap macet 18°'), labels.join(', '));
+  assert.ok(!labels.some((label) => label === 'Flap: kurangi kecepatan' || label === 'Flap 30°'), labels.join(', '));
+});

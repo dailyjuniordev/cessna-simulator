@@ -579,6 +579,11 @@ export class Game {
       this.audio.play('chirp', 0.8); this.audio.play('thump', Math.min(event.fpm / 400, 1.5));
       this.showAlert(`Menyentuh pada ${Math.round(event.fpm)} kaki/menit`);
       this.sim.state.autopilot.engaged = false;
+    } else if (event.type === 'flapJam') {
+      this.audio.play('thump');
+      this.showAlert(`Flap macet di ${Math.round(event.degrees)}° karena dipaksa turun terlalu cepat`, 6);
+    } else if (event.type === 'autopilotOverride') {
+      this.showAlert('Autopilot lepas karena kemudi digerakkan');
     } else if (event.type === 'crash') {
       this.recorder.record(this.sim, true);
       this.audio.play('crash');

@@ -1,4 +1,5 @@
 /** Teks HUD yang dihitung dari keadaan pesawat: angin, label peringatan, dan checklist. Tanpa DOM. */
+import { flapLimitKt } from '../config/aircraft.ts';
 import { isFlooded } from '../sim/powerplant.ts';
 import type { Simulation } from '../sim/Simulation.ts';
 import { windReport, windText } from '../sim/windReport.ts';
@@ -46,9 +47,10 @@ export function flightChips(sim: Simulation, nav: NavReading, timeScale: number,
   if (Math.min(fuel.left, fuel.right) < 5) add('Bahan bakar tipis', 'caution');
   if (instruments.vacuum < 3 && engine.running && engine.rpm > 900) add('Vakum', 'caution');
   if (instruments.airspeedKt > 163) add('Terlalu cepat', 'warn');
-  if (controls.flapDetent > 0 && instruments.airspeedKt > (controls.flapDetent === 1 ? 110 : 85) + 3) add('Flap: kurangi kecepatan', 'caution');
+  if (sim.failures.flaps) add(`Flap macet ${Math.round(state.surfaces.flaps)}°`, 'warn');
+  else if (controls.flapDetent > 0 && instruments.airspeedKt > flapLimitKt(sim.aircraft, controls.flapDetent * 10) + 3) add('Flap: kurangi kecepatan', 'caution');
   if (controls.switches.parkingBrake) add('Rem parkir', !state.onGround || controls.throttle > 0.3 ? 'warn' : '');
-  if (controls.flapDetent) add(`Flap ${controls.flapDetent * 10}°`);
+  if (controls.flapDetent && !sim.failures.flaps) add(`Flap ${controls.flapDetent * 10}°`);
   if (autopilot.engaged) add(`AP ${autopilot.lateral} ${autopilot.vertical}`, 'active');
   if (nav.name) add(`${nav.name}: ${nav.distanceNm.toFixed(1)} NM${nav.minutes && nav.minutes < 200 ? `, ${Math.ceil(nav.minutes)} mnt` : ''}`, 'nav');
   if (nav.name && !nav.isSight && nav.distanceNm < 8) {

@@ -84,7 +84,7 @@ export const WALET_180 = {
     CT: [[0, 0.1015], [0.2, 0.0965], [0.35, 0.0885], [0.489, 0.0775], [0.62, 0.0618], [0.745, 0.0439], [0.85, 0.0225], [0.95, -0.002], [1.2, -0.05], [1.5, -0.11], [2, -0.2]],
     CP: [[0, 0.061], [0.2, 0.061], [0.35, 0.06], [0.489, 0.0575], [0.62, 0.0525], [0.745, 0.0447], [0.85, 0.033], [0.95, 0.017], [1.05, 0], [1.2, -0.036], [1.5, -0.078], [2, -0.125]],
     /** Seberapa kuat aliran propeller membantu ekor dan membelokkan hidung. */
-    slipstreamElevator: 0.35, slipstreamRudder: 0.6, slipstreamYaw: 0.0012, swirlRollRelief: 0.6,
+    slipstreamElevator: 0.1, slipstreamRudder: 0.6, slipstreamYaw: 0.0012, swirlRollRelief: 0.6,
   },
 
   fuel: { usableGallonsPerTank: 26.5, lowWarningGallons: 5 },
@@ -116,3 +116,6 @@ export const WALET_180 = {
 };
 
 export type AircraftConfig = typeof WALET_180;
+
+/** Kecepatan terbesar (KIAS) untuk flap pada sudut tertentu (derajat). */
+export const flapLimitKt = ({ speeds }: AircraftConfig, degrees: number) => (degrees > 10.5 ? speeds.vfe : speeds.vfe10);
