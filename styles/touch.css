@@ -137,8 +137,8 @@
 #parking-chip.warn::before { border-color: #fff; }
 
 .phone #deck, .phone #deck.compact, .phone #deck.has-panel {
-  grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "left panel stick" "left gauges stick" "left rudder stick";
-  align-items: end; align-self: end; gap: 6px 12px; margin: 0; padding: 0 max(10px, var(--safe-right)) max(8px, var(--safe-bottom)) max(10px, var(--safe-left));
+  grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: 1fr auto; grid-template-areas: "left panel gauges stick" "left rudder rudder stick";
+  align-items: end; align-self: end; gap: 6px clamp(6px, 1.4vw, 12px); margin: 0; padding: 0 max(10px, var(--safe-right)) max(8px, var(--safe-bottom)) max(10px, var(--safe-left));
   border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .phone #deck::before { display: none; }
@@ -150,9 +150,13 @@
 .phone #brake { grid-column: 1 / -1; }
 .phone #stick { grid-area: stick; width: 130px; }
 .phone #deck.compact #panel { grid-area: panel; justify-self: center; width: min(100%, 460px); height: min(70px, 18vh); border: 2px solid var(--paper-ink); border-radius: var(--wobble-sm); background: #1f2a44d9; box-shadow: var(--sticker-low); }
-#phone-instruments { grid-area: gauges; justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; box-shadow: var(--sticker-low); font: 700 13px var(--ui); }
+/* Panel bisa digeser, tetapi selalu lewat di bawah kemudi supaya kemudi tetap bisa disentuh. */
+.phone #deck.compact #panel { pointer-events: auto; touch-action: none; cursor: grab; }
+.phone #deck > :not(#panel, div[style]) { position: relative; z-index: 1; }
+/* Tombol instrumen menempel di tepi bawah; saat panel dibuka, tinggal ikonnya di samping panel supaya pesawat tetap terlihat. */
+#phone-instruments { grid-area: gauges; grid-column: 2 / 4; justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; box-shadow: var(--sticker-low); font: 700 13px var(--ui); }
 #phone-instruments svg { width: 18px; height: 18px; }
-#phone-instruments[aria-pressed="true"] { background: var(--marker); }
+#phone-instruments[aria-pressed="true"] { grid-column: 3; justify-content: center; gap: 0; width: 44px; padding: 0; background: var(--marker); font-size: 0; }
 .phone #rudder { grid-area: rudder; justify-self: center; width: min(100%, 360px); height: 44px; }
 .phone #rudder i { height: 30px; }
 

@@ -47,6 +47,7 @@ import { FlightRecorder, ReplayPlayer } from './Replay.ts';
 import type { ReplaySpeed } from './Replay.ts';
 import type { Pose } from '../sim/pose.ts';
 import { InstrumentPanel } from '../ui/InstrumentPanel.ts';
+import { PanelDrag } from '../ui/PanelDrag.ts';
 import { MiniMap } from '../ui/MiniMap.ts';
 import { $ } from '../core/dom.ts';
 import { LandingCoach } from './LandingCoach.ts';
@@ -74,6 +75,15 @@ const autoQuality = (): QualityName => (isTouchDevice() ? 'low' : 'medium');
 const TASK_ROOM = 70;
 /** Di HP kotak tugas biasanya dua baris. */
 const PHONE_TASK_ROOM = 56;
+/** Penanda bahwa petunjuk menggeser panel instrumen sudah pernah tampil. */
+const PANEL_HINT_KEY = 'instruments-phone-hint';
+
+/** Ruang gerak panel instrumen di HP: di bawah baris atas, sampai tepi luar kemudi kiri dan kanan. */
+function readPanelArea() {
+  const box = (id: string) => document.getElementById(id)?.getBoundingClientRect();
+  const stick = box('stick');
+  return { left: box('left-controls')?.left ?? 0, top: (box('topbar')?.bottom ?? 0) + 6, right: stick?.right ?? innerWidth, bottom: stick?.bottom ?? innerHeight };
+}
 /** Jeda sebelum pratinjau terbang bebas dibangun ulang saat isian digeser (ms). */
 /** Sudut kamera di menu: dari depan samping, supaya hidung dan baling-baling terlihat. */
 const MENU_LOOK = { yaw: 2.45, pitch: -0.05, zoom: 1.25 };
@@ -103,6 +113,7 @@ export class Game {
   readonly judge: LandingJudge;
   readonly dialog = new DialogController();
   readonly panel: InstrumentPanel;
+  private readonly panelDrag: PanelDrag;
   readonly map: MiniMap;
   /** Kanvas yang digambar Game; komponen React menempelkannya ke tempatnya. */
   readonly canvases = { panel: createCanvas('panel', 'Panel instrumen'), map: createCanvas('map-canvas', 'Peta bergerak') };
@@ -156,6 +167,7 @@ export class Game {
     this.navigation = new Navigation(world);
     this.judge = new LandingJudge(world);
     this.panel = new InstrumentPanel(this.canvases.panel, WALET_180);
+    this.panelDrag = new PanelDrag(this.canvases.panel, readPanelArea, () => this.layout());
     this.map = new MiniMap(this.canvases.map, world, (code) => { this.navigation.setTarget(code, undefined, this.weather.windFromDeg); this.showAlert(`Tujuan: ${code}`, 1.8); });
     world.terrain.onMissing = () => {
       if (this.mode !== 'flying' || this.isMissingTerrainTold) return;
@@ -778,6 +790,10 @@ export class Game {
     this.#instruments[layout] = isOn;
     if (key) save(key, isOn);
     this.#setView(this.view.rig.view);
+    if (layout === 'phone' && isOn && !load(PANEL_HINT_KEY, false)) {
+      save(PANEL_HINT_KEY, true);
+      this.showAlert('Seret panel untuk memindahkannya', 4);
+    }
   }
 
   /** Pilihan Instrumen untuk jenis layar saat ini. */
@@ -804,8 +820,12 @@ export class Game {
     // HP mendatar dengan instrumen: panel tembus pandang, jadi yang menutup hanya strip instrumen sampai ke bawah.
     if (this.mode !== 'menu' && deck && isTouch && !isPortrait && innerHeight <= 600 && /has-panel|compact/.test(deck.className)) covered.bottom = innerHeight - this.canvases.panel.getBoundingClientRect().top;
     // Di layar sentuh, angka dan toolbar di atas ikut dihitung supaya pesawat tidak tersembunyi di baliknya.
-    // HP: kemudi ada di sudut, jadi tengah bawah hanya tertutup baris instrumen bila dibuka.
-    if (this.mode !== 'menu' && isPhone()) covered.bottom = this.isPanelShown ? innerHeight - this.canvases.panel.getBoundingClientRect().top : 0;
+    this.panelDrag.layout(this.mode !== 'menu' && isPhone() && this.isPanelShown);
+    // HP: kemudi ada di sudut, jadi tengah bawah hanya tertutup tombol instrumen, atau panelnya bila dibuka di tempat asalnya.
+    if (this.mode !== 'menu' && isPhone()) {
+      const gauges = this.isPanelShown && !this.panelDrag.isMoved ? this.canvases.panel : document.getElementById('phone-instruments');
+      covered.bottom = gauges ? innerHeight - gauges.getBoundingClientRect().top : 0;
+    }
     if (this.mode !== 'menu' && isTouch) covered.top = topbarBottom + (isPhone() ? PHONE_TASK_ROOM : TASK_ROOM);
     if (this.mode === 'replay') { covered.top = 0; covered.bottom = document.getElementById('replay')?.offsetHeight ?? 0; }
     this.view.resize(innerWidth, innerHeight);
