@@ -4,7 +4,7 @@ import migration from '../migrations/0001_scores.sql?raw';
 import type { Board } from '../../src/config/leaderboard.ts';
 import { removeOld } from '../src/board.ts';
 
-const SITE = 'https://dailyjuniordev.github.io', URL_BASE = 'https://papan.test/scores';
+const SITE = 'https://mengudara.dailyjunior.dev', OLD_SITE = 'https://dailyjuniordev.github.io', URL_BASE = 'https://papan.test/scores';
 const dayFrom = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const today = dayFrom(0);
 let address = 0;
@@ -76,9 +76,11 @@ it('menolak nilai, nama, tanggal, dan pengenal yang salah', async () => {
 it('hanya melayani situs resmi', async () => {
   expect((await submit(crypto.randomUUID(), { name: 'Budi', score: 80 }, { Origin: 'https://lain.test' })).status).toBe(403);
   expect((await submit(crypto.randomUUID(), { name: 'Budi', score: 80 }, { Origin: 'http://localhost:5173' })).status).toBe(403);
-  const preflight = await call({ method: 'OPTIONS' });
-  expect(preflight.status).toBe(204);
-  expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(SITE);
+  for (const site of [SITE, OLD_SITE]) {
+    const preflight = await call({ method: 'OPTIONS', headers: { Origin: site } });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(site);
+  }
 });
 
 it('membatasi kiriman beruntun dari satu alamat', async () => {

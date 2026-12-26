@@ -7,12 +7,13 @@ import { env } from 'cloudflare:workers';
 import { checkName } from '../../src/core/playerName.ts';
 import { readBoard, removeOld } from './board.ts';
 
-const SITE = 'https://dailyjuniordev.github.io';
+/** Alamat resmi dan alamat lama, yang tetap diterima selama perpindahan domain. */
+const SITES = ['https://mengudara.dailyjunior.dev', 'https://dailyjuniordev.github.io'];
 const DAY_MS = 86_400_000, MAX_BODY = 512;
 
 const isLocal = (url: string) => URL.canParse(url) && new URL(url).hostname === 'localhost';
 /** Situs resmi, atau game di localhost selama server ini juga berjalan di localhost. */
-const isAllowed = (origin: string | null, url: string) => origin === SITE || (origin !== null && isLocal(origin) && isLocal(url));
+const isAllowed = (origin: string | null, url: string) => origin !== null && (SITES.includes(origin) || (isLocal(origin) && isLocal(url)));
 
 /** Tanggal lokal pemain bisa berbeda satu hari dari UTC. */
 function isCurrent(date: unknown): date is string {
