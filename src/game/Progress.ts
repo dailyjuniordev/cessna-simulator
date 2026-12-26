@@ -3,7 +3,7 @@ import { load, save } from '../core/storage.ts';
 import { previousDay } from './daily.ts';
 
 /** Urutan jalur belajar. Misi di luar daftar ini (terbang bebas) selalu terbuka dan tanpa bintang. */
-export const PATH = ['perdana', 'mendarat', 'angin-samping', 'mesin-mati', 'malam', 'lintas', 'ils'];
+export const PATH = ['perdana', 'mendarat', 'angin-samping', 'mesin-mati', 'malam', 'lintas', 'ils', 'batal-mendarat', 'turun-ijen', 'celah-merbabu'];
 export const MAX_STARS = 3;
 
 /** Bintang dari nilai pendaratan 0–100. */

@@ -38,6 +38,8 @@ export interface ScenarioStep {
   hold?: number;
   /** Nama di LANDMARKS yang dituju langkah ini; navigasi, peta, dan penanda ikut menunjuk ke sana. */
   sight?: string;
+  /** Inti pelajaran: tanpa langkah ini, pendaratan tidak mendapat bintang. Isinya dipakai sebagai penjelasan. */
+  required?: string;
   done: (context: StepContext) => boolean;
 }
 

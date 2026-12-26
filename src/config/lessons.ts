@@ -1,7 +1,7 @@
 /** Misi belajar: jalur berbintang dan latihan tambahan. Urutan jalurnya ada di `PATH`. */
 import { PRIME, isMixtureForPower } from '../sim/powerplant.ts';
 import { RUN_UP, runUpResult } from '../sim/runUp.ts';
-import { airborne, BRAKE_TO_STOP, heading } from './scenarioSteps.ts';
+import { airborne, BRAKE_TO_STOP, heading, LAND_WITH_PAPI, onFinal, visit } from './scenarioSteps.ts';
 import type { Scenario, StepContext } from './scenarioTypes.ts';
 import { WEATHER } from './weather.ts';
 import type { Weather } from './weather.ts';
@@ -11,6 +11,8 @@ const HALIM_LINK = 0.4;
 const atHalimLink = (ground: StepContext['ground']) => ground !== null && Math.abs(ground.along - ground.length * HALIM_LINK) < 45;
 /** Awan menutup rapat dari 700 kaki (sekitar 600 kaki di atas Halim) sampai jauh di atas; di bawahnya jarak pandang 3 km. */
 const LOW_CLOUD: Weather = { ...WEATHER.hujan, label: 'Awan rendah', cloudCover: 1, cloudBaseFt: 700, visibilityKm: 3, rain: 0.2, windFromDeg: 250, windKt: 6, gustKt: 0, turbulence: 0.12, qnhHpa: 1009 };
+/** Langit di atas gunung tetap terbuka, dengan angin barat ringan. */
+const MOUNTAIN_WEATHER: Weather = { ...WEATHER.cerah, cloudCover: 0.2, cloudBaseFt: 13000, windFromDeg: 270, windKt: 6 };
 
 export const LESSONS: Scenario[] = [
   {
@@ -122,6 +124,42 @@ export const LESSONS: Scenario[] = [
       { text: 'Tahan 2.200 kaki. Saat jarum datar turun ke tengah, mulai turun', action: 'pitch', done: ({ nav }) => nav.glideslope !== null && nav.glideslope < 0.25 },
       { text: 'Flap 10° dan kurangi gas: turun sekitar 500 kaki/menit, jaga kedua jarum di tengah', action: 'throttle', done: ({ derived }) => derived.heightFt < 650 },
       { text: 'Keluar dari awan. Landasan di depan? Flap penuh, gas idle di atas ambang, lalu mendarat', action: 'flaps', done: ({ sim }) => sim.state.onGround },
+      BRAKE_TO_STOP,
+    ],
+  },
+  {
+    id: 'batal-mendarat', name: 'Batal mendarat di Malang', summary: 'Landasan 35 belum kosong. Batalkan pendaratan, putari landasan, lalu coba lagi.', minutes: 14,
+    start: { place: 'final', airport: 'WARA', runway: '35', distanceNm: 3, speedKt: 80, throttle: 0.45 }, target: { airport: 'WARA', runway: '35' }, hour: 13, weather: { ...WEATHER.cerah, windFromDeg: 350, windKt: 6, thermals: 0.4 }, fuel: 30, passengers: 2,
+    steps: [
+      { text: 'Ikuti lampu PAPI ke landasan 35', action: 'throttle', done: ({ derived }) => derived.heightFt < 300 },
+      { text: 'Landasan belum kosong. Batalkan: gas penuh dan angkat hidung', action: 'throttle', done: ({ sim, derived }) => !sim.state.onGround && sim.controls.throttle > 0.9 && derived.climbFpm > 200 },
+      { text: 'Naikkan flap bertahap. Menanjak lurus pada 75 knot sampai 2.800 kaki', action: 'flaps', required: 'Untuk mendapat bintang, batalkan pendaratan pertama dan menanjak sampai 2.800 kaki.', done: ({ inst }) => inst.altitudeFt > 2700 },
+      { text: 'Belok kiri sampai arah 165. Tahan 2.800 kaki, landasan ada di kiri', action: 'roll', done: ({ inst }) => heading(inst, 166, 20) },
+      { text: 'Terus sampai 3 NM melewati ambang, lalu belok kiri dua kali ke final 35', action: 'roll', done: ({ inst, ground }) => ground !== null && ground.along < -1500 && Math.abs(ground.right) < 600 && heading(inst, 346, 30) },
+      { text: 'Landasan sudah kosong. Flap penuh, tahan 65 knot, lalu mendarat', action: 'flaps', done: ({ sim }) => sim.state.onGround },
+      BRAKE_TO_STOP,
+    ],
+  },
+  {
+    id: 'turun-ijen', name: 'Turun dari Ijen', summary: 'Dari 10.500 kaki di dekat kawah ke landasan di tepi Selat Bali. Atur penurunan sejak jauh.', minutes: 14,
+    start: { place: 'air', airport: 'WADY', runway: '26', at: { lat: -8.045, lon: 114.23 }, altitudeFt: 10500, headingDeg: 139, speedKt: 100, throttle: 0.5 }, target: { airport: 'WADY', runway: '26' }, hour: 16.8, weather: MOUNTAIN_WEATHER, fuel: 30, passengers: 2,
+    steps: [
+      visit('Banyuwangi', 'Kurangi gas dan turun 900 kaki/menit ke arah 140, menuju kota Banyuwangi. Jaga di bawah 120 knot', 'throttle'),
+      { text: 'Tetap ke arah 140 di atas Selat Bali. Turun sampai 1.500 kaki', action: 'throttle', done: ({ inst }) => inst.altitudeFt < 1800 },
+      { text: 'Belok kanan ke final 26, arah 262. Kurangi ke 80 knot dan turunkan flap 10°', action: 'flaps', done: onFinal(262) },
+      LAND_WITH_PAPI,
+      BRAKE_TO_STOP,
+    ],
+  },
+  {
+    id: 'celah-merbabu', name: 'Celah Merbabu', summary: 'Dari selatan Semarang ke Yogyakarta lewat lembah Magelang, karena gunung menutup jalur lurus. Waktu bisa dipercepat.', minutes: 28,
+    start: { place: 'air', airport: 'WAHS', runway: '13', at: { lat: -7.2, lon: 110.415 }, altitudeFt: 6500, headingDeg: 170, speedKt: 105, throttle: 0.75 }, target: { airport: 'WAHH', runway: '09' }, hour: 7, weather: { ...MOUNTAIN_WEATHER, cloudCover: 0.35, cloudBaseFt: 9500 }, fuel: 40, passengers: 1,
+    steps: [
+      visit('Rawa Pening', 'Terbang ke arah 170 menuju danau Rawa Pening. Tahan 6.500 kaki'),
+      visit('Magelang', 'Merbabu menutup jalur lurus. Belok kanan ke arah 230 menuju Magelang'),
+      { text: 'Belok kiri ke arah 160 dan turun ke 2.300 kaki. Merapi ada di kiri', action: 'throttle', done: ({ inst }) => inst.altitudeFt < 2700 },
+      { text: 'Belok kiri ke final 09, arah 088. Kurangi ke 80 knot dan turunkan flap 10°', action: 'flaps', done: onFinal(88) },
+      LAND_WITH_PAPI,
       BRAKE_TO_STOP,
     ],
   },

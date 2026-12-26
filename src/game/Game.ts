@@ -512,7 +512,7 @@ export class Game {
     const result = this.judge.result();
     if (!result) return;
     this.stats.landed(this.scenario.id, result);
-    const report = landingReport({ scenario: this.scenario, result }, this.progress, this.world);
+    const report = landingReport({ scenario: this.scenario, result, missed: this.runner.missed }, this.progress, this.world);
     this.setup.progressChanged();
     this.#finish(report);
   }

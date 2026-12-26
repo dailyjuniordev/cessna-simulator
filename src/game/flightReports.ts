@@ -47,12 +47,14 @@ export function finishedReport(scenario: Scenario, progress: Progress): FlightRe
 export interface LandedFlight {
   scenario: Scenario;
   result: LandingResult;
+  /** Penjelasan langkah wajib yang dilewati, atau null. */
+  missed: string | null;
 }
 
 export function landingReport(flight: LandedFlight, progress: Progress, world: World): FlightReport {
-  const { scenario, result } = flight, { target, date } = scenario;
+  const { scenario, result, missed } = flight, { target, date } = scenario;
   const isNewStamp = progress.landed(result), airport = result.code ? world.airport(result.code).name : undefined;
-  const isOnTarget = Boolean(target && result.isOnRunway && result.code === target.airport);
+  const isOnTarget = Boolean(target && result.isOnRunway && result.code === target.airport && !missed);
   const place = { airport, isOnTarget, stampName: isNewStamp ? airport : undefined };
   return scenario.id === DAILY_ID && date ? dailyReport(flight, date, progress, place) : missionReport(flight, progress, place);
 }
@@ -74,10 +76,10 @@ function dailyReport({ scenario, result }: LandedFlight, date: string, progress:
   };
 }
 
-function missionReport({ scenario, result }: LandedFlight, progress: Progress, { airport, stampName, isOnTarget }: LandingPlace): FlightReport {
+function missionReport({ scenario, result, missed }: LandedFlight, progress: Progress, { airport, stampName, isOnTarget }: LandingPlace): FlightReport {
   const isRated = isLesson(scenario) && isOnTarget;
-  const done = progress.complete(scenario.id, { stars: isRated ? starsFor(result.total) : 0, score: result.total });
-  const text = done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '';
+  const done = progress.complete(scenario.id, { stars: isRated ? starsFor(result.total) : 0, score: missed ? null : result.total });
+  const text = missed ?? (done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '');
   return {
     ...landed(result, text, { outcome: isLesson(scenario) && scenario.target ? done : null, unlockedName: nameOf(done.unlocked), stampName }),
     share: shareInfo(scenario, result, { airport, isRated }),
