@@ -127,3 +127,23 @@ test('Flap dalam batas, atau segera dinaikkan lagi, tidak macet', () => {
   assert.equal(sim.failures.flaps, false, 'dinaikkan lagi setelah 2 detik');
   assert.ok(sim.state.surfaces.flaps < 0.1);
 });
+
+for (const speedKt of [70, 100]) {
+  test(`Realistis, ${speedKt} knot: aileron penuh tanpa rudder mengayun hidung 1–5° ke arah berlawanan, seperti uji terbang NASA TM-80163`, () => {
+    const sim = make('realistis', { altitudeM: 1200, speedKt, trim: speedKt === 70 ? 0.65 : 0.2 });
+    sim.controls.throttle = speedKt === 70 ? 0.45 : 0.65;
+    run(sim, 20, () => { sim.controls.stick.roll = bankStick(sim, 0); sim.controls.stick.yaw = Math.max(-1, Math.min(1, sim.state.beta * 6)); });
+    const heading = sim.derived.euler.yaw;
+    let away = 0, slip = 0, isBanked = false;
+    sim.controls.stick.yaw = 0;
+    run(sim, 3, () => {
+      isBanked ||= sim.derived.euler.roll > 25 * DEG;
+      sim.controls.stick.roll = isBanked ? bankStick(sim, 30) : 1;
+      away = Math.max(away, heading - sim.derived.euler.yaw);
+      slip = Math.max(slip, sim.state.beta);
+    });
+    console.log(`  hidung ${(away / DEG).toFixed(1)}°, selip ${(slip / DEG).toFixed(1)}°`);
+    assert.ok(away > 1 * DEG && away < 5 * DEG, `hidung berayun ${(away / DEG).toFixed(1)}°`);
+    assert.ok(slip > 4 * DEG && slip < 12 * DEG, `selip ${(slip / DEG).toFixed(1)}°`);
+  });
+}

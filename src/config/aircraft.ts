@@ -38,7 +38,11 @@ export const WALET_180 = {
     Cm0: -0.015, Cma: -0.89, Cmq: -12.4, Cmadot: -5.2, Cmde: -1.28,
     CYb: -0.31, CYp: -0.037, CYr: 0.21, CYdr: 0.187,
     Clb: -0.089, Clp: -0.47, Clr: 0.096, Clda: 0.178, Cldr: 0.0147,
-    Cnb: 0.065, Cnp: -0.03, Cnr: -0.099, Cnda: -0.053, Cndr: -0.0657,
+    /**
+     * Cnb, Cnp, dan Cnda dari uji terbang NASA TM-80163, Tabel X pada CL 0,6. Cnp dan Cnda hanya sah sebagai pasangan.
+     * Cnda dikalikan dua dan dibalik tandanya: NASA memakai selisih aileron kiri dan kanan, di sini satu sisi dan positif ke kanan.
+     */
+    Cnb: 0.042, Cnp: -0.078, Cnr: -0.099, Cnda: 0.008, Cndr: -0.0657,
     /** Penyetelan pabrik agar pesawat lurus saat jelajah. */
     ClRig: 0.0006, CnRig: 0.0006,
   },
