@@ -31,7 +31,7 @@ export function missionPlaces(world: World): Place[] {
   const lessons = [...PATH_SCENARIOS, ...EXTRA_SCENARIOS];
   const airport = (code: string, id: string, name: string): Place => ({ id, airport: code, name, at: world.airport(code), missions: lessons.filter((scenario) => scenario.start.airport === code) });
   return [
-    airport('WIHH', 'halim', 'Halim'), airport('WICC', 'bandung', 'Bandung'),
+    airport('WIHH', 'halim', 'Halim'), airport('WICC', 'bandung', 'Bandung'), airport('WAHS', 'semarang', 'Semarang'), airport('WARA', 'malang', 'Malang'), airport('WADY', 'banyuwangi', 'Banyuwangi'),
     ...TOUR_SCENARIOS.map((scenario) => ({ id: scenario.id, name: TOURS[scenario.id].name, at: world.landmark(TOURS[scenario.id].pin), missions: [scenario] })),
   ];
 }
@@ -48,17 +48,21 @@ export function openingPoints(scenario: Scenario, places: Place[], world: World)
   return [center, ...places.map((place) => place.at).filter((at) => at !== center && Math.hypot(at.x - center.x, at.y - center.y) < NEARBY)];
 }
 
+/** Tempat yang dilewati sebuah misi, berurutan. */
+const stopNames = (scenario: Scenario) => TOURS[scenario.id]?.stops ?? scenario.steps.flatMap((step) => step.sight ?? []);
+
 /** Rute misi yang berpindah tempat, atau kosong bila misinya berputar di satu bandara. */
 export function missionRoute(scenario: Scenario, world: World): Point[] {
-  const { start, target } = scenario, tour = TOURS[scenario.id];
-  if (tour) return [...(start.at ? [world.terrain.toLocal(start.at.lat, start.at.lon)] : []), ...tour.stops.map((name) => world.landmark(name))];
-  return target && target.airport !== start.airport ? [world.airport(start.airport), world.airport(target.airport)] : [];
+  const { start, target } = scenario, from = start.at ? [world.terrain.toLocal(start.at.lat, start.at.lon)] : [], stops = stopNames(scenario).map((name) => world.landmark(name));
+  if (TOURS[scenario.id]) return [...from, ...stops];
+  if (!target || (!stops.length && target.airport === start.airport)) return [];
+  return [...(from.length ? from : [world.airport(start.airport)]), ...stops, world.airport(target.airport)];
 }
 
-/** Tempat yang dilewati misi wisata selain tempat pinnya, untuk diberi nama di rutenya. */
+/** Tempat yang dilewati misi selain tempat pinnya, untuk diberi nama di rutenya. */
 export function routeStops(scenario: Scenario, world: World): Array<{ name: string; at: Point }> {
-  const tour = TOURS[scenario.id];
-  return tour ? tour.stops.filter((name) => name !== tour.pin).map((name) => ({ name, at: world.landmark(name) })) : [];
+  const pin = TOURS[scenario.id]?.pin;
+  return stopNames(scenario).filter((name) => name !== pin).map((name) => ({ name, at: world.landmark(name) }));
 }
 
 /** Tengah dan ukuran ruang peta yang tidak tertutup daftar misi. */

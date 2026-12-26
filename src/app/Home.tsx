@@ -9,7 +9,7 @@ import { MAX_STARS, PATH } from '../game/Progress.ts';
 import { AuthorLink } from './AuthorLink.tsx';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { MapThumb } from './MissionMap.tsx';
+import { MapThumb } from './MapOverview.tsx';
 import { Stars } from './Stars.tsx';
 
 function missionLabel(id: string, progress: Progress) {

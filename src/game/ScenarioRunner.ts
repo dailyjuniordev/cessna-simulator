@@ -60,6 +60,9 @@ export class ScenarioRunner {
     return Math.hypot(mark.x - sim.state.position.x, mark.y - sim.state.position.y) / NM;
   }
 
+  /** Penjelasan langkah wajib yang belum dikerjakan, atau null. */
+  get missed() { return this.scenario.steps.slice(this.index).find((step) => step.required)?.required ?? null; }
+
   get step() { return this.scenario.steps[this.index] ?? null; }
 
   update(sim: Simulation, nav: NavReading, dt: number): 'step' | 'finished' | 'stopped' | null {
