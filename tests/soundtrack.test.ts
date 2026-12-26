@@ -1,8 +1,8 @@
 /** Kapan lagu tema diputar, dan nada yang ditulisnya. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SONGS } from '../src/audio/themeSong.ts';
-import type { SongBand } from '../src/audio/songBand.ts';
+import { BAR, SONGS } from '../src/audio/themeSong.ts';
+import type { Orchestra } from '../src/audio/orchestra.ts';
 import { Soundtrack } from '../src/game/Soundtrack.ts';
 import type { SoundtrackMoment } from '../src/game/Soundtrack.ts';
 
@@ -73,14 +73,17 @@ test('Musik: tidak diputar saat dimatikan, dan mulai lagi di menu saat dinyalaka
   assert.deepEqual(log, ['menu']);
 });
 
-test('Lagu tema: semua nada mulai di dalam lagunya dan berada di tangga nada D mayor', () => {
+test('Lagu tema: semua nada mulai di dalam biramanya dan berada di tangga nada D mayor', () => {
   const scale = new Set([2, 4, 6, 7, 9, 11, 1]);
-  for (const [part, { seconds, write }] of Object.entries(SONGS)) {
+  for (const [part, { bars, writeBar }] of Object.entries(SONGS)) {
     let count = 0;
-    const note = (at: number, midi: number) => { count++; assert.ok(at >= 0 && at < seconds, `${part}: ${at}`); assert.ok(scale.has(midi % 12), `${part}: ${midi}`); };
-    const beat = (at: number) => assert.ok(at >= 0 && at < seconds, `${part}: ${at}`);
-    const band: SongBand = { guitar: note, flute: note, angklung: note, bass: note, ukulele: note, marimba: note, tom: note, shaker: beat, kick: beat, clap: beat, crash: beat };
-    write(band);
+    for (let bar = 0; bar < bars; bar++) {
+      const start = bar * BAR;
+      const hit = (at: number) => assert.ok(at >= start && at < start + BAR, `${part} birama ${bar}: ${at}`);
+      const note = (at: number, midi: number) => { count++; hit(at); assert.ok(scale.has(midi % 12), `${part} birama ${bar}: ${midi}`); };
+      const orchestra: Orchestra = { piano: note, strings: note, violins: note, spiccato: note, horn: note, choir: note, bass: note, timpani: note, drum: hit, crash: hit, cymbalRise: hit };
+      writeBar(orchestra, bar, start);
+    }
     assert.ok(count > 10, part);
   }
 });

@@ -1,119 +1,134 @@
-/** Lagu tema Mengudara: 12 birama, 98 ketukan per menit, dalam D mayor. */
-import type { SongBand } from './songBand.ts';
+/** Lagu tema Mengudara untuk orkestra: 24 birama, 88 ketukan per menit, dalam D mayor. */
+import type { Orchestra } from './orchestra.ts';
 
-const BEAT = 60 / 98, BAR = 4 * BEAT;
-/** Gema dan nada terakhir masih terdengar selama ini setelah lagu habis (detik). */
-export const SONG_TAIL = 3;
+const BEAT = 60 / 88;
+export const BAR = 4 * BEAT;
 
 export type SongPart = 'menu' | 'flight' | 'landing';
 export interface Song {
-  /** Panjang tanpa ekor gema (detik). */
-  seconds: number;
+  bars: number;
   isLooping: boolean;
-  write: (band: SongBand) => void;
+  /** Tulis satu birama yang dimulai pada detik `start`. */
+  writeBar: (orchestra: Orchestra, bar: number, start: number) => void;
 }
 
 /** Nada MIDI dan panjangnya dalam ketukan. */
 type Note = readonly [midi: number, beats: number];
-type Chord = readonly number[];
+/** Nada bas, lalu empat nada akor dari rendah ke tinggi. */
+type Chord = readonly [bass: number, ...notes: number[]];
+type Hit = readonly [beat: number, volume: number];
 
-const D: Chord = [50, 57, 62, 66, 69], BM: Chord = [47, 54, 59, 62, 66], G: Chord = [43, 50, 59, 62, 67], A: Chord = [45, 52, 57, 61, 64];
-/** Akor tiap birama: untuk paruh pertama dan paruh kedua. */
-const CHORDS: ReadonlyArray<readonly [Chord, Chord]> = [[D, D], [G, G], [D, D], [A, A], [D, D], [BM, BM], [G, G], [A, A], [D, D], [BM, BM], [G, A], [D, D]];
-/** Empat birama pertama hanya gitar, angklung, dan marimba; tepuk tangan menyusul di birama ketiga. */
-const INTRO_BARS = 4, CLAP_BAR = 2;
-/** Motif lagu, menanjak seperti lepas landas: sol do re mi sol. */
-const MOTIF: readonly Note[] = [[69, 0.5], [74, 0.5], [76, 0.5], [78, 0.5], [81, 2]];
-const INTRO_ANSWER: readonly Note[] = [[71, 0.5], [74, 0.5], [76, 0.5], [78, 0.5], [76, 2]];
-const HALF_CLOSE: readonly Note[] = [[81, 1], [78, 0.5], [76, 2.5]];
-/** Melodi suling setelah pembuka, satu baris tiap birama. */
+const D: Chord = [38, 57, 62, 66, 69], D_F: Chord = [42, 57, 62, 66, 69], A_C: Chord = [37, 57, 61, 64, 69], A: Chord = [45, 57, 61, 64, 69];
+const BM: Chord = [47, 59, 62, 66, 71], G: Chord = [43, 59, 62, 67, 71], EM: Chord = [40, 59, 64, 67, 71];
+
+/** Susunan lagu menu: birama pertama tiap bagian. */
+const THEME = 4, BUILD = 8, PEAK = 12, OUTRO = 20;
+const CHORDS: readonly Chord[] = [D, G, D, A, D, A_C, BM, G, D_F, EM, G, A, G, A, BM, D_F, G, A, D, D, G, D, EM, A];
+/** Melodi dari birama THEME sampai OUTRO, satu baris tiap birama. */
 const TUNE: ReadonlyArray<readonly Note[]> = [
-  MOTIF,
-  [[83, 1], [81, 0.5], [78, 2.5]],
-  [[71, 0.5], [74, 0.5], [76, 0.5], [79, 0.5], [83, 2]],
-  HALF_CLOSE,
-  MOTIF,
-  [[86, 1], [83, 0.5], [81, 0.5], [78, 2]],
-  [[79, 1], [83, 1], [81, 1], [76, 0.5], [78, 0.5]],
-  [[74, 3.2]],
+  [[69, 1], [74, 2], [76, 1]],
+  [[76, 2], [73, 1], [69, 1]],
+  [[78, 2.5], [76, 0.5], [74, 1]],
+  [[71, 3], [74, 1]],
+  [[78, 1.5], [79, 0.5], [81, 2]],
+  [[79, 1.5], [78, 0.5], [76, 2]],
+  [[74, 1], [71, 1], [79, 1.5], [78, 0.5]],
+  [[76, 3], [78, 1]],
+  [[83, 2], [81, 1], [79, 1]],
+  [[81, 2.5], [78, 0.5], [76, 1]],
+  [[78, 1], [81, 1], [86, 2]],
+  [[85, 0.5], [86, 0.5], [81, 3]],
+  [[83, 1.5], [81, 0.5], [79, 1], [78, 1]],
+  [[76, 1], [78, 1], [79, 1], [81, 1]],
+  [[86, 4]],
+  [],
 ];
-/** Jawaban angklung di paruh kedua birama melodi: birama, lalu dua nada. */
-const ANSWERS = [[1, 74, 78], [3, 73, 76], [4, 66, 69], [5, 66, 71], [6, 67, 71], [7, 66, 69]] as const;
-/** Urutan senar yang dipetik tiap setengah ketukan. */
-const PICKING = [0, 2, 3, 4, 1, 3, 4, 3];
+/** Nada akor yang dimainkan tiap setengah ketukan. */
+const ARPEGGIO = [1, 2, 3, 4, 3, 2, 4, 3], PULSE = [1, 3, 2, 3, 4, 3, 2, 3];
+const BUILD_DRUMS: readonly Hit[] = [[0, 0.22], [2.5, 0.12]], PEAK_DRUMS: readonly Hit[] = [[0, 0.3], [2, 0.26], [3, 0.16], [3.5, 0.2]];
+/** Tangga piano yang menutup puncak lagu. */
+const PIANO_RUN = [62, 66, 69, 74, 78, 81, 86, 90];
 
-const chordAt = (bar: number, beat: number) => CHORDS[bar][beat < 2 ? 0 : 1];
-/** Akor yang berganti di tengah birama dimulai dari senar basnya. */
-const stringAt = (bar: number, beat: number, string: number) => chordAt(bar, beat)[beat === 2 && CHORDS[bar][0] !== CHORDS[bar][1] ? 0 : string];
+/** Timpani dan nada bas piano tidak lebih rendah dari E2. */
+const raise = (midi: number) => (midi < 40 ? midi + 12 : midi);
 
-function playLine(play: SongBand['flute'], notes: readonly Note[], start: number, volume: number) {
+function playLine(notes: readonly Note[], start: number, play: (at: number, midi: number, length: number) => void) {
   let at = start;
-  for (const [midi, beats] of notes) { play(at, midi, beats * BEAT * 0.96, volume); at += beats * BEAT; }
+  for (const [midi, beats] of notes) { play(at, midi, beats * BEAT * 0.97); at += beats * BEAT; }
 }
 
-/** Marimba menggandakan melodi, digeser `shift` nada. */
-const playMarimba = (band: SongBand, notes: readonly Note[], start: number, volume: number, shift = 0) =>
-  playLine((at, midi, _, loud) => band.marimba(at, midi + shift, loud), notes, start, volume);
-
-/** Ukulele, bas, dan drum yang mengiringi suling. */
-function writeRhythm(band: SongBand, bar: number) {
-  const at = (beat: number) => bar * BAR + beat * BEAT;
-  for (const beat of [0.5, 1.5, 2.5, 3.5]) chordAt(bar, beat).slice(2).forEach((midi, i) => band.ukulele(at(beat) + 0.006 * i, midi + 12, 0.05));
-  for (const [beat, beats] of [[0, 1.2], [1.5, 0.4], [2, 1.2], [3.5, 0.4]]) {
-    const [root] = chordAt(bar, beat);
-    band.bass(at(beat), root > 47 ? root - 12 : root, beats * BEAT, 0.22);
-  }
-  for (const beat of [0, 2]) band.kick(at(beat), 0.36);
-}
-
-function writeMenu(band: SongBand) {
-  for (let bar = 0; bar < CHORDS.length; bar++) {
-    const start = bar * BAR, isIntro = bar < INTRO_BARS;
-    PICKING.forEach((string, i) => band.guitar(start + (i * BEAT) / 2, stringAt(bar, i / 2, string), i % 4 ? 0.2 : 0.3));
-    for (let i = 0; i < 8; i++) band.shaker(start + (i * BEAT) / 2, (i % 2 ? 0.06 : 0.032) * (isIntro ? 0.7 : 1));
-    if (bar >= CLAP_BAR) for (const beat of [1, 3]) band.clap(start + beat * BEAT, isIntro ? 0.16 : 0.3);
-    if (!isIntro) writeRhythm(band, bar);
-  }
-  const entrance = INTRO_BARS * BAR;
-  [50, 47, 45].forEach((midi, i) => band.tom(entrance + (i / 2 - 1.5) * BEAT, midi, 0.18));
-  band.crash(entrance, 0.07);
-  for (const [notes, bar] of [[MOTIF, 0], [INTRO_ANSWER, 2]] as const) {
-    playLine(band.angklung, notes, bar * BAR, 0.13);
-    playMarimba(band, notes, bar * BAR, 0.12);
-  }
-  TUNE.forEach((notes, i) => {
-    playLine(band.flute, notes, entrance + i * BAR, 0.2);
-    playMarimba(band, notes, entrance + i * BAR, 0.1, -12);
+function writeMelody(orchestra: Orchestra, bar: number, start: number) {
+  playLine(TUNE[bar - THEME] ?? [], start, (at, midi, length) => {
+    if (bar >= PEAK) {
+      orchestra.violins(at, midi, length, 0.08); orchestra.violins(at, midi - 12, length, 0.05);
+      orchestra.horn(at, midi - 12, length, 0.15, 1.6);
+      return;
+    }
+    orchestra.horn(at, midi - 12, length, 0.2, 1.15); orchestra.horn(at, midi, length, 0.045, 1.3);
+    if (bar >= BUILD) orchestra.violins(at, midi, length, 0.04);
   });
-  for (const [bar, low, high] of ANSWERS) {
-    const at = entrance + bar * BAR + 2 * BEAT;
-    band.angklung(at, low, BEAT * 1.7, 0.09); band.angklung(at, high, BEAT * 1.7, 0.11);
+}
+
+function writeDrums(orchestra: Orchestra, bar: number, start: number) {
+  const isPeak = bar >= PEAK;
+  for (const [beat, volume] of isPeak ? PEAK_DRUMS : BUILD_DRUMS) orchestra.drum(start + beat * BEAT, volume);
+  if (isPeak) orchestra.timpani(start, raise(CHORDS[bar][0]), 0.3);
+  if (bar === PEAK || bar === PEAK + 6) orchestra.crash(start, 0.16);
+  if (bar === PEAK - 1) {
+    for (let i = 0; i < 8; i++) orchestra.timpani(start + (2 + i / 4) * BEAT, 45, 0.08 + i * 0.025);
+    orchestra.cymbalRise(start + BEAT, 3 * BEAT, 0.13);
   }
+  if (bar === PEAK + 5) orchestra.cymbalRise(start + 2 * BEAT, 2 * BEAT, 0.11);
 }
 
-/** Tipis dan pelan, supaya suara mesin tetap jelas. */
-function writeFlight(band: SongBand) {
-  for (let bar = 0; bar < CHORDS.length; bar++) [0, 2, 3, 4].forEach((string, beat) => band.guitar(bar * BAR + beat * BEAT, stringAt(bar, beat, string), beat ? 0.12 : 0.18));
-  playLine(band.flute, MOTIF, 4 * BAR, 0.07);
-  playMarimba(band, MOTIF, 4 * BAR, 0.04, -12);
-  playLine(band.flute, HALF_CLOSE, 7 * BAR, 0.06);
-  playMarimba(band, HALF_CLOSE, 7 * BAR, 0.035, -12);
-  playLine(band.angklung, [[74, 2]], 11 * BAR, 0.04);
+function writePulse(orchestra: Orchestra, bar: number, start: number) {
+  const [bass] = CHORDS[bar], isPeak = bar >= PEAK;
+  PULSE.forEach((note, i) => {
+    const at = start + (i / 2) * BEAT, volume = (i % 4 === 0 ? 0.1 : i % 2 ? 0.055 : 0.07) * (isPeak ? 1.25 : 1);
+    orchestra.spiccato(at, CHORDS[bar][note], volume);
+    if (isPeak) orchestra.spiccato(at, bass + 12, volume * 0.7);
+  });
 }
 
-/** Motif yang dipercepat, ditutup satu akor. */
-function writeLanding(band: SongBand) {
-  const step = BEAT / 4, close = 4 * step;
-  MOTIF.slice(0, 4).forEach(([midi], i) => { band.angklung(i * step, midi, 0.09, 0.2); band.marimba(i * step, midi, 0.14); band.guitar(i * step, midi - 12, 0.2); });
-  D.forEach((midi, i) => band.guitar(close + i * 0.018, midi, 0.24));
-  band.bass(close, 38, 1.6, 0.17);
-  band.kick(close, 0.3); band.clap(close, 0.22); band.crash(close, 0.06);
-  band.flute(close, 81, 1.5, 0.17);
-  band.angklung(close, 78, 1.3, 0.07); band.angklung(close, 81, 1.3, 0.07);
+/** Dibuka piano, horn membawa melodi, seluruh orkestra naik ke puncak, lalu kembali ke piano. */
+function writeMenuBar(orchestra: Orchestra, bar: number, start: number) {
+  const chord = CHORDS[bar], [bass, ...notes] = chord;
+  const isPeak = bar >= PEAK && bar < OUTRO, isQuiet = bar < THEME || bar >= OUTRO;
+  ARPEGGIO.forEach((note, i) => orchestra.piano(start + (i / 2) * BEAT, chord[note] + (isQuiet ? 12 : 0), (isQuiet ? 0.15 : 0.085) * (i % 4 ? 0.75 : 1)));
+  orchestra.piano(start, raise(bass), 0.16);
+  for (const midi of notes) orchestra.strings(start, midi, BAR - 0.5, isPeak ? 0.03 : isQuiet ? 0.018 : 0.022);
+  if (bar >= 2 && bar < OUTRO + 2) orchestra.bass(start, bass, BAR - 0.2, isPeak ? 0.12 : 0.085);
+  if (bar >= PEAK && bar < OUTRO + 2) for (const midi of notes.slice(1)) orchestra.choir(start, midi, BAR - 0.4, isPeak ? 0.07 : 0.04);
+  writeMelody(orchestra, bar, start);
+  if (bar >= BUILD && bar < OUTRO) { writePulse(orchestra, bar, start); writeDrums(orchestra, bar, start); }
+  if (bar === OUTRO - 1) PIANO_RUN.forEach((midi, i) => orchestra.piano(start + (2 + i / 4) * BEAT, midi, 0.1));
+}
+
+const FLIGHT_CHORDS: readonly Chord[] = [D, G, D, A, D, A_C, BM, G, G, A, D, D];
+/** Piano dan gesekan senar yang tipis, supaya suara mesin tetap jelas. */
+function writeFlightBar(orchestra: Orchestra, bar: number, start: number) {
+  const chord = FLIGHT_CHORDS[bar], [, ...notes] = chord;
+  [1, 2, 3, 4].forEach((note, beat) => orchestra.piano(start + beat * BEAT, chord[note] + 12, beat ? 0.11 : 0.15));
+  for (const midi of notes) orchestra.strings(start, midi, BAR - 0.5, 0.014);
+  if (bar >= THEME && bar < BUILD) playLine(TUNE[bar - THEME], start, (at, midi, length) => orchestra.violins(at, midi, length, 0.035));
+}
+
+/** Tangga naik ke nada puncak lagu, ditutup satu akor penuh. */
+function writeLandingBar(orchestra: Orchestra, bar: number, start: number) {
+  if (bar > 0) return;
+  const close = start + BEAT, length = 4 * BEAT, [bass, ...notes] = D;
+  [76, 78, 79, 81].forEach((midi, i) => {
+    const at = start + (i / 4) * BEAT;
+    orchestra.violins(at, midi, BEAT * 0.24, 0.08); orchestra.horn(at, midi - 12, BEAT * 0.24, 0.13, 1.6); orchestra.piano(at, midi, 0.12);
+  });
+  orchestra.violins(close, 86, length, 0.08); orchestra.violins(close, 78, length, 0.05); orchestra.horn(close, 74, length, 0.15, 1.6);
+  for (const midi of notes) { orchestra.strings(close, midi, length, 0.03); orchestra.choir(close, midi, length, 0.05); orchestra.piano(close, midi + 12, 0.1); }
+  orchestra.bass(close, bass, length, 0.12);
+  orchestra.timpani(close, raise(bass), 0.3); orchestra.drum(close, 0.3); orchestra.crash(close, 0.14);
 }
 
 export const SONGS: Record<SongPart, Song> = {
-  menu: { seconds: CHORDS.length * BAR, isLooping: true, write: writeMenu },
-  flight: { seconds: CHORDS.length * BAR, isLooping: false, write: writeFlight },
-  landing: { seconds: 2.4, isLooping: false, write: writeLanding },
+  menu: { bars: CHORDS.length, isLooping: true, writeBar: writeMenuBar },
+  flight: { bars: FLIGHT_CHORDS.length, isLooping: false, writeBar: writeFlightBar },
+  landing: { bars: 2, isLooping: false, writeBar: writeLandingBar },
 };
