@@ -11,13 +11,13 @@ const daily = { id: 'harian', name: 'Tantangan harian', date: '2026-12-25' };
 test('Tantangan harian: tanggal, bintang, dan rentetan ikut dibagikan', () => {
   const info = shareInfo(daily, landing(87), { airport: 'Husein Sastranegara', isRated: true, streak: 4 })!;
   assert.deepEqual(info, { title: 'Tantangan harian 25 Des', score: 87, stars: 3, place: 'Husein Sastranegara, landasan 29', streak: 4, date: '2026-12-25' });
-  assert.equal(shareText(info, URL), 'Mengudara: Tantangan harian 25 Des\nNilai mendaratku 87 dari 100 ★★★\nHusein Sastranegara, landasan 29\nRentetan 4 hari\n\nBisa lebih mulus? https://contoh.test/?tantangan=2026-12-25');
+  assert.equal(shareText(info, URL), '✈️ Tantangan harian 25 Des: nilaiku 87 dari 100 ★★★\nHusein Sastranegara, landasan 29 · rentetan 4 hari\n\nBisa mendarat lebih mulus? Main Mengudara, simulator terbang di atas Jawa. Gratis, langsung dari browser:\nhttps://contoh.test/?tantangan=2026-12-25');
 });
 
 test('Bintang mengikuti nilai, dan rentetan satu hari tidak disebut', () => {
   const text = shareText(shareInfo(daily, landing(50), { isRated: true, streak: 1 })!, URL);
   assert.match(text, /50 dari 100 ★☆☆/);
-  assert.doesNotMatch(text, /Rentetan/);
+  assert.doesNotMatch(text, /rentetan/);
 });
 
 test('Terbang bebas dibagikan tanpa bintang', () => {

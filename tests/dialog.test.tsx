@@ -15,6 +15,16 @@ test('Tombol dialog menutup dialog sebelum menjalankan aksinya', () => {
   assert.equal(dialog.isOpen, false);
 });
 
+test('Bagikan: panel terbuka dari dialog hasil, dan Kembali membuka hasil itu lagi', () => {
+  const dialog = new DialogController(), info = { title: 'Mendarat di Halim', score: 80, stars: 2, place: 'Halim, landasan 24', streak: 0, date: null };
+  const result = { title: 'Mulus', buttons: [['Ulangi', () => {}] as [string, () => void]], share: info };
+  dialog.open(result);
+  dialog.openShare(info);
+  assert.deepEqual(dialog.store.get().content!.body, [{ type: 'share', info }]);
+  dialog.press(dialog.store.get().content!.buttons[0]);
+  assert.equal(dialog.store.get().content, result);
+});
+
 test('Hasil misi: bintang, hadiah, dan rincian nilai', () => {
   const rewards = renderToString(<Rewards outcome={{ stars: 2, gained: 1, unlocked: 'angin-samping' }} unlockedName="Angin samping di Bandung" streak={3} />);
   assert.match(rewards, /2 dari 3 bintang/);

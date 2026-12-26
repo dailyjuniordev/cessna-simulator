@@ -8,7 +8,7 @@ import { ControlGuide, Essentials } from './keys.tsx';
 import { Leaderboard } from './Leaderboard.tsx';
 import { Briefing, Grades, Logbook, Rewards, Tip } from './results.tsx';
 import { Settings } from './Settings.tsx';
-import { ShareButton } from './ShareButton.tsx';
+import { SharePanel } from './SharePanel.tsx';
 
 function Part({ part }: { part: DialogPart }) {
   switch (part.type) {
@@ -21,6 +21,7 @@ function Part({ part }: { part: DialogPart }) {
     case 'rewards': return <Rewards {...part} />;
     case 'tip': return <Tip text={part.text} />;
     case 'grades': return <Grades result={part.result} />;
+    case 'share': return <SharePanel info={part.info} />;
   }
 }
 
@@ -29,7 +30,7 @@ export function Dialog() {
   const { content } = useSyncExternalStore(dialog.store.subscribe, dialog.store.get, dialog.store.get);
   const sheet = useRef<HTMLDivElement>(null), buttons = useRef<HTMLDivElement>(null);
 
-  const isOpen = Boolean(content);
+  const isOpen = Boolean(content), share = content?.share;
   // Dipasang sebelum efek yang memindahkan fokus ke tombol dialog, supaya elemen asal fokus masih tercatat.
   // Selama dialog terbuka, bagian lain halaman dibuat inert supaya Tab tidak keluar dari dialog.
   useLayoutEffect(() => {
@@ -71,11 +72,11 @@ export function Dialog() {
           <h2 id="dialog-title">{content.title}</h2>
           <p id="dialog-text">{content.text ?? ''}</p>
           <div id="dialog-body">{content.body?.map((part, i) => <Part key={`${content.title}-${i}`} part={part} />)}</div>
-          <div id="dialog-buttons" ref={buttons}>
+          <div id="dialog-buttons" className={content.isPlain ? 'plain' : undefined} ref={buttons}>
             {content.buttons.map((button, i) => (
               <Fragment key={button[0]}>
-                <button type="button" className={i === 0 ? 'primary' : ''} onClick={() => dialog.press(button)}>{button[0]}</button>
-                {i === 0 && content.share && <ShareButton info={content.share} />}
+                <button type="button" className={i === 0 && !content.isPlain ? 'primary' : ''} onClick={() => dialog.press(button)}>{button[0]}</button>
+                {i === 0 && share && <button type="button" onClick={() => dialog.openShare(share)}>Bagikan</button>}
               </Fragment>
             ))}
           </div>
