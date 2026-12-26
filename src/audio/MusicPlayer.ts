@@ -1,31 +1,14 @@
 /** Memutar lagu tema. Tiap bagian dirender sekali ke buffer saat pertama dibutuhkan, lalu diputar dengan volume yang bisa dikecilkan. */
-import { createSongBand } from './songBand.ts';
-import { SONG_RATE } from './songStudio.ts';
-import { SONG_TAIL, SONGS } from './themeSong.ts';
+import { renderSong } from './renderSong.ts';
+import { SONGS } from './themeSong.ts';
 import type { SongPart } from './themeSong.ts';
 
 /** Keras tiap bagian terhadap volume utama: di menu jadi latar, saat terbang di bawah suara mesin. */
-const LEVELS: Record<SongPart, number> = { menu: 0.2, flight: 0.3, landing: 0.3 };
+const LEVELS: Record<SongPart, number> = { menu: 0.25, flight: 0.6, landing: 0.3 };
 /** Tetapan waktu perubahan volume (detik). */
 const FADE = 0.35;
 /** Bagian lama dibiarkan mengecil selama ini sebelum dihentikan (detik). */
 const FADE_OUT = 1.5;
-
-/** Render satu bagian. Pada bagian yang berulang, ekor gemanya ditambahkan ke awal supaya ulangannya menyambung. */
-async function renderSong(part: SongPart) {
-  const { seconds, isLooping, write } = SONGS[part], frames = Math.round((seconds + SONG_TAIL) * SONG_RATE);
-  const ctx = new OfflineAudioContext(2, frames, SONG_RATE);
-  write(createSongBand(ctx));
-  const song = await ctx.startRendering();
-  if (!isLooping) return song;
-  const loopFrames = Math.round(seconds * SONG_RATE), loop = new AudioBuffer({ numberOfChannels: 2, length: loopFrames, sampleRate: SONG_RATE });
-  for (let channel = 0; channel < 2; channel++) {
-    const from = song.getChannelData(channel), to = loop.getChannelData(channel);
-    to.set(from.subarray(0, loopFrames));
-    for (let i = loopFrames; i < frames; i++) to[i - loopFrames] += from[i];
-  }
-  return loop;
-}
 
 export class MusicPlayer {
   private context: AudioContext | null = null;
@@ -76,7 +59,7 @@ export class MusicPlayer {
 
   /** Lagu hanya pelengkap: perangkat yang gagal merendernya tetap bisa bermain tanpa musik. */
   #load(part: SongPart) {
-    if (!this.songs.has(part)) this.songs.set(part, renderSong(part));
+    if (!this.songs.has(part)) this.songs.set(part, renderSong(SONGS[part]));
     return this.songs.get(part)!.catch((error) => { console.warn('Lagu tema gagal dibuat', error); return null; });
   }
 }
