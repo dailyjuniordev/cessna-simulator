@@ -79,8 +79,8 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     measure();
     return () => observer.disconnect();
   }, []);
-  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. */
-  const focused = useRef<Point[] | null>(null);
+  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. Awalnya semua misi; kosong berarti semua bandara. */
+  const focused = useRef<Point[] | null>(isFree ? null : places.map((place) => place.at));
   const viewFor = useCallback((points: Point[], area: Area, home: MapView) => viewOf(points, area, Math.max(focusScale(area), home.scale)), []);
   useLayoutEffect(() => {
     cancelAnimationFrame(frame.current);
