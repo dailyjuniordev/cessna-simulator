@@ -8,7 +8,8 @@ import { EXTRA_SCENARIOS, PATH_SCENARIOS, TOUR_SCENARIOS } from './missions.ts';
 export interface Point { x: number; y: number }
 export interface Place { id: string; airport?: string; name: string; at: Point; missions: Scenario[] }
 export interface Inset { top: number; right: number; bottom: number; left: number }
-export interface Area { width: number; height: number; inset: Inset }
+/** `inset` menjaga jarak pin dari tepi; `covered` hanya bagian yang tertutup daftar misi. */
+export interface Area { width: number; height: number; inset: Inset; covered: Inset }
 /** Titik di tengah ruang peta (m) dan skalanya (px per m). */
 export interface MapView extends Point { scale: number }
 export interface Bounds { north: number; south: number; east: number; west: number }
@@ -54,6 +55,12 @@ export function missionRoute(scenario: Scenario, world: World): Point[] {
   return target && target.airport !== start.airport ? [world.airport(start.airport), world.airport(target.airport)] : [];
 }
 
+/** Tempat yang dilewati misi wisata selain tempat pinnya, untuk diberi nama di rutenya. */
+export function routeStops(scenario: Scenario, world: World): Array<{ name: string; at: Point }> {
+  const tour = TOURS[scenario.id];
+  return tour ? tour.stops.filter((name) => name !== tour.pin).map((name) => ({ name, at: world.landmark(name) })) : [];
+}
+
 /** Tengah dan ukuran ruang peta yang tidak tertutup daftar misi. */
 function room({ width, height, inset }: Area) {
   const w = Math.max(width - inset.left - inset.right, 1), h = Math.max(height - inset.top - inset.bottom, 1);
@@ -68,7 +75,7 @@ export function viewOf(points: Point[], area: Area, maxScale = Infinity): MapVie
 }
 
 /** Skala saat mendekat ke satu misi: sisi ruang peta yang lebih pendek memuat `FOCUS_SPAN` meter. */
-const FOCUS_SPAN = 60_000;
+const FOCUS_SPAN = 80_000;
 export function focusScale(area: Area) {
   const { w, h } = room(area);
   return Math.min(w, h) / FOCUS_SPAN;
@@ -79,9 +86,17 @@ export function project({ x, y, scale }: MapView, area: Area): MapFit {
   return { scale, toX: (east) => centerX + (east - y) * scale, toY: (north) => centerY - (north - x) * scale };
 }
 
-/** Jaga skala di antara batasnya dan tengah pandangan tetap di dalam wilayah. */
-export function clampView(view: MapView, bounds: Bounds, minScale: number, maxScale: number): MapView {
-  return { x: clamp(view.x, bounds.south, bounds.north), y: clamp(view.y, bounds.west, bounds.east), scale: clamp(view.scale, minScale, maxScale) };
+/** Skala terkecil: gambar peta masih memenuhi ruang yang terlihat, jadi tidak ada kertas kosong di luarnya. */
+export function coverScale({ width, height, covered }: Area, { north, south, east, west }: Bounds) {
+  return Math.max((width - covered.left - covered.right) / (east - west), (height - covered.top - covered.bottom) / (north - south));
+}
+
+/** Jaga skala di antara batasnya dan tepi peta tetap di luar ruang yang terlihat. */
+export function clampView(view: MapView, bounds: Bounds, area: Area, maxScale: number): MapView {
+  const { centerX, centerY } = room(area), { width, height, covered } = area, minScale = coverScale(area, bounds), scale = clamp(view.scale, minScale, Math.max(minScale, maxScale));
+  const north = bounds.north - (centerY - covered.top) / scale, south = bounds.south + (height - covered.bottom - centerY) / scale;
+  const west = bounds.west + (centerX - covered.left) / scale, east = bounds.east - (width - covered.right - centerX) / scale;
+  return { x: clamp(view.x, Math.min(south, north), north), y: clamp(view.y, Math.min(west, east), east), scale };
 }
 
 /** Perbesar atau perkecil dengan titik layar `at` tetap di tempatnya. */
