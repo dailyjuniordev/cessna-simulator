@@ -170,5 +170,5 @@
 
 /* Layar sentuh: setiap target sentuh minimal 44 px, juga di layar pendek yang memadatkan menu. */
 .touch #toolbar button, .touch .menu-tabs button, .touch .link-button,
-.touch :is(#menu, #dialog) .segments button, .touch #credits summary, .touch .brief-toggle { min-height: 44px; }
-.touch #credits summary { display: flex; align-items: center; }
+.touch :is(#menu, #dialog) .segments button, .touch .credits summary, .touch .brief-toggle { min-height: 44px; }
+.touch .credits summary { display: flex; align-items: center; }
