@@ -33,15 +33,14 @@ export function shareInfo(scenario: Pick<Scenario, 'id' | 'name' | 'date'>, resu
   };
 }
 
-/** Pesan yang menyertai gambar. Tautan ditulis di dalam teks karena sebagian aplikasi membuang tautan bila ada gambar. */
+/** Caption yang menyertai gambar: hasil, lalu ajakan main. Tautan ditulis di dalam teks karena sebagian aplikasi membuang tautan bila ada gambar. */
 export function shareText({ title, score, stars, place, streak, date }: ShareInfo, url: string) {
   const rating = stars === null ? '' : ` ${'★'.repeat(stars)}${'☆'.repeat(MAX_STARS - stars)}`;
   return [
-    `Mengudara: ${title}`,
-    `Nilai mendaratku ${score} dari 100${rating}`,
-    place,
-    ...(streak > 1 ? [`Rentetan ${streak} hari`] : []),
+    `✈️ ${title}: nilaiku ${score} dari 100${rating}`,
+    streak > 1 ? `${place} · rentetan ${streak} hari` : place,
     '',
-    `Bisa lebih mulus? ${date ? dailyLink(url, date) : url}`,
+    'Bisa mendarat lebih mulus? Main Mengudara, simulator terbang di atas Jawa. Gratis, langsung dari browser:',
+    date ? dailyLink(url, date) : url,
   ].join('\n');
 }
