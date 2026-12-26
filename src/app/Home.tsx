@@ -6,6 +6,7 @@ import { isLeaderboardAvailable } from '../core/leaderboard.ts';
 import { DAILY_ID } from '../game/daily.ts';
 import type { Progress } from '../game/Progress.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
+import { AuthorLink } from './AuthorLink.tsx';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
 import { MapThumb } from './MissionMap.tsx';
@@ -27,7 +28,10 @@ export function Home({ onDaily, onMissions, onRealism }: HomeProps) {
   return (
     <>
       <div className="home-main menu-cover">
-        <h1 className="home-logo"><img src="logo.svg" alt="Mengudara" /></h1>
+        <div className="home-brand">
+          <h1 className="home-logo"><img src="logo.svg" alt="Mengudara" /></h1>
+          <p className="home-tagline">Jelajahi Pulau Jawa dari udara.</p>
+        </div>
         <div className="home-mission">
           <p className="menu-label">{missionLabel(scenario.id, progress)}</p>
           <div className="home-title"><MissionIcon id={scenario.id} /><h2>{scenario.name}</h2></div>
@@ -57,6 +61,7 @@ export function Home({ onDaily, onMissions, onRealism }: HomeProps) {
           {isLeaderboardAvailable() && <button id="home-board" type="button" onClick={() => game.showLeaderboard(daily.date)}><Glyph name="trophy" />Papan peringkat</button>}
         </div>
       </nav>
+      <p className="home-author">Dibuat oleh <AuthorLink /></p>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { install, installState } from '../core/pwa.ts';
 import { isStatsAvailable, isStatsEnabled, setStatsEnabled } from '../core/stats.ts';
 import { load, save } from '../core/storage.ts';
 import { KEY_SENSITIVITY } from '../input/bindings.ts';
+import { AuthorLink } from './AuthorLink.tsx';
 import { useGame, useSetup } from './gameContext.ts';
 import { GraphicsPicker } from './Graphics.tsx';
 import { Segments, labelled } from './Segments.tsx';
@@ -88,6 +89,10 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
       {!isFlying && (
         <section className="settings-group">
           <h2 className="menu-label">Tentang</h2>
+          <div>
+            <p>Dibuat oleh <AuthorLink /></p>
+            <p className="note">Kodenya ditulis bersama Claude Opus 5.5 dan 5.6.</p>
+          </div>
           {canInstall && (
             <div className="setting">
               <button type="button" className="settings-button" onClick={() => void install()}>Pasang di perangkat</button>
@@ -100,11 +105,16 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
               <span>Statistik anonim <small>Menghitung misi yang dimainkan dan hasilnya, serta jenis browser dan perangkat, bahasa, negara, dan situs asal, lewat GoatCounter. Tanpa cookie dan nama, dan alamat IP tidak disimpan.</small></span>
             </label>
           )}
-          <details id="credits">
+          <details className="credits">
             <summary>Sumber data</summary>
             <p>Medan: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Organisasi pengelola program Copernicus tidak bertanggung jawab atas penggunaan data ini.</p>
             <p>Tutupan lahan: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
             <p>Bandara dan navaid: <a href="https://ourairports.com/data/">OurAirports</a>. Posisi gedung, rumah, dan pohon dibuat acak. Bukan untuk navigasi atau pelatihan sungguhan.</p>
+          </details>
+          <details className="credits">
+            <summary>Perangkat lunak</summary>
+            <p><a href="https://threejs.org/">Three.js</a>: © 2010-2026 three.js authors, lisensi MIT.</p>
+            <p><a href="https://react.dev/">React</a>: © Meta Platforms, Inc. and affiliates, lisensi MIT.</p>
           </details>
         </section>
       )}
