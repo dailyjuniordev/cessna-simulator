@@ -44,8 +44,17 @@ function drawStars(context: CanvasRenderingContext2D, count: number, top: number
   }
 }
 
+/** Kartu yang sama dalam dua bentuk: JPEG untuk dikirim, PNG untuk papan klip yang hanya menerima PNG. */
+export interface ShareCard { file: File; png: Blob }
+
+async function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  const blob = await new Promise<Blob | null>((done) => { canvas.toBlob(done, type, quality); });
+  if (!blob) throw new Error('Kartu hasil gagal dibuat');
+  return blob;
+}
+
 /** @param photo gambar pemandangan saat pesawat berhenti */
-export async function shareCard(info: ShareInfo, photo: HTMLCanvasElement, url: string): Promise<File> {
+export async function createShareCard(info: ShareInfo, photo: HTMLCanvasElement, url: string): Promise<ShareCard> {
   const fonts = [`800 48px ${UI}`, `700 200px ${NUMBER}`, `700 60px ${HAND}`].map((font) => document.fonts.load(font));
   const [logo] = await Promise.all([loadLogo(), Promise.all(fonts).catch(() => [])]);
   const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), context = canvas.getContext('2d')!;
@@ -62,7 +71,6 @@ export async function shareCard(info: ShareInfo, photo: HTMLCanvasElement, url: 
   context.drawImage(logo, EDGE - 6, 958, (76 * logo.naturalWidth) / logo.naturalHeight, 76);
   context.textAlign = 'right';
   write(url.replace(/^https?:\/\/|\/$/g, ''), SIZE - EDGE, 1006, `700 28px ${UI}`, THEME.ink, 540);
-  const blob = await new Promise<Blob | null>((done) => { canvas.toBlob(done, 'image/jpeg', 0.9); });
-  if (!blob) throw new Error('Kartu hasil gagal dibuat');
-  return new File([blob], 'mengudara.jpg', { type: 'image/jpeg' });
+  const [jpeg, png] = await Promise.all([toBlob(canvas, 'image/jpeg', 0.9), toBlob(canvas, 'image/png')]);
+  return { file: new File([jpeg], 'mengudara.jpg', { type: 'image/jpeg' }), png };
 }
