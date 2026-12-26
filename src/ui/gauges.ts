@@ -127,7 +127,7 @@ export const GAUGES: Record<GaugeName, Gauge> = {
       if (wind && wind.kt >= 0.5) { g.save(); g.rotate((wind.fromDeg * Math.PI) / 180); g.strokeStyle = g.fillStyle = '#8fd3ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -54); g.lineTo(0, -40); g.stroke(); g.beginPath(); g.moveTo(0, -36); g.lineTo(-6, -45); g.lineTo(6, -45); g.fill(); g.restore(); }
       for (let d = 0; d < 360; d += 5) tick(g, d, d % 10 ? 84 : 78, 90, d % 30 ? 1.4 : 2.8);
       for (let d = 0; d < 360; d += 30) { g.save(); g.rotate((d * Math.PI) / 180); text(g, ({ 0: 'U', 90: 'T', 180: 'S', 270: 'B' } as Record<number, string>)[d] ?? String(d / 10), 0, -63, 18, d % 90 ? INK : '#ffb48f', 700); g.restore(); }
-      if (autopilot.engaged || autopilot.headingBug) { g.save(); g.rotate((autopilot.headingBug * Math.PI) / 180); g.fillStyle = '#ff8a3c'; g.fillRect(-9, -91, 18, 7); g.restore(); }
+      if (autopilot.engaged || autopilot.hasHeadingBug) { g.save(); g.rotate((autopilot.headingBug * Math.PI) / 180); g.fillStyle = '#ff8a3c'; g.fillRect(-9, -91, 18, 7); g.restore(); }
       if (nav.name) { g.save(); g.rotate((nav.bearingDeg * Math.PI) / 180); g.fillStyle = '#5fd0c5'; g.beginPath(); g.moveTo(0, -90); g.lineTo(-7, -76); g.lineTo(7, -76); g.fill(); g.restore(); }
       g.restore();
       g.fillStyle = '#ff8a3c'; g.beginPath(); g.moveTo(0, -34); g.lineTo(6, -8); g.lineTo(32, 6); g.lineTo(32, 11); g.lineTo(5, 7); g.lineTo(4, 24); g.lineTo(12, 30); g.lineTo(12, 33); g.lineTo(-12, 33); g.lineTo(-12, 30); g.lineTo(-4, 24); g.lineTo(-5, 7); g.lineTo(-32, 11); g.lineTo(-32, 6); g.lineTo(-6, -8); g.fill();

@@ -34,7 +34,7 @@ export const CONTROL_GUIDE: Record<Device, GuideGroup[]> = {
     { title: 'Mesin', rows: [['R / PgUp', 'Tambah gas'], ['F / PgDn', 'Kurangi gas'], ['; \u2019', 'Campuran bahan bakar (mode Realistis)']] },
     { title: 'Roda, rem, flap', rows: [['Spasi / B', 'Rem (tahan)'], [', .', 'Rem kiri/kanan saja'], ['P', 'Rem parkir nyala/mati'], ['G', 'Flap turun satu tahap'], ['T', 'Flap naik satu tahap']] },
     { title: 'Kamera', rows: [['V', 'Ganti kamera'], ['I', 'Instrumen di kamera luar'], ['1–6', 'Kokpit, belakang, sayap, menara, lintas, atas'], ['Seret mouse', 'Lihat sekeliling'], ['Gulir', 'Perbesar/perkecil']] },
-    { title: 'Alat', rows: [['Z', 'Autopilot'], ['X', 'Panel sistem'], ['N', 'Peta'], ['C', 'Checklist'], ['L', 'Percepat waktu'], ['H', 'Samakan penunjuk arah dengan kompas'], ['?', 'Panduan ini'], ['Esc', 'Jeda']] },
+    { title: 'Alat', rows: [['Z', 'Autopilot (lepas bila kemudi digerakkan)'], ['X', 'Panel sistem'], ['N', 'Peta'], ['C', 'Checklist'], ['L', 'Percepat waktu'], ['H', 'Samakan penunjuk arah dengan kompas'], ['?', 'Panduan ini'], ['Esc', 'Jeda']] },
     { title: 'Gaya simulator · numpad', rows: [['Num 2 / Num 8', 'Hidung naik/turun'], ['Num 4 / Num 6', 'Miring kiri/kanan'], ['Num 0 / Num ↵', 'Rudder kiri/kanan (↵ = Enter numpad)'], ['Num 1 / Num 7', 'Trim hidung naik/turun'], ['F2 / F3', 'Kurangi/tambah gas']] },
   ],
   gamepad: [

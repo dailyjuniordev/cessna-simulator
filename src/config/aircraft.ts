@@ -116,3 +116,6 @@ export const WALET_180 = {
 };
 
 export type AircraftConfig = typeof WALET_180;
+
+/** Kecepatan terbesar (KIAS) untuk flap pada sudut tertentu (derajat). */
+export const flapLimitKt = ({ speeds }: AircraftConfig, degrees: number) => (degrees > 10.5 ? speeds.vfe : speeds.vfe10);

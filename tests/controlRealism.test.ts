@@ -1,4 +1,4 @@
-/** Kemudi seperti pesawat sungguhan: hidung baru naik setelah melaju, dan melepas autopilot tidak menghentak. */
+/** Kemudi seperti pesawat sungguhan: hidung baru naik setelah melaju, autopilot lepas dengan halus, dan flap punya batas kecepatan. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { WALET_180 } from '../src/config/aircraft.ts';
@@ -73,3 +73,57 @@ for (const realism of LEVELS) {
     assert.ok(lightest > 0.92 && heaviest < 1.08, `beban ${lightest.toFixed(2)}–${heaviest.toFixed(2)} g`);
   });
 }
+
+for (const realism of LEVELS) {
+  test(`${realism}: stik yang digerakkan jelas melepas autopilot dan langsung mengendalikan pesawat`, () => {
+    const sim = slowedOnAutopilot(realism);
+    sim.takeEvents();
+    sim.controls.stick.roll = 0.6;
+    run(sim, 2);
+    assert.equal(sim.state.autopilot.engaged, false);
+    assert.equal(sim.takeEvents().filter((event) => event.type === 'autopilotOverride').length, 1);
+    assert.ok(sim.derived.euler.roll > 10 * DEG, `miring ${(sim.derived.euler.roll / DEG).toFixed(1)}°`);
+  });
+
+  test(`${realism}: sentuhan singkat atau kecil pada stik tidak melepas autopilot`, () => {
+    const sim = slowedOnAutopilot(realism);
+    sim.controls.stick.roll = 0.6; run(sim, 0.1);
+    sim.controls.stick.roll = 0; run(sim, 1);
+    sim.controls.stick.roll = 0.1; sim.controls.stick.pitch = 0.05; run(sim, 3);
+    assert.equal(sim.state.autopilot.engaged, true);
+  });
+}
+
+/** Terbang datar pada kecepatan tertentu, lalu tuas flap dipindah. */
+function flapsAt(realism: RealismLevel, speedKt: number, detent: number, seconds: number) {
+  const sim = make(realism, { altitudeM: 1200, speedKt, trim: 0.16 });
+  sim.controls.throttle = 1;
+  run(sim, 1);
+  sim.controls.flapDetent = detent;
+  run(sim, seconds, () => { sim.controls.stick.roll = bankStick(sim, 0); });
+  return sim;
+}
+
+for (const realism of ['standar', 'realistis'] as const) {
+  test(`${realism}: flap yang dipaksa turun jauh di atas batasnya macet dan tidak bisa dinaikkan lagi`, () => {
+    const sim = flapsAt(realism, 125, 3, 8), stuck = sim.state.surfaces.flaps;
+    assert.equal(sim.failures.flaps, true);
+    assert.equal(sim.takeEvents().filter((event) => event.type === 'flapJam').length, 1);
+    assert.ok(stuck > 5 && stuck < 30, `macet di ${stuck.toFixed(0)}°`);
+    sim.controls.flapDetent = 0;
+    run(sim, 5);
+    assert.equal(sim.state.surfaces.flaps, stuck);
+  });
+}
+
+test('Santai: flap di kecepatan tinggi tidak rusak', () => assert.equal(flapsAt('santai', 125, 3, 8).failures.flaps, false));
+
+test('Flap dalam batas, atau segera dinaikkan lagi, tidak macet', () => {
+  assert.equal(flapsAt('standar', 105, 1, 20).failures.flaps, false, 'flap 10° di 105 knot');
+  assert.equal(flapsAt('standar', 80, 3, 20).failures.flaps, false, 'flap penuh di 80 knot');
+  const sim = flapsAt('standar', 125, 2, 2);
+  sim.controls.flapDetent = 0;
+  run(sim, 10);
+  assert.equal(sim.failures.flaps, false, 'dinaikkan lagi setelah 2 detik');
+  assert.ok(sim.state.surfaces.flaps < 0.1);
+});

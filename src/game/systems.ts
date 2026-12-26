@@ -30,13 +30,14 @@ export function toggleAutopilot(sim: Simulation) {
   const { autopilot, instruments, surfaces, electrical } = sim.state, { elevatorUp, elevatorDown, trimRange } = sim.aircraft.surfaces;
   if (autopilot.engaged) { autopilot.engaged = false; return; }
   if (!electrical.hasAvionics) return;
-  if (!autopilot.headingBug) autopilot.headingBug = Math.round(instruments.headingDeg);
+  if (!autopilot.hasHeadingBug) autopilot.headingBug = Math.round(instruments.headingDeg);
+  autopilot.hasHeadingBug = true;
   if (Math.abs(autopilot.targetAltitudeFt - instruments.altitudeFt) > 6000 || !autopilot.hasTargetAltitude) autopilot.targetAltitudeFt = Math.max(Math.round(instruments.altitudeFt / 100) * 100, 500);
   autopilot.hasTargetAltitude = true;
   const pull = -surfaces.elevator - sim.controls.trim * trimRange;
   engageAutopilot(autopilot, instruments, pull / (pull >= 0 ? elevatorUp : elevatorDown));
 }
 
-export const nudgeHeading = (sim: Simulation, delta: number) => { const ap = sim.state.autopilot; ap.headingBug = wrap360(ap.headingBug + delta); };
+export const nudgeHeading = (sim: Simulation, delta: number) => { const ap = sim.state.autopilot; ap.hasHeadingBug = true; ap.headingBug = wrap360(ap.headingBug + delta); };
 export const nudgeAltitude = (sim: Simulation, delta: number) => { const ap = sim.state.autopilot; ap.hasTargetAltitude = true; ap.targetAltitudeFt = Math.min(Math.max(ap.targetAltitudeFt + delta, 500), 14000); };
 export const nudgeClimb = (sim: Simulation, delta: number) => { const ap = sim.state.autopilot; ap.targetFpm = Math.min(Math.max(ap.targetFpm + delta, -1200), 1000); };

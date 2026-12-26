@@ -6,7 +6,7 @@ import { add, approach, bodyToWorld, clamp, cross, dot, eulerFromQuat, integrate
 import { DEG, FPM, FT, G, KT, LB } from '../core/units.ts';
 import { computeAerodynamics } from './aerodynamics.ts';
 import { airAt } from './atmosphere.ts';
-import { createAutopilotState, stepAutopilot, trimForAutopilot } from './autopilot.ts';
+import { createAutopilotState, isOverridden, stepAutopilot, trimForAutopilot } from './autopilot.ts';
 import { createControls } from './controls.ts';
 import { createElectricalState, stepElectrical } from './electrical.ts';
 import { drawFuel } from './fuel.ts';
@@ -14,6 +14,7 @@ import { createInstrumentState, stepInstruments } from './instruments.ts';
 import { computeGear, findStrike } from './landingGear.ts';
 import { applyAssists, createAssistState } from './pilotAssist.ts';
 import { createEngineState, fuelBurned, gallonsToKg, stepPowerplant } from './powerplant.ts';
+import { flapLimitKt } from '../config/aircraft.ts';
 import type { AircraftConfig } from '../config/aircraft.ts';
 import { createAutoTrimState, stepAutoTrim } from './autoTrim.ts';
 import { createRunUpState, stepRunUp } from './runUp.ts';
@@ -25,6 +26,11 @@ import type { Stick } from './pilotAssist.ts';
 import type { WindField } from './WindField.ts';
 
 const GEAR_SUBSTEPS = 4;
+/**
+ * Flap yang dipaksa turun di atas `margin` kali batas kecepatannya menumpuk beban, makin cepat makin besar kelebihannya
+ * (satu detik beban per detik tiap `excess`, paling banyak `maxRate`), lalu macet setelah `jamSeconds`.
+ */
+const FLAP_STRESS = { margin: 1.1, excess: 0.1, maxRate: 3, jamSeconds: 3 };
 
 /** Keadaan awal pesawat, seluruhnya data polos supaya mudah disimpan. */
 function createState(aircraft: AircraftConfig, start: StartState, altitude: number, isAirborne: boolean, running: boolean) {
@@ -48,6 +54,7 @@ function createState(aircraft: AircraftConfig, start: StartState, altitude: numb
     autoTrim: createAutoTrimState(),
     runUp: createRunUpState(),
     alpha: 0, beta: 0, stalled: 0, alphaDot: 0,
+    /** Beban flap yang menumpuk karena terlalu cepat (detik). */ flapStress: 0,
     onGround: !isAirborne, contacts: [!isAirborne, !isAirborne, !isAirborne, false],
     airborneTime: isAirborne ? 10 : 0,
     /** Sudah mendarat setidaknya sekali sejak penerbangan dimulai. */
@@ -76,10 +83,12 @@ export type Failures = Record<'engine' | 'alternator' | 'vacuum' | 'pitot' | 'st
 /** Jenis kecelakaan: benturan keras, sayap atau atap, propeller, air, beban berlebih, atau terlalu cepat. */
 export type CrashCause = 'hard' | 'wing' | 'nose' | 'water' | 'overstress' | 'overspeed';
 
-/** Kejadian sejak terakhir diambil: menyentuh tanah, lepas landas, atau jatuh. */
+/** Kejadian sejak terakhir diambil: menyentuh tanah, lepas landas, flap macet, autopilot lepas karena stik, atau jatuh. */
 export type SimEvent =
   | { type: 'touchdown'; fpm: number; speedKt: number; bankDeg: number; afterAirborne: number }
   | { type: 'liftoff'; speedKt: number }
+  | { type: 'flapJam'; degrees: number }
+  | { type: 'autopilotOverride' }
   | { type: 'crash'; reason: string; cause: CrashCause; isStalled: boolean };
 
 /** Nilai turunan yang dibaca tampilan, suara, dan penilaian. */
@@ -210,6 +219,7 @@ export class Simulation {
       alternateStatic: switches.alternateStatic, vacuumFailed: failures.vacuum, airspeedCalibration: aircraft.airspeedCalibration,
     }, dt);
     stepRunUp(s.runUp, s.engine, switches.magnetos, s.onGround, dt);
+    this.#checkFlaps(dt);
     this.#checkLimits(ground);
     this.derived = this.#derive(ground, airspeed, gust.velocity);
   }
@@ -231,6 +241,7 @@ export class Simulation {
     }, dt);
     if (s.autopilot.engaged) {
       if (!s.electrical.hasAvionics) s.autopilot.engaged = false;
+      else if (isOverridden(s.autopilot, controls.stick, dt)) { s.autopilot.engaged = false; this.events.push({ type: 'autopilotOverride' }); }
       else {
         stick = { ...stick, ...stepAutopilot(s.autopilot, s.instruments, s.rates, this.desiredTrackDeg, dt) };
         if (!s.onGround) controls.trim = trimForAutopilot(s.autopilot, controls.trim, spec.trimRange / (s.autopilot.integral >= 0 ? spec.elevatorUp : spec.elevatorDown), dt);
@@ -326,6 +337,18 @@ export class Simulation {
     const helped = this.assists.easySteering ? lerp(26 * DEG, gear.steerPedals, clamp(speedKt / 25, 0, 1)) : gear.steerPedals;
     const differential = clamp(brakes.right - brakes.left, -1, 1) * (gear.steerWithBrakes - gear.steerPedals);
     return yaw * helped * clamp(1.3 - speedKt / 90, 0.25, 1) + differential;
+  }
+
+  /** Flap macet bila lama dipaksa di atas batas kecepatannya; menaikkannya lagi melepaskan beban. */
+  #checkFlaps(dt: number) {
+    const { state: s, aircraft, failures } = this, { flaps } = s.surfaces;
+    if (!this.assists.damage || failures.flaps) return;
+    const isRetracting = aircraft.flaps.detents[this.controls.flapDetent] < flaps;
+    const over = s.instruments.airspeedKt / flapLimitKt(aircraft, flaps) - FLAP_STRESS.margin;
+    s.flapStress = flaps > 1 && !isRetracting && over > 0 ? s.flapStress + Math.min(over / FLAP_STRESS.excess, FLAP_STRESS.maxRate) * dt : Math.max(s.flapStress - dt, 0);
+    if (s.flapStress < FLAP_STRESS.jamSeconds) return;
+    failures.flaps = true;
+    this.events.push({ type: 'flapJam', degrees: flaps });
   }
 
   #checkLimits(ground: GroundSample) {

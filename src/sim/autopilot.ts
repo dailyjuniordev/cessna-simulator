@@ -5,11 +5,23 @@ import type { InstrumentState } from './instruments.ts';
 
 export const createAutopilotState = () => ({
   engaged: false, lateral: 'HDG' as 'HDG' | 'NAV' | 'ROL', vertical: 'ALT' as 'ALT' | 'VS', headingBug: 0, targetAltitudeFt: 2000,
+  /** Arah sudah dipilih pemain atau diisi saat autopilot pertama kali menyala. */ hasHeadingBug: false,
   /** Ketinggian target sudah dipilih pemain atau diisi saat autopilot pertama kali menyala. */ hasTargetAltitude: false,
   targetFpm: 500, elevator: 0, integral: 0,
+  /** Lama pemain melawan autopilot dengan stik (detik). */ overrideSeconds: 0,
 });
 
 export type AutopilotState = ReturnType<typeof createAutopilotState>;
+
+/** Simpangan stik yang dianggap melawan autopilot, dan lamanya (detik) sampai autopilot lepas. Batas naik-turun lebih kecil karena stik sudah dikecilkan saat cepat. */
+const OVERRIDE = { pitch: 0.12, roll: 0.25, seconds: 0.25 };
+
+/** Apakah pemain cukup lama menggerakkan stik sehingga autopilot harus lepas. */
+export function isOverridden(ap: AutopilotState, stick: { pitch: number; roll: number }, dt: number) {
+  const isMoving = Math.abs(stick.pitch) > OVERRIDE.pitch || Math.abs(stick.roll) > OVERRIDE.roll;
+  ap.overrideSeconds = isMoving ? ap.overrideSeconds + dt : 0;
+  return ap.overrideSeconds > OVERRIDE.seconds;
+}
 
 /** Seberapa cepat autopilot memindahkan tarikannya ke trim (per detik), dan laju trim paling cepat. */
 const TRIM_HANDOVER = 0.25, TRIM_MAX_RATE = 0.05;
@@ -32,6 +44,7 @@ export function trimForAutopilot(ap: AutopilotState, trim: number, stickPerTrim:
 export function engageAutopilot(ap: AutopilotState, inst: InstrumentState, elevator: number) {
   ap.engaged = true;
   ap.integral = elevator;
+  ap.overrideSeconds = 0;
 }
 
 /**

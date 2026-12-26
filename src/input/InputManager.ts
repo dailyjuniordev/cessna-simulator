@@ -71,7 +71,8 @@ export class InputManager {
     else this.#rampAxis('yaw', yawDirection, scaled(clamp(1.5 - speed / 70, 0.35, 1)), ramp.roll * feel.ramp, dt);
 
     const pad = this.#readGamepad(controls, dt);
-    const mouse = this.mouse.isOn ? { ...this.mouse, yaw: 0 } : { pitch: 0, roll: 0, yaw: 0 };
+    // Kursor juga dipakai menekan panel, jadi mouse tidak melawan autopilot.
+    const mouse = this.mouse.isOn && !sim.state.autopilot.engaged ? { ...this.mouse, yaw: 0 } : { pitch: 0, roll: 0, yaw: 0 };
     const merge = (name: 'pitch' | 'roll' | 'yaw') => clamp(this.keyboard[name] + this.touch[name] + pad[name] + mouse[name], -1, 1);
     // Santai sudah membatasi sendiri lewat penahan sikap.
     stick.pitch = merge('pitch') * (isHold ? 1 : pitchFeel(speed)); stick.roll = merge('roll'); stick.yaw = merge('yaw');
