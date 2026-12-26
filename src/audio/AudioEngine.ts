@@ -32,11 +32,11 @@ export class AudioEngine {
   private starterWhine: OscillatorNode;
   private starterPulse: OscillatorNode;
 
-  /** Harus dipanggil dari klik pemain. */
+  /** Harus dipanggil dari klik pemain. Mengembalikan konteks suara, atau null bila browser tidak mendukungnya. */
   start() {
-    if (this.context) { this.context.resume(); return; }
+    if (this.context) { void this.context.resume(); return this.context; }
     const Context: typeof AudioContext | undefined = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Context) return;
+    if (!Context) return null;
     const ctx = new Context();
     this.context = ctx;
     this.master = ctx.createGain(); this.master.gain.value = 0;
@@ -76,7 +76,11 @@ export class AudioEngine {
     chug.connect(chugTone).connect(chugLevel).connect(this.starter); chug.start();
     this.starterPulse = ctx.createOscillator(); this.starterPulse.type = 'sine';
     this.starterPulse.connect(depth).connect(chugLevel.gain); this.starterPulse.start();
+    return ctx;
   }
+
+  /** Bungkam semua suara selama halaman tidak terlihat. */
+  sleep(isAsleep: boolean) { void (isAsleep ? this.context?.suspend() : this.context?.resume()); }
 
   #noiseLayer(type: BiquadFilterType, frequency: number, q: number): NoiseLayer {
     const ctx = this.context!;

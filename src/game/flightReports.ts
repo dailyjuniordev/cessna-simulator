@@ -24,6 +24,8 @@ export interface FlightReport {
   /** Tanggal papan peringkat yang bisa dibuka dari hasil ini. */
   boardDate?: string | null;
   share?: ShareInfo | null;
+  /** Mendarat mulus atau mendapat bintang, jadi diiringi jingle. */
+  isTriumph?: boolean;
 }
 
 /** Misi jalur belajar yang memberi bintang. */
@@ -39,6 +41,7 @@ export function crashReport(scenario: Scenario, { reason, cause, isStalled }: Ex
 export function finishedReport(scenario: Scenario, progress: Progress): FlightReport {
   const done = progress.complete(scenario.id, { stars: MAX_STARS });
   return {
+    isTriumph: isLesson(scenario),
     title: scenario.isTour ? 'Wisata selesai' : 'Pelajaran selesai', text: scenario.finish ?? '',
     body: [{ type: 'rewards', outcome: isLesson(scenario) ? done : null, unlockedName: nameOf(done.unlocked) }],
   };
@@ -59,10 +62,13 @@ export function landingReport(flight: LandedFlight, progress: Progress, world: W
   return scenario.id === DAILY_ID && date ? dailyReport(flight, date, progress, place) : missionReport(flight, progress, place);
 }
 
+/** Mendarat di landasan dengan nilai setara dua bintang atau lebih. */
+const isSmooth = ({ isOnRunway, total }: LandingResult) => isOnRunway && starsFor(total) >= 2;
+
 interface LandingPlace { airport?: string; stampName?: string; isOnTarget: boolean }
 
 const landed = (result: LandingResult, text: string, rewards: Omit<Rewards, 'type'>) => ({
-  title: result.verdict, text, canContinue: true,
+  title: result.verdict, text, canContinue: true, isTriumph: isSmooth(result),
   body: [{ type: 'rewards', ...rewards }, { type: 'tip', text: result.tip }, { type: 'grades', result }] satisfies DialogPart[],
 });
 
@@ -78,10 +84,11 @@ function dailyReport({ scenario, result }: LandedFlight, date: string, progress:
 
 function missionReport({ scenario, result, missed }: LandedFlight, progress: Progress, { airport, stampName, isOnTarget }: LandingPlace): FlightReport {
   const isRated = isLesson(scenario) && isOnTarget;
-  const done = progress.complete(scenario.id, { stars: isRated ? starsFor(result.total) : 0, score: missed ? null : result.total });
+  const stars = isRated ? starsFor(result.total) : 0;
+  const done = progress.complete(scenario.id, { stars, score: missed ? null : result.total });
   const text = missed ?? (done.isBest ? 'Nilai terbaikmu untuk penerbangan ini.' : '');
   return {
     ...landed(result, text, { outcome: isLesson(scenario) && scenario.target ? done : null, unlockedName: nameOf(done.unlocked), stampName }),
-    share: shareInfo(scenario, result, { airport, isRated }),
+    isTriumph: stars > 0 || (!missed && isSmooth(result)), share: shareInfo(scenario, result, { airport, isRated }),
   };
 }

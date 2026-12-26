@@ -253,6 +253,7 @@ p.map-pin { pointer-events: none; }
 :is(#menu, #dialog) .settings .menu-label { margin: 0; font-size: 24px; line-height: 1; }
 :is(#menu, #dialog) .settings h3 { margin: 0 0 8px; font: 800 15px var(--ui); color: var(--paper-ink); }
 .settings .option-toggle { margin: 0; }
+.setting > .option-toggle + .option-toggle { margin-top: 14px; }
 .setting + .option-toggle { margin-top: -4px; }
 .settings-button { justify-self: start; min-height: 44px; padding: 0 18px; font-size: 14px; }
 .locked-setting { padding: 10px 14px; border: 2px dashed var(--paper-line); border-radius: var(--wobble-sm); background: #fff; font-size: 13.5px; color: var(--paper-soft); }

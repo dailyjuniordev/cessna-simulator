@@ -2,6 +2,7 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { REALISM } from '../config/assists.ts';
 import { isPhone } from '../core/device.ts';
+import { isMotionOn, setMotion } from '../core/motion.ts';
 import { install, installState } from '../core/pwa.ts';
 import { isStatsAvailable, isStatsEnabled, setStatsEnabled } from '../core/stats.ts';
 import { load, save } from '../core/storage.ts';
@@ -11,11 +12,21 @@ import { useGame, useSetup } from './gameContext.ts';
 import { GraphicsPicker } from './Graphics.tsx';
 import { Segments, labelled } from './Segments.tsx';
 
+function Toggle({ isOn, onChange, label, note }: { isOn: boolean; onChange: (isOn: boolean) => void; label: string; note: string }) {
+  return (
+    <label className="option-toggle">
+      <input type="checkbox" checked={isOn} onChange={(event) => onChange(event.target.checked)} />
+      <span>{label} <small>{note}</small></span>
+    </label>
+  );
+}
+
 /** @param isFlying dari menu Jeda: realisme dikunci dan sumber data disembunyikan */
 export function Settings({ isFlying = false }: { isFlying?: boolean }) {
   const game = useGame(), { settings } = useSetup();
   const [isBriefing, setBriefing] = useState(() => load('briefing', true));
   const [isFullscreen, setFullscreen] = useState(() => load('fullscreen', true));
+  const [isMoving, setMoving] = useState(isMotionOn);
   const [isStatsOn, setStatsOn] = useState(isStatsEnabled);
   const [sound, setSound] = useState(() => game.sound);
   const { canInstall } = useSyncExternalStore(installState.subscribe, installState.get);
@@ -40,16 +51,10 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
           )}
           <p className="note">{realism.note}</p>
           {realism.autoTrim && !isFlying && (
-            <label className="option-toggle">
-              <input type="checkbox" checked={settings.autoTrim} onChange={(event) => game.configure({ autoTrim: event.target.checked })} />
-              <span>Trim otomatis <small>Lepas stik dan kecepatan ditahan. Matikan untuk mengatur trim sendiri.</small></span>
-            </label>
+            <Toggle isOn={settings.autoTrim} onChange={(autoTrim) => game.configure({ autoTrim })} label="Trim otomatis" note="Lepas stik dan kecepatan ditahan. Matikan untuk mengatur trim sendiri." />
           )}
         </div>
-        <label className="option-toggle">
-          <input type="checkbox" checked={isBriefing} onChange={(event) => { setBriefing(event.target.checked); save('briefing', event.target.checked); }} />
-          <span>Briefing sebelum terbang <small>Ringkasan misi dan cuaca sebelum mulai.</small></span>
-        </label>
+        <Toggle isOn={isBriefing} onChange={(isOn) => { setBriefing(isOn); save('briefing', isOn); }} label="Briefing sebelum terbang" note="Ringkasan misi dan cuaca sebelum mulai." />
       </section>
 
       <section className="settings-group">
@@ -68,21 +73,18 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
           <h3>Grafis</h3>
           <GraphicsPicker />
         </div>
+        <Toggle isOn={isMoving} onChange={(isOn) => { setMoving(isOn); setMotion(isOn); }} label="Animasi" note="Gerakan di menu, dialog, dan peta, serta kamera yang berputar di menu." />
         <div className="setting">
-          <label className="option-toggle">
-            <input type="checkbox" checked={!sound.isMuted} onChange={(event) => changeSound({ isMuted: !event.target.checked })} />
-            <span>Suara <small>Mesin, angin, ban, dan klik saklar.</small></span>
-          </label>
+          <Toggle isOn={sound.isMusicOn} onChange={(isMusicOn) => changeSound({ isMusicOn })} label="Musik" note="Lagu di menu, sesekali saat terbang, dan setelah mendarat dengan baik." />
+          <Toggle isOn={!sound.isMuted} onChange={(isOn) => changeSound({ isMuted: !isOn })} label="Suara pesawat" note="Mesin, angin, ban, dan saklar." />
+          <Toggle isOn={sound.isTapOn} onChange={(isTapOn) => changeSound({ isTapOn })} label="Bunyi tombol" note="Bunyi kecil saat menekan tombol di menu dan layar terbang." />
           <label className="volume" htmlFor={volumeId}>
             <span>Volume <output>{`${Math.round(sound.volume * 100)}%`}</output></span>
-            <input id={volumeId} type="range" min="0" max="100" step="5" value={Math.round(sound.volume * 100)} disabled={sound.isMuted} onChange={(event) => changeSound({ volume: Number(event.target.value) / 100 })} />
+            <input id={volumeId} type="range" min="0" max="100" step="5" value={Math.round(sound.volume * 100)} disabled={sound.isMuted && !sound.isMusicOn && !sound.isTapOn} onChange={(event) => changeSound({ volume: Number(event.target.value) / 100 })} />
           </label>
         </div>
         {isPhone() && (
-          <label className="option-toggle">
-            <input type="checkbox" checked={isFullscreen} onChange={(event) => { setFullscreen(event.target.checked); save('fullscreen', event.target.checked); }} />
-            <span>Layar penuh saat terbang <small>Menyembunyikan bilah browser dan mengunci layar mendatar, bila browser mendukung.</small></span>
-          </label>
+          <Toggle isOn={isFullscreen} onChange={(isOn) => { setFullscreen(isOn); save('fullscreen', isOn); }} label="Layar penuh saat terbang" note="Menyembunyikan bilah browser dan mengunci layar mendatar, bila browser mendukung." />
         )}
       </section>
 
@@ -100,10 +102,7 @@ export function Settings({ isFlying = false }: { isFlying?: boolean }) {
             </div>
           )}
           {isStatsAvailable && (
-            <label className="option-toggle">
-              <input type="checkbox" checked={isStatsOn} onChange={(event) => { setStatsOn(event.target.checked); setStatsEnabled(event.target.checked); }} />
-              <span>Statistik anonim <small>Menghitung misi yang dimainkan dan hasilnya, serta jenis browser dan perangkat, bahasa, negara, dan situs asal, lewat GoatCounter. Tanpa cookie dan nama, dan alamat IP tidak disimpan.</small></span>
-            </label>
+            <Toggle isOn={isStatsOn} onChange={(isOn) => { setStatsOn(isOn); setStatsEnabled(isOn); }} label="Statistik anonim" note="Menghitung misi yang dimainkan dan hasilnya, serta jenis browser dan perangkat, bahasa, negara, dan situs asal, lewat GoatCounter. Tanpa cookie dan nama, dan alamat IP tidak disimpan." />
           )}
           <details className="credits">
             <summary>Sumber data</summary>
