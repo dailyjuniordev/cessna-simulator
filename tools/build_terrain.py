@@ -38,6 +38,8 @@ RUNWAY_FIXES = {code: dict(zip(("le_latitude_deg", "le_longitude_deg", "he_latit
     "WADY": (-8.31185, 114.32899, -8.30856, 114.35092),
     "WARE": (-8.24874, 113.69212, -8.23429, 113.69566),
 }.items()}
+# Dhoho dibangun setelah data medan direkam; ini rata-rata ketinggian kedua ambangnya di runways.csv (m).
+LEVEL_FIXES = {"ID-0277": 100.0}
 FLAT, BLEND = 450.0, 1500.0                # radius rata dan radius peralihan di sekitar landasan
 
 w = int((LON_E - LON_W) * M_LON / CELL)
@@ -109,7 +111,7 @@ def flatten_airports(height, water):
         for a, b in lines:
             d = b - a; t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (d @ d), 0, 1)
             q = np.minimum(q, np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]))
-        level = round(float(np.median(height[box][q < 80])) / HEIGHT_ROUND) * HEIGHT_ROUND
+        level = LEVEL_FIXES.get(code) or round(float(np.median(height[box][q < 80])) / HEIGHT_ROUND) * HEIGHT_ROUND
         k = np.clip((q - FLAT) / (BLEND - FLAT), 0, 1); k = k * k * (3 - 2 * k)
         height[box] = level * (1 - k) + height[box] * k; elev[code] = round(level, 1)
         water[box][q < FLAT] = 0

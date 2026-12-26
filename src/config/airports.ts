@@ -1,4 +1,7 @@
-/** Bandara, landasan, dan VOR. Koordinat ambang landasan dari OurAirports (domain publik), kecuali Semarang: di sana datanya masih landasan lama sebelum diperpanjang. */
+/**
+ * Bandara, landasan, dan VOR. Koordinat ambang landasan dari OurAirports (domain publik), kecuali Semarang, Malang, Madiun, Sumenep,
+ * Banyuwangi, dan Jember: di sana datanya kosong, bergeser, atau masih landasan lama sebelum diperpanjang. Angkanya sama dengan `RUNWAY_FIXES` di tools/build_terrain.py.
+ */
 export const AIRPORTS = [
   {
     code: 'WIHH', name: 'Halim Perdanakusuma', city: 'Jakarta', apronSide: 1,
@@ -62,6 +65,34 @@ export const AIRPORTS = [
   {
     code: 'WAHI', name: 'Yogyakarta International', city: 'Kulon Progo', apronSide: -1,
     runways: [{ widthM: 45, low: { id: '11', lat: -7.900259, lon: 110.043411 }, high: { id: '29', lat: -7.910358, lon: 110.071091 } }],
+  },
+  {
+    code: 'WARR', name: 'Juanda', city: 'Surabaya', apronSide: -1,
+    runways: [{ widthM: 45, low: { id: '10', lat: -7.37765, lon: 112.773003 }, high: { id: '28', lat: -7.38201, lon: 112.800003 } }],
+  },
+  {
+    code: 'WARA', name: 'Abdulrachman Saleh', city: 'Malang', apronSide: 1,
+    runways: [{ widthM: 40, low: { id: '17', lat: -7.91839, lon: 112.71181 }, high: { id: '35', lat: -7.94036, lon: 112.71716 } }],
+  },
+  {
+    code: 'WARI', name: 'Iswahyudi', city: 'Madiun', apronSide: -1,
+    runways: [{ widthM: 57, low: { id: '17R', lat: -7.60366, lon: 111.43252 }, high: { id: '35L', lat: -7.63123, lon: 111.43442 } }],
+  },
+  {
+    code: 'WARD', name: 'Dhoho', city: 'Kediri', apronSide: 1,
+    runways: [{ widthM: 45, low: { id: '14', lat: -7.737361, lon: 111.938202 }, high: { id: '32', lat: -7.761772, lon: 111.955421 } }],
+  },
+  {
+    code: 'WART', name: 'Trunojoyo', city: 'Sumenep', apronSide: -1,
+    runways: [{ widthM: 30, low: { id: '12', lat: -7.0182, lon: 113.88171 }, high: { id: '30', lat: -7.0265, lon: 113.89353 } }],
+  },
+  {
+    code: 'WARE', name: 'Notohadinegoro', city: 'Jember', apronSide: 1,
+    runways: [{ widthM: 30, low: { id: '02', lat: -8.24874, lon: 113.69212 }, high: { id: '20', lat: -8.23429, lon: 113.69566 } }],
+  },
+  {
+    code: 'WADY', name: 'Banyuwangi', city: 'Blimbingsari', apronSide: 1,
+    runways: [{ widthM: 45, low: { id: '08', lat: -8.31185, lon: 114.32899 }, high: { id: '26', lat: -8.30856, lon: 114.35092 } }],
   },
 ];
 
