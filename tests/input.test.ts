@@ -78,3 +78,14 @@ test('Keyboard: kepekaan Pelan lebih halus, Cepat lebih tajam', () => {
   assert.ok(at('pelan', 0.5) < at('normal', 0.5) && at('normal', 0.5) < at('cepat', 0.5), 'urutan saat ditahan 0,5 detik');
   assert.ok(at('pelan', 3) < at('normal', 3) && at('normal', 3) < at('cepat', 3), 'urutan batas defleksi');
 });
+
+test('Kemudi mouse diabaikan selama autopilot menyala, supaya kursor bebas menekan panel', () => {
+  const input = new InputManager(() => {}), sim = fakeSim('standar', 100);
+  input.isEnabled = true; Object.assign(input.mouse, { isOn: true, roll: 0.8, pitch: 0.5 });
+  (sim.state as unknown as { autopilot: { engaged: boolean } }).autopilot = { engaged: true };
+  input.apply(sim, 1 / 60);
+  assert.deepEqual([sim.controls.stick.roll, sim.controls.stick.pitch], [0, 0]);
+  sim.state.autopilot.engaged = false;
+  input.apply(sim, 1 / 60);
+  assert.equal(sim.controls.stick.roll, 0.8);
+});

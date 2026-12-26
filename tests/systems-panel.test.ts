@@ -52,6 +52,15 @@ test('Target 2.000 kaki yang dipilih pemain tidak diganti saat autopilot dinyala
   assert.equal(sim.state.autopilot.targetAltitudeFt, 2000);
 });
 
+test('Arah tepat utara yang dipilih pemain tidak diganti saat autopilot dinyalakan', () => {
+  const sim = make();
+  sim.step(1 / 120);
+  nudgeHeading(sim, 10);
+  nudgeHeading(sim, -10);
+  toggleAutopilot(sim);
+  assert.equal(sim.state.autopilot.headingBug, 0);
+});
+
 test('Tampilan Sistem adalah salinan, bukan objek simulasi', () => {
   const sim = make(), view = systemsView(sim);
   view.switches.master = !view.switches.master;
