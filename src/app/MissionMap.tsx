@@ -1,12 +1,13 @@
 /** Peta Jawa di samping daftar misi: bisa digeser dan diperbesar, dan otomatis menuju misi yang dipilih. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { FocusEvent, MouseEvent } from 'react';
 import { lerp } from '../core/math.ts';
 import { reducedMotion } from '../core/motion.ts';
 import type { MiniMap } from '../ui/MiniMap.ts';
 import type { World } from '../world/World.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { clampView, coverScale, focusScale, missionPlaces, missionRoute, openingPoints, otherAirports, pickedPlace, placeAirports, project, roomForNames, routeStops, spreadPins, viewOf, zoomAt } from './missionMap.ts';
+import { clampView, coverScale, focusScale, missionPlaces, missionRoute, nearestMark, openingPoints, otherAirports, pickedPlace, placeAirports, project, roomForNames, routeStops, spreadPins, viewOf, zoomAt } from './missionMap.ts';
 import type { Area, MapFit, MapView, Place, Point } from './missionMap.ts';
 
 const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
@@ -16,8 +17,8 @@ const ZOOM_STEP = 1.5;
 /** Skala terbesar (px per m) sebelum gambar relief terlihat buram. */
 const SHARP_SCALE = 0.016;
 const GLIDE_MS = 450;
-/** Geseran jari (px) sebelum ketukan dianggap menggeser peta. */
-const DRAG_START = 6;
+/** Geseran (px) sebelum ketukan dianggap menggeser peta. Lebih longgar di atas pin dan bandara, karena tangan sering bergeser saat mengetuk. */
+const DRAG_START = 6, DRAG_START_ON_MARK = 14;
 const PIN_GAP = 52;
 /** Daftar misi bersudut bulat, jadi peta diteruskan sedikit ke baliknya (px). */
 const TUCK = 24;
@@ -112,6 +113,10 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
   const focusOn = useCallback((points: Point[]) => { focused.current = points; if (area) glide(viewOf(points, area, focusScale(area))); }, [area, glide]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
+  /** Fokus dari keyboard menggeser peta ke tempatnya. Fokus dari tekanan jari tidak, karena pin akan pindah sebelum ketukannya selesai. */
+  const isPressed = useRef(false);
+  const follow = (event: FocusEvent<HTMLElement>, at: Point) => { if (view && !isPressed.current && event.currentTarget.matches(':focus-visible')) glide({ x: at.x, y: at.y, scale: view.scale }); };
+
   const lastScenario = useRef(scenario);
   useEffect(() => {
     const last = lastScenario.current;
@@ -122,17 +127,20 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
 
   useEffect(() => {
     const node = root.current!, pointers = new Map<number, { x: number; y: number }>();
-    let start = { x: 0, y: 0 }, isDragging = false;
+    let start = { x: 0, y: 0 }, slack = DRAG_START, isDragging = false, pressed: HTMLElement | null = null;
     const down = (event: PointerEvent) => {
       if (event.button || (event.target as Element).closest('.map-tools-card')) return;
-      if (!pointers.size) { start = { x: event.clientX, y: event.clientY }; isDragging = false; }
+      // Peta yang masih bergerak dihentikan, supaya pin yang ditekan tidak pindah dari bawah jari.
+      cancelAnimationFrame(frame.current);
+      isPressed.current = true;
+      if (!pointers.size) { start = { x: event.clientX, y: event.clientY }; pressed = (event.target as Element).closest<HTMLElement>('button'); slack = pressed ? DRAG_START_ON_MARK : DRAG_START; isDragging = false; }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     };
     const drag = (event: PointerEvent) => {
       const last = pointers.get(event.pointerId), now = { x: event.clientX, y: event.clientY };
       if (!last) return;
       if (!isDragging) {
-        if (pointers.size < 2 && Math.hypot(now.x - start.x, now.y - start.y) < DRAG_START) return;
+        if (pointers.size < 2 && Math.hypot(now.x - start.x, now.y - start.y) < slack) return;
         // Penangkapan pointer membuat klik jatuh ke peta, jadi pin di bawah jari tidak ikut terpilih.
         isDragging = true;
         for (const id of pointers.keys()) node.setPointerCapture(id);
@@ -148,17 +156,24 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
         return zoomAt(moved, area, limit({ ...moved, scale: moved.scale * factor }).scale, { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 });
       });
     };
-    const up = (event: PointerEvent) => { pointers.delete(event.pointerId); if (!pointers.size) node.classList.remove('dragging'); };
+    /** Pin yang sempat bergeser dari bawah jari tetap terpilih; klik bawaan browser jatuh ke peta. */
+    const release = (event: PointerEvent) => {
+      if (pointers.has(event.pointerId) && pressed && !isDragging && !pressed.contains(event.target as Node)) pressed.click();
+      up(event);
+    };
+    /** Peta ikut bergeser bersama jari, jadi pin yang ditekan masih di bawahnya saat dilepas dan tidak boleh ikut terpilih. */
+    const swallow = (event: Event) => { if (isDragging && event.isTrusted) event.stopPropagation(); };
+    const up = (event: PointerEvent) => { pointers.delete(event.pointerId); if (!pointers.size) { isPressed.current = false; node.classList.remove('dragging'); } };
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015));
       move((view, area) => zoomAt(view, area, limit({ ...view, scale: view.scale * factor }).scale, { x: event.clientX, y: event.clientY }));
     };
     node.addEventListener('pointerdown', down); node.addEventListener('pointermove', drag);
-    node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up); node.addEventListener('wheel', wheel, { passive: false });
+    node.addEventListener('click', swallow, true); window.addEventListener('pointerup', release); window.addEventListener('pointercancel', up); node.addEventListener('wheel', wheel, { passive: false });
     return () => {
       node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', drag);
-      node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); node.removeEventListener('wheel', wheel);
+      node.removeEventListener('click', swallow, true); window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', up); node.removeEventListener('wheel', wheel);
     };
   }, [limit, move]);
 
@@ -172,6 +187,11 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     onPick(id);
     if (id === settings.scenario) focusOn(route.length ? route : [at]);
     else if (!progress.isUnlocked(id)) focusOn([at]);
+  };
+  /** Ketukan dari keyboard tidak punya posisi, jadi memakai bandara yang sedang difokus. */
+  const tapAirport = (event: MouseEvent, code: string) => {
+    const shown = dots?.filter((_, i) => dotRoom?.[i].isShown) ?? [];
+    onAirport((event.detail ? nearestMark(shown, { x: event.clientX, y: event.clientY })?.airport.code : undefined) ?? code);
   };
   const zoomBy = (factor: number) => { if (view) glide({ ...view, scale: view.scale * factor }); };
   const spots = fit && spreadPins(places.map(({ at }) => ({ x: fit.toX(at.y), y: fit.toY(at.x) })), PIN_GAP);
@@ -198,7 +218,7 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     const icon = isPicked ? scenario.id : (missions.find((mission) => mission.id === progress.next) ?? missions[0]).id;
     const note = isLocked ? 'Terkunci' : missions.length > 1 ? `${missions.length} misi` : missions[0].isTour ? 'Wisata' : '1 misi';
     return (
-      <button key={place.id} id={`pin-${place.id}`} type="button" aria-pressed={isPicked} style={{ left: x, top: y }} onClick={() => tap(place)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible') && view) glide({ ...view, ...place.at, scale: view.scale }); }}
+      <button key={place.id} id={`pin-${place.id}`} type="button" aria-pressed={isPicked} style={{ left: x, top: y }} onClick={() => tap(place)} onFocus={(event) => follow(event, place.at)}
         className={`map-pin${isPicked ? ' picked' : ''}${isLocked ? ' locked' : ''}${isFlipped(x) ? ' flip' : ''}${named[i] ? '' : ' unnamed'}`}>
         <MissionIcon id={icon} />
         <span className="map-name"><b>{place.name}</b><small>{note}</small></span>
@@ -214,7 +234,7 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
       ))}
       {dotRoom && dots?.map(({ airport, x, y, isFlipped }, i) => dotRoom[i].isShown && (
         <button key={airport.code} id={`airport-${airport.code}`} type="button" aria-label={`Terbang bebas dari ${airport.name}, ${airport.city}`} title={`${airport.name}, ${airport.city}`} style={{ left: x, top: y }}
-          className={`map-airport${isFlipped ? ' flip' : ''}`} onClick={() => onAirport(airport.code)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible') && view) glide({ x: airport.x, y: airport.y, scale: view.scale }); }}>
+          className={`map-airport${isFlipped ? ' flip' : ''}`} onClick={(event) => tapAirport(event, airport.code)} onFocus={(event) => follow(event, airport)}>
           <i style={{ rotate: `${airport.runways[0].low.headingDeg}deg` }} />
           {dotRoom[i].isNamed && <span>{airport.name}</span>}
         </button>

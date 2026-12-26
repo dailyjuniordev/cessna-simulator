@@ -147,6 +147,14 @@ export function roomForNames(tags: Tag[], first = -1): boolean[] {
   return shown;
 }
 
+/** Jari-jari area ketuk tanda bandara (px), sama dengan setengah tombolnya di menu.css. */
+const TAP_RADIUS = 22;
+/** Tanda yang paling dekat dengan titik ketukan, karena area ketuk bandara yang berdekatan saling menimpa. Kosong bila tidak ada yang terjangkau. */
+export function nearestMark<T extends { x: number; y: number }>(marks: T[], at: { x: number; y: number }): T | undefined {
+  const reach = (mark: T) => Math.hypot(mark.x - at.x, mark.y - at.y);
+  return marks.filter((mark) => reach(mark) <= TAP_RADIUS).sort((a, b) => reach(a) - reach(b))[0];
+}
+
 /** Bandara yang tidak punya pin misi; di peta tampil sebagai tanda kecil. */
 export function otherAirports(world: World, places: Place[]) {
   return world.airports.filter((airport) => !places.some((place) => place.airport === airport.code));
