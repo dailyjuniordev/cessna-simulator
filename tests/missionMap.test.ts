@@ -1,7 +1,7 @@
 /** Peta pilih misi: setiap misi punya pin, rute sesuai tempatnya, dan semua pin muat di layar. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from '../src/app/missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt, openingPoints } from '../src/app/missionMap.ts';
 import { leadOf, MISSION_TABS, tabOf } from '../src/app/missions.ts';
 import { SCENARIOS } from '../src/config/scenarios.ts';
 import { loadWorld } from './helpers.ts';
@@ -16,7 +16,7 @@ test('Rute hanya digambar untuk misi yang berpindah tempat', async () => {
   assert.equal(route('perdana').length, 0);
   assert.equal(route('mendarat').length, 0);
   assert.equal(route('lintas').length, 2);
-  for (const id of ['wisata-kawah', 'wisata-waduk', 'wisata-gunung', 'wisata-merapi', 'wisata-pesisir']) assert.equal(route(id).length, 4, id);
+  for (const id of ['wisata-kawah', 'wisata-waduk', 'wisata-gunung', 'wisata-merapi', 'wisata-pesisir', 'wisata-semeru', 'wisata-ijen']) assert.equal(route(id).length, 4, id);
 });
 
 test('Semua pin berada di dalam ruang yang tersisa, dengan utara di atas', async () => {
@@ -58,7 +58,7 @@ test('Tanda bandara tidak tertutup pin misi, dan namanya tidak bertabrakan', () 
 
 test('Mendekat ke misi memperlihatkan rutenya cukup besar walau wilayah peta melebar', async () => {
   const world = await loadWorld();
-  for (const id of ['wisata-kawah', 'wisata-merapi', 'wisata-pesisir']) {
+  for (const id of ['wisata-kawah', 'wisata-merapi', 'wisata-pesisir', 'wisata-semeru', 'wisata-ijen']) {
     const route = missionRoute(SCENARIOS.find((scenario) => scenario.id === id)!, world), { toX, toY } = project(viewOf(route, AREA, focusScale(AREA)), AREA);
     const x = route.map((point) => toX(point.y)), y = route.map((point) => toY(point.x));
     assert.ok(Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)) > 150, id);
@@ -89,4 +89,11 @@ test('Satu tempat didekati sampai skala terbesar, dan pandangan tidak keluar wil
   assert.deepEqual(viewOf([{ x: 5, y: 7 }], AREA, 0.02), { x: 5, y: 7, scale: 0.02 });
   const bounds = { north: 100, south: -100, east: 50, west: -50 };
   assert.deepEqual(clampView({ x: 900, y: -900, scale: 9 }, bounds, 1, 4), { x: 100, y: -50, scale: 4 });
+});
+
+test('Peta dibuka di sekitar misi terpilih, bukan memuat misi di seluruh Jawa', async () => {
+  const world = await loadWorld(), places = missionPlaces(world);
+  const near = (id: string) => { const points = openingPoints(SCENARIOS.find((scenario) => scenario.id === id)!, places, world); return places.filter(({ at }) => points.includes(at)).map((place) => place.id); };
+  assert.ok(near('perdana').includes('bandung') && !near('perdana').includes('wisata-ijen'));
+  assert.deepEqual(near('wisata-ijen'), ['wisata-semeru', 'wisata-ijen']);
 });
