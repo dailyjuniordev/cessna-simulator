@@ -1,6 +1,6 @@
 # Mengudara
 
-A flight simulator in the browser: a single-engine trainer over the island of Java, from Jakarta to Solo.
+A flight simulator in the browser: a single-engine trainer over the island of Java, from Jakarta to Banyuwangi.
 Written entirely in TypeScript: the interface in React, the scenery in Three.js, and the instrument panel and map drawn on canvas.
 Run and bundled with [Bun](https://bun.sh). `bun run typecheck` checks everything in `strict` mode.
 The in-game interface is in Indonesian.

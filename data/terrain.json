@@ -6,12 +6,12 @@
   "latNorth": -5.9,
   "lonWest": 106.36,
   "cell": 100,
-  "width": 5928,
-  "height": 2598,
+  "width": 9259,
+  "height": 3262,
   "heightStep": 0.2,
   "tile": 256,
   "overviewStep": 8,
-  "version": "2bf5cd89",
+  "version": "007b3e7c",
   "elevations": {
     "WIHH": 25,
     "WICC": 742,
@@ -27,6 +27,13 @@
     "WAHQ": 119,
     "WAHH": 115,
     "WAHI": 7,
+    "WARR": 2,
+    "WARA": 524,
+    "WARI": 112,
+    "WARD": 100,
+    "WART": 3,
+    "WARE": 78,
+    "WADY": 25,
     "Jakarta": 6.37,
     "Bogor": 252.9,
     "Bandung": 710.16,
@@ -42,6 +49,12 @@
     "Rawa Pening": 462,
     "Pangandaran": 3.48,
     "Segara Anakan": 15.72,
-    "Cilacap": 6.3
+    "Cilacap": 6.3,
+    "G. Bromo": 2157.78,
+    "Ranu Kumbolo": 2386,
+    "G. Semeru": 3654.5,
+    "G. Raung": 3243.56,
+    "Kawah Ijen": 2146,
+    "Banyuwangi": 10.44
   }
 }

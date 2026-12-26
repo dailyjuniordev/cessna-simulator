@@ -8,7 +8,8 @@ import { EXTRA_SCENARIOS, PATH_SCENARIOS, TOUR_SCENARIOS } from './missions.ts';
 export interface Point { x: number; y: number }
 export interface Place { id: string; airport?: string; name: string; at: Point; missions: Scenario[] }
 export interface Inset { top: number; right: number; bottom: number; left: number }
-export interface Area { width: number; height: number; inset: Inset }
+/** `inset` menjaga jarak pin dari tepi; `covered` hanya bagian yang tertutup daftar misi. */
+export interface Area { width: number; height: number; inset: Inset; covered: Inset }
 /** Titik di tengah ruang peta (m) dan skalanya (px per m). */
 export interface MapView extends Point { scale: number }
 export interface Bounds { north: number; south: number; east: number; west: number }
@@ -21,6 +22,8 @@ const TOURS: Record<string, { name: string; pin: string; stops: string[] }> = {
   'wisata-gunung': { name: 'Salak dan Gede', pin: 'G. Gede–Pangrango', stops: ['Bogor', 'G. Salak', 'G. Gede–Pangrango'] },
   'wisata-merapi': { name: 'Merapi dan Merbabu', pin: 'G. Merapi', stops: ['G. Merapi', 'G. Merbabu', 'Rawa Pening'] },
   'wisata-pesisir': { name: 'Pesisir selatan', pin: 'Segara Anakan', stops: ['Pangandaran', 'Segara Anakan', 'Cilacap'] },
+  'wisata-semeru': { name: 'Bromo dan Semeru', pin: 'G. Semeru', stops: ['G. Bromo', 'Ranu Kumbolo', 'G. Semeru'] },
+  'wisata-ijen': { name: 'Kawah Ijen', pin: 'Kawah Ijen', stops: ['G. Raung', 'Kawah Ijen', 'Banyuwangi'] },
 };
 
 /** Tempat di peta beserta misinya. Terbang bebas dan tantangan harian tidak punya pin karena bandaranya berubah-ubah. */
@@ -38,11 +41,24 @@ export function pickedPlace(scenario: Scenario, places: Place[]): Place | undefi
   return places.find((place) => place.missions.some((mission) => mission.id === scenario.id)) ?? places.find((place) => place.airport === scenario.start.airport);
 }
 
+/** Titik untuk pandangan awal peta: misi terpilih dan misi lain di sekitarnya. Semua misi sekaligus akan menumpuk karena tersebar di seluruh Jawa. */
+const NEARBY = 300_000;
+export function openingPoints(scenario: Scenario, places: Place[], world: World): Point[] {
+  const center = pickedPlace(scenario, places)?.at ?? world.airport(scenario.start.airport);
+  return [center, ...places.map((place) => place.at).filter((at) => at !== center && Math.hypot(at.x - center.x, at.y - center.y) < NEARBY)];
+}
+
 /** Rute misi yang berpindah tempat, atau kosong bila misinya berputar di satu bandara. */
 export function missionRoute(scenario: Scenario, world: World): Point[] {
   const { start, target } = scenario, tour = TOURS[scenario.id];
   if (tour) return [...(start.at ? [world.terrain.toLocal(start.at.lat, start.at.lon)] : []), ...tour.stops.map((name) => world.landmark(name))];
   return target && target.airport !== start.airport ? [world.airport(start.airport), world.airport(target.airport)] : [];
+}
+
+/** Tempat yang dilewati misi wisata selain tempat pinnya, untuk diberi nama di rutenya. */
+export function routeStops(scenario: Scenario, world: World): Array<{ name: string; at: Point }> {
+  const tour = TOURS[scenario.id];
+  return tour ? tour.stops.filter((name) => name !== tour.pin).map((name) => ({ name, at: world.landmark(name) })) : [];
 }
 
 /** Tengah dan ukuran ruang peta yang tidak tertutup daftar misi. */
@@ -59,7 +75,7 @@ export function viewOf(points: Point[], area: Area, maxScale = Infinity): MapVie
 }
 
 /** Skala saat mendekat ke satu misi: sisi ruang peta yang lebih pendek memuat `FOCUS_SPAN` meter. */
-const FOCUS_SPAN = 60_000;
+const FOCUS_SPAN = 80_000;
 export function focusScale(area: Area) {
   const { w, h } = room(area);
   return Math.min(w, h) / FOCUS_SPAN;
@@ -70,9 +86,17 @@ export function project({ x, y, scale }: MapView, area: Area): MapFit {
   return { scale, toX: (east) => centerX + (east - y) * scale, toY: (north) => centerY - (north - x) * scale };
 }
 
-/** Jaga skala di antara batasnya dan tengah pandangan tetap di dalam wilayah. */
-export function clampView(view: MapView, bounds: Bounds, minScale: number, maxScale: number): MapView {
-  return { x: clamp(view.x, bounds.south, bounds.north), y: clamp(view.y, bounds.west, bounds.east), scale: clamp(view.scale, minScale, maxScale) };
+/** Skala terkecil: gambar peta masih memenuhi ruang yang terlihat, jadi tidak ada kertas kosong di luarnya. */
+export function coverScale({ width, height, covered }: Area, { north, south, east, west }: Bounds) {
+  return Math.max((width - covered.left - covered.right) / (east - west), (height - covered.top - covered.bottom) / (north - south));
+}
+
+/** Jaga skala di antara batasnya dan tepi peta tetap di luar ruang yang terlihat. */
+export function clampView(view: MapView, bounds: Bounds, area: Area, maxScale: number): MapView {
+  const { centerX, centerY } = room(area), { width, height, covered } = area, minScale = coverScale(area, bounds), scale = clamp(view.scale, minScale, Math.max(minScale, maxScale));
+  const north = bounds.north - (centerY - covered.top) / scale, south = bounds.south + (height - covered.bottom - centerY) / scale;
+  const west = bounds.west + (centerX - covered.left) / scale, east = bounds.east - (width - covered.right - centerX) / scale;
+  return { x: clamp(view.x, Math.min(south, north), north), y: clamp(view.y, Math.min(west, east), east), scale };
 }
 
 /** Perbesar atau perkecil dengan titik layar `at` tetap di tempatnya. */

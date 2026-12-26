@@ -246,6 +246,26 @@ export const SCENARIOS: Scenario[] = [
     finish: 'Kamu sudah menyusuri Pangandaran, Segara Anakan, dan Cilacap. Bandara Tunggul Wulung ada di utara kalau mau mendarat.',
   },
   {
+    id: 'wisata-semeru', isTour: true, name: 'Bromo dan Semeru', summary: 'Pagi di atas kaldera Bromo, lalu lewat danau Ranu Kumbolo ke puncak tertinggi di Jawa. Waktu bisa dipercepat.', minutes: 7,
+    start: { place: 'air', airport: 'WARA', runway: '17', at: { lat: -7.872, lon: 112.965 }, altitudeFt: 13000, headingDeg: 190, speedKt: 90, throttle: 1 }, hour: 6.3, weather: TOUR_WEATHER, fuel: 40, passengers: 1,
+    steps: [
+      visit('G. Bromo', 'Terbang ke arah 190 menuju Gunung Bromo. Tahan 13.000 kaki'),
+      visit('Ranu Kumbolo', 'Terus ke selatan, ke arah 195, menuju danau Ranu Kumbolo'),
+      visit('G. Semeru', 'Belok sedikit ke kiri, ke selatan, menuju Semeru. Puncaknya 12.000 kaki, jadi tahan 13.000 kaki'),
+    ],
+    finish: 'Kamu sudah melewati Bromo, Ranu Kumbolo, dan Semeru. Bandara Malang ada di barat laut kalau mau mendarat.',
+  },
+  {
+    id: 'wisata-ijen', isTour: true, name: 'Raung dan Kawah Ijen', summary: 'Dari kaldera Raung ke danau Kawah Ijen, lalu ke Banyuwangi di tepi Selat Bali. Waktu bisa dipercepat.', minutes: 14,
+    start: { place: 'air', airport: 'WADY', runway: '08', at: { lat: -8.17, lon: 113.995 }, altitudeFt: 11700, headingDeg: 48, speedKt: 95, throttle: 1 }, hour: 7, weather: TOUR_WEATHER, fuel: 40, passengers: 1,
+    steps: [
+      visit('G. Raung', 'Terbang ke arah 050 menuju kaldera Raung. Puncaknya 10.600 kaki, jadi tahan 11.700 kaki'),
+      visit('Kawah Ijen', 'Belok kanan ke arah 070 menuju danau Kawah Ijen'),
+      visit('Banyuwangi', 'Belok kanan ke arah 140 menuju Banyuwangi. Selat Bali ada di depan'),
+    ],
+    finish: 'Kamu sudah melewati Raung, Kawah Ijen, dan Banyuwangi. Bandaranya ada di selatan. Turun dulu di atas Selat Bali kalau mau mendarat.',
+  },
+  {
     id: 'bebas', name: 'Terbang bebas', summary: 'Pilih bandara, jam, cuaca, muatan, dan cara mulai sendiri.', minutes: null,
     start: { place: 'runway', airport: 'WIHH', runway: '24' }, hour: 9, weather: 'cerah', fuel: 40, passengers: 0, steps: [],
   },

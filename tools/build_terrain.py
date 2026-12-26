@@ -20,15 +20,26 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 LAT0, LON0 = -6.2666, 106.8910            # titik acuan: Halim
 M_LAT, M_LON = 110582.0, 111320.0 * math.cos(math.radians(LAT0)) * 1.0033
 CELL = 100.0                               # meter per piksel
-LAT_N, LAT_S, LON_W, LON_E = -5.90, -8.25, 106.36, 111.70
+LAT_N, LAT_S, LON_W, LON_E = -5.90, -8.85, 106.36, 114.70
 HEIGHT_STEP = 0.2
 # Dibulatkan ke 1 m supaya PNG sekitar 0,8 MB lebih kecil. Satuan file tetap 0,2 m, jadi height.png lama dan baru
 # sama-sama benar dengan region.json mana pun (service worker dan CDN bisa sesaat menyajikan campuran keduanya).
 HEIGHT_ROUND = 1.0
-# Kode seperti di runways.csv, yang masih memakai kode lama untuk Semarang, Solo, dan Adisutjipto. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
-AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB", "WICA", "WICD", "WICM", "WICN", "WAHL", "WAHI", "WARJ", "WARQ", "WARS"}
-# Semarang: runways.csv masih memuat landasan lama 1.850 m; ini ambang landasan 2.560 m, sama seperti di src/config/airports.ts.
-RUNWAY_FIXES = {"WARS": {"le_latitude_deg": -6.9623, "le_longitude_deg": 110.3633, "he_latitude_deg": -6.9773, "he_longitude_deg": 110.3810}}
+# Kode seperti di runways.csv, yang masih memakai kode lama untuk Semarang, Solo, dan Adisutjipto, dan ID-0277 untuk Dhoho. Bandara tanpa koordinat landasan di sana (Purbalingga, Blora) belum ikut diratakan.
+AIRPORTS = {"WIHH", "WICC", "WIII", "WIHP", "WICB", "WICA", "WICD", "WICM", "WICN", "WAHL", "WAHI", "WARJ", "WARQ", "WARS",
+            "WARR", "WARA", "WARI", "WART", "WADY", "WARE", "ID-0277"}
+# Landasan yang di runways.csv tidak ada koordinatnya, terlalu pendek, atau bergeser. Semarang sama seperti di src/config/airports.ts;
+# yang lain diukur dari jejak landasan di WorldCover, dengan panjang resmi.
+RUNWAY_FIXES = {code: dict(zip(("le_latitude_deg", "le_longitude_deg", "he_latitude_deg", "he_longitude_deg"), ends)) for code, ends in {
+    "WARS": (-6.9623, 110.3633, -6.9773, 110.3810),
+    "WARA": (-7.91839, 112.71181, -7.94036, 112.71716),
+    "WARI": (-7.60366, 111.43252, -7.63123, 111.43442),
+    "WART": (-7.01820, 113.88171, -7.02650, 113.89353),
+    "WADY": (-8.31185, 114.32899, -8.30856, 114.35092),
+    "WARE": (-8.24874, 113.69212, -8.23429, 113.69566),
+}.items()}
+# Dhoho dibangun setelah data medan direkam; ini rata-rata ketinggian kedua ambangnya di runways.csv (m).
+LEVEL_FIXES = {"ID-0277": 100.0}
 FLAT, BLEND = 450.0, 1500.0                # radius rata dan radius peralihan di sekitar landasan
 
 w = int((LON_E - LON_W) * M_LON / CELL)
@@ -82,23 +93,28 @@ def write_png(path, arr):
 
 def flatten_airports(height, water):
     """Ratakan medan di sekitar landasan: DEM memuat pohon dan gedung, jadi aslinya bergelombang."""
-    ys, xs = np.mgrid[0:h, 0:w]
-    px = (xs + .5) * CELL; py = (ys + .5) * CELL
-    dist = {}
+    runways = {}
     for r in csv.DictReader(open(f"{SRC}/runways.csv")):
         code = r["airport_ident"]
         if code not in AIRPORTS: continue
         r.update(RUNWAY_FIXES.get(code, {}))
-        a, b = [np.array([(float(r[f"{e}_longitude_deg"]) - LON_W) * M_LON, (LAT_N - float(r[f"{e}_latitude_deg"])) * M_LAT]) for e in ("le", "he")]
-        d = b - a; t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (d @ d), 0, 1)
-        q = np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1])
-        dist[code] = np.minimum(dist.get(code, np.inf), q)
+        runways.setdefault(code, []).append([np.array([(float(r[f"{e}_longitude_deg"]) - LON_W) * M_LON, (LAT_N - float(r[f"{e}_latitude_deg"])) * M_LAT]) for e in ("le", "he")])
     elev = {}
-    for code, q in dist.items():
-        level = round(float(np.median(height[q < 80])) / HEIGHT_ROUND) * HEIGHT_ROUND
+    for code, lines in runways.items():
+        # Hanya kotak di sekitar bandara yang dihitung, supaya memorinya tidak ikut membesar bersama wilayah.
+        ends = np.array(lines).reshape(-1, 2)
+        (x0, y0), (x1, y1) = ((ends.min(0) - BLEND) // CELL).astype(int), ((ends.max(0) + BLEND) // CELL).astype(int) + 1
+        box = np.s_[max(y0, 0):min(y1, h), max(x0, 0):min(x1, w)]
+        ys, xs = np.mgrid[box]
+        px = (xs + .5) * CELL; py = (ys + .5) * CELL
+        q = np.full(px.shape, np.inf)
+        for a, b in lines:
+            d = b - a; t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (d @ d), 0, 1)
+            q = np.minimum(q, np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]))
+        level = LEVEL_FIXES.get(code) or round(float(np.median(height[box][q < 80])) / HEIGHT_ROUND) * HEIGHT_ROUND
         k = np.clip((q - FLAT) / (BLEND - FLAT), 0, 1); k = k * k * (3 - 2 * k)
-        height[:] = level * (1 - k) + height * k; elev[code] = round(level, 1)
-        water[q < FLAT] = 0
+        height[box] = level * (1 - k) + height[box] * k; elev[code] = round(level, 1)
+        water[box][q < FLAT] = 0
     return elev
 
 
