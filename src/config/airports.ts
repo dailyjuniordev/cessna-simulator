@@ -118,6 +118,7 @@ export const LANDMARKS: Array<{ name: string; lat: number; lon: number; note?: s
   { name: 'G. Merapi', lat: -7.541, lon: 110.446, note: 'Gunung Merapi, salah satu gunung api paling aktif di Indonesia' },
   { name: 'G. Merbabu', lat: -7.454, lon: 110.44, note: 'Gunung Merbabu, tetangga Merapi di sebelah utara' },
   { name: 'Rawa Pening', lat: -7.285, lon: 110.43, note: 'Rawa Pening, danau di dekat Ambarawa' },
+  { name: 'Magelang', lat: -7.47, lon: 110.22, note: 'Magelang, kota di lembah antara Merbabu dan Sumbing' },
   { name: 'Pangandaran', lat: -7.703, lon: 108.656, note: 'Pangandaran, semenanjung kecil dengan pantai di dua sisi' },
   { name: 'Segara Anakan', lat: -7.69, lon: 108.83, note: 'Segara Anakan, laguna dengan hutan bakau di balik Nusakambangan' },
   { name: 'Cilacap', lat: -7.735, lon: 109.01, note: 'Cilacap, kota pelabuhan di pesisir selatan' },

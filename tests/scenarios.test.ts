@@ -192,3 +192,79 @@ test('Mulai di apron: tiap bandara menaruh pesawat di aspal dengan mesin mati', 
     assert.equal(start.engineRunning, false);
   }
 });
+
+/** Titik rute pilot uji: posisi, ketinggian (kaki), kecepatan, dan laju turun paling besar. */
+interface Waypoint { x: number; y: number; altitudeFt: number; knots: number; sinkFpm?: number }
+
+/** Terbang ke tiap titik berurutan. Mengembalikan true selama masih ada titik yang dituju. */
+function followRoute(sim: Simulation, route: Waypoint[], memory: Memory) {
+  const { controls: c, derived: d, state: s } = sim, point = route[0];
+  if (!point) return false;
+  const north = point.x - s.position.x, east = point.y - s.position.y;
+  if (Math.hypot(north, east) < 900) { route.shift(); return route.length > 0; }
+  const climb = clamp((point.altitudeFt - d.altitudeFt) * 4, -(point.sinkFpm ?? 600), 900), speed = s.instruments.airspeedKt;
+  c.flapDetent = route.length > 2 ? 0 : 1;
+  c.stick.roll = bankStick(sim, clamp(wrap180(Math.atan2(east, north) * 57.3 - d.trackDeg) * 1.2, -25, 25));
+  c.throttle = climb > 300 ? 1 : clamp(c.throttle + (point.knots - speed) * 0.0004, 0, 1);
+  memory.pitchGoal = clamp((memory.pitchGoal ?? 2) + (climb > 300 ? (speed - 78) * 0.01 : (climb - d.climbFpm) * 0.00015), -9, 9);
+  c.stick.pitch = pitchStick(sim, memory.pitchGoal);
+  return true;
+}
+
+/** Titik `before` NM sebelum ambang landasan dan `right` NM di kanan garis tengahnya. */
+async function beforeRunway(code: string, id: string, before: number, right: number) {
+  const { end } = (await loadWorld()).runwayEnd(code, id), cos = Math.cos(end.headingDeg / 57.3), sin = Math.sin(end.headingDeg / 57.3);
+  return { x: end.x - (cos * before + sin * right) * 1852, y: end.y - (sin * before - cos * right) * 1852 };
+}
+
+function assertCompleted(run: Awaited<ReturnType<typeof play>>, airport: string) {
+  const result = report(run), { runner } = run;
+  assert.equal(runner.index, runner.scenario.steps.length, `berhenti di langkah ${runner.index + 1}`);
+  assert.equal(runner.missed, null);
+  assert.ok(result?.isOnRunway && result.code === airport && result.total >= 65);
+  assert.ok(Math.abs(run.t / 60 - runner.scenario.minutes!) < 3, `${(run.t / 60).toFixed(1)} menit`);
+}
+
+test('Batal mendarat di Malang: go-around, sirkuit kiri, lalu mendarat', async () => {
+  const at = (before: number, right: number) => beforeRunway('WARA', '35', before, right), level = { altitudeFt: 2800, knots: 85 };
+  const route: Waypoint[] = [{ ...await at(-3, 0), ...level }, { ...await at(-3, -1.3), ...level }, { ...await at(3.5, -1.3), ...level }, { ...await at(4, -0.5), ...level, knots: 80 }];
+  let memory: Memory = {}, isGoingAround = false;
+  assertCompleted(await play('batal-mendarat', 'santai', 1500, (sim, nav, runner) => {
+    if (runner.index === 1 && !isGoingAround) { isGoingAround = true; memory = {}; }
+    if (!isGoingAround || !followRoute(sim, route, memory)) land(sim, nav, { memory, isLevelUntilCapture: isGoingAround });
+  }), 'WARA');
+});
+
+test('Mendarat di Malang tanpa membatalkan dulu tidak memenuhi syarat bintang', async () => {
+  const memory: Memory = {}, run = await play('batal-mendarat', 'santai', 400, (sim, nav) => land(sim, nav, { memory }));
+  assert.equal(run.outcome, 'stopped');
+  assert.ok(run.judge.result()?.isOnRunway && run.runner.missed);
+});
+
+test('Turun dari Ijen: penurunan yang disarankan sampai di final Banyuwangi', async () => {
+  const world = await loadWorld(), memory: Memory = {};
+  const route: Waypoint[] = [
+    { ...world.landmark('Banyuwangi'), altitudeFt: 4500, knots: 110, sinkFpm: 900 },
+    { ...await beforeRunway('WADY', '26', 5, 1), altitudeFt: 1500, knots: 95, sinkFpm: 800 }, { ...await beforeRunway('WADY', '26', 4, 0), altitudeFt: 1300, knots: 80 },
+  ];
+  let fastest = 0;
+  assertCompleted(await play('turun-ijen', 'santai', 1500, (sim, nav) => {
+    fastest = Math.max(fastest, sim.state.instruments.airspeedKt);
+    if (!followRoute(sim, route, memory)) land(sim, nav, { memory, isLevelUntilCapture: true });
+  }), 'WADY');
+  assert.ok(fastest < 120, `${fastest.toFixed(0)} knot`);
+});
+
+test('Celah Merbabu: jalur lewat Magelang aman dari gunung', async () => {
+  const world = await loadWorld(), memory: Memory = {}, cruise = { altitudeFt: 6500, knots: 110 };
+  const route: Waypoint[] = [
+    { ...world.landmark('Rawa Pening'), ...cruise }, { ...world.landmark('Magelang'), ...cruise },
+    { ...await beforeRunway('WAHH', '09', 7, -1), altitudeFt: 2300, knots: 100 }, { ...await beforeRunway('WAHH', '09', 5, 0), altitudeFt: 1700, knots: 80 },
+  ];
+  let lowest = Infinity;
+  assertCompleted(await play('celah-merbabu', 'santai', 2400, (sim, nav) => {
+    if (followRoute(sim, route, memory)) lowest = Math.min(lowest, sim.derived.heightFt);
+    else land(sim, nav, { memory, isLevelUntilCapture: true });
+  }), 'WAHH');
+  assert.ok(lowest > 1000, `${lowest.toFixed(0)} kaki dari tanah`);
+});

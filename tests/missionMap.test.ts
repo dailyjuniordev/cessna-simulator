@@ -16,6 +16,9 @@ test('Rute hanya digambar untuk misi yang berpindah tempat', async () => {
   assert.equal(route('perdana').length, 0);
   assert.equal(route('mendarat').length, 0);
   assert.equal(route('lintas').length, 2);
+  assert.equal(route('batal-mendarat').length, 0);
+  assert.equal(route('turun-ijen').length, 3);
+  assert.equal(route('celah-merbabu').length, 4);
   for (const id of ['wisata-kawah', 'wisata-waduk', 'wisata-gunung', 'wisata-merapi', 'wisata-pesisir', 'wisata-semeru', 'wisata-ijen']) assert.equal(route(id).length, 4, id);
 });
 
@@ -71,7 +74,7 @@ test('Misi yang dipilihkan sebuah tab memang ada di tab itu', () => {
 
 test('Misi tanpa pin sendiri memakai pin bandaranya, atau tanpa pin bila bandaranya tidak punya misi', async () => {
   const world = await loadWorld(), places = missionPlaces(world), free = SCENARIOS.find((scenario) => scenario.id === 'bebas')!;
-  const other = world.airports.find((airport) => !['WIHH', 'WICC'].includes(airport.code))!;
+  const other = world.airports.find((airport) => !places.some((place) => place.airport === airport.code))!;
   assert.equal(pickedPlace({ ...free, start: { ...free.start, airport: 'WICC' } }, places)?.id, 'bandung');
   assert.equal(pickedPlace({ ...free, start: { ...free.start, airport: other.code } }, places), undefined);
 });
@@ -102,7 +105,7 @@ test('Peta dibuka di sekitar misi terpilih, bukan memuat misi di seluruh Jawa', 
   const world = await loadWorld(), places = missionPlaces(world);
   const near = (id: string) => { const points = openingPoints(SCENARIOS.find((scenario) => scenario.id === id)!, places, world); return places.filter(({ at }) => points.includes(at)).map((place) => place.id); };
   assert.ok(near('perdana').includes('bandung') && !near('perdana').includes('wisata-ijen'));
-  assert.deepEqual(near('wisata-ijen'), ['wisata-semeru', 'wisata-ijen']);
+  assert.deepEqual(near('wisata-ijen'), ['malang', 'banyuwangi', 'wisata-semeru', 'wisata-ijen']);
 });
 
 test('Ketukan di antara bandara yang berdekatan jatuh ke yang terdekat', () => {

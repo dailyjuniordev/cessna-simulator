@@ -102,7 +102,7 @@ Commands go back through `game.act(name)` or `game.operate(change)`. The panel a
 ## Changing things
 
 - **New aircraft:** copy the object in `src/config/aircraft.ts`, then run `bun test`.
-- **New mission:** add one object to `src/config/scenarios.ts`.
+- **New mission:** add one object to `src/config/lessons.ts` or `src/config/tours.ts`. For a lesson with stars, also add its id to `PATH` in `src/game/Progress.ts`.
 - **New airport:** add it to `src/config/airports.ts` and to `AIRPORTS` in `tools/build_terrain.py`, then rebuild the terrain data so the ground around the runway is flat.
 - **Key bindings:** `src/input/bindings.ts`.
 
