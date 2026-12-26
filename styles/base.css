@@ -175,7 +175,6 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(-45deg, var(
   .brief-rudder ul { font-size: 13px; }
   .brief-toggle { min-height: 36px; margin-top: 2px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Hasil misi, hadiah, buku log, dan paspor. */
 .result-stars { display: grid; justify-items: center; gap: 4px; margin: 4px 0 18px; padding: 18px 12px 14px; border: 2px solid var(--paper-ink); border-radius: var(--wobble); background: radial-gradient(circle at 50% 0, #fff3b8, #fff 70%); box-shadow: var(--press); }

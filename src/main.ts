@@ -6,6 +6,7 @@ import { World } from './world/World.ts';
 import { $ } from './core/dom.ts';
 import { mountUi } from './app/mount.tsx';
 import { detectPhone, isTouchDevice } from './core/device.ts';
+import { applyMotion, isMotionOn } from './core/motion.ts';
 import { setupPwa } from './core/pwa.ts';
 import { track } from './core/stats.ts';
 import type { GameSnapshot } from './game/Game.ts';
@@ -25,7 +26,19 @@ const screenInfo = isDevTouch
   ? { screenWidth: innerWidth, screenHeight: innerHeight, innerWidth, innerHeight, pixelRatio: 1 }
   : { screenWidth: screen.width, screenHeight: screen.height, innerWidth, innerHeight, pixelRatio: devicePixelRatio };
 if (isTouchDevice() && detectPhone(screenInfo)) document.body.classList.add('phone');
+applyMotion();
 setupPwa();
+
+/** Layar muat memudar ke menu; ketukan sudah diteruskan ke menu selama memudar. */
+async function hideLoading() {
+  const loading = $('#loading');
+  loading.inert = true;
+  loading.style.pointerEvents = 'none';
+  if (isMotionOn()) await loading.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out' }).finished.catch(() => {});
+  loading.hidden = true;
+  loading.inert = false;
+  loading.style.pointerEvents = '';
+}
 
 async function boot(saved: GameSnapshot | null | undefined) {
   try {
@@ -41,7 +54,7 @@ async function boot(saved: GameSnapshot | null | undefined) {
     await game.loadStart((fraction) => showProgress(0.2 + 0.8 * fraction)).catch((error) => console.warn('Medan misi belum termuat', error));
     game.start();
     mountUi(game, $('#ui-root'));
-    $('#loading').hidden = true;
+    void hideLoading();
     if (location.hostname === 'localhost') Object.assign(window, { game });
     hot?.snapshot?.(() => game.snapshot());
     const date = invitedDate(location.search);

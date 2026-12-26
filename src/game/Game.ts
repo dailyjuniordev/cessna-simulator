@@ -3,8 +3,10 @@
  * Tidak ada fisika atau gambar di sini.
  */
 import { AudioEngine } from '../audio/AudioEngine.ts';
+import { MusicPlayer } from '../audio/MusicPlayer.ts';
 import { loadSound, saveSound } from '../audio/soundPrefs.ts';
 import type { SoundPrefs } from '../audio/soundPrefs.ts';
+import { playTap, tapKindOf } from '../audio/tapSound.ts';
 import { WALET_180 } from '../config/aircraft.ts';
 import { REALISM } from '../config/assists.ts';
 import type { Scenario, ScenarioStep } from '../config/scenarios.ts';
@@ -14,7 +16,7 @@ import { isPhone, isTouchDevice } from '../core/device.ts';
 import { $ } from '../core/dom.ts';
 import { FixedLoop } from '../core/FixedLoop.ts';
 import { enterLandscape } from '../core/fullscreen.ts';
-import { reducedMotion } from '../core/motion.ts';
+import { isMotionOn } from '../core/motion.ts';
 import { track } from '../core/stats.ts';
 import { load } from '../core/storage.ts';
 import { Store } from '../core/Store.ts';
@@ -58,6 +60,7 @@ import { ReplaySession } from './ReplaySession.ts';
 import { RudderCoach } from './RudderCoach.ts';
 import { ScenarioRunner, resolveStart } from './ScenarioRunner.ts';
 import { coveredArea, publishEdges, readPanelArea } from './screenLayout.ts';
+import { Soundtrack } from './Soundtrack.ts';
 import { toggleAutopilot } from './systems.ts';
 import { loadTerrainWithScreen } from './terrainLoading.ts';
 import { readUiState } from './uiState.ts';
@@ -91,7 +94,10 @@ export class Game {
   readonly progress = new Progress();
   readonly setup: FlightSetup;
   readonly view: SceneRenderer;
-  readonly audio = Object.assign(new AudioEngine(), loadSound());
+  sound: SoundPrefs = loadSound();
+  readonly audio = new AudioEngine();
+  private readonly music = new MusicPlayer();
+  private readonly soundtrack = new Soundtrack(this.music);
   readonly navigation: Navigation;
   readonly judge: LandingJudge;
   readonly dialog = new DialogController();
@@ -145,6 +151,7 @@ export class Game {
     this.loop = new FixedLoop({ hz: PHYSICS_HZ, ...(isDebug() ? withDebug(handlers, { view: this.view, graphics: this.graphics, isPanelShown: () => this.isPanelShown }) : handlers) });
     this.loop.isPaused = true;
     this.ui = new Store(readUiState(this));
+    this.setSound({});
     this.#bindScreen();
     this.layout();
   }
@@ -221,7 +228,8 @@ export class Game {
     this.prepare(this.setup.scenario);
     this.stats.start(this.scenario.id);
     this.progress.startFlight();
-    this.audio.start();
+    this.#wakeSound();
+    this.soundtrack.startFlight();
     this.alerts.clear();
     this.isMissingTerrainTold = false;
     this.input.reset();
@@ -238,7 +246,7 @@ export class Game {
   async #ensureTerrain(retry: () => void) {
     const { terrain } = this.world, { x, y } = this.#startPosition();
     if (terrain.isReady(x, y)) return true;
-    this.audio.start(); // suara hanya boleh dinyalakan langsung dari ketukan pemain
+    this.#wakeSound(); // suara hanya boleh dinyalakan langsung dari ketukan pemain
     if (await loadTerrainWithScreen(terrain, x, y)) return true;
     this.dialog.open(terrainFailedDialog(retry, this.mode === 'menu' ? undefined : () => this.toMenu()));
     return false;
@@ -439,12 +447,25 @@ export class Game {
   /** Kirim keadaan ke React pada gambar berikutnya, tanpa menunggu jadwal 10 kali per detik. */
   #refreshUi() { this.sincePublish = UI_INTERVAL; }
 
-  get sound(): SoundPrefs { return { isMuted: this.audio.isMuted, volume: this.audio.volume }; }
-
   /** Ubah suara sekarang juga dan simpan untuk sesi berikutnya. */
   setSound(patch: Partial<SoundPrefs>) {
-    Object.assign(this.audio, patch);
+    this.sound = { ...this.sound, ...patch };
+    const { isMuted, isMusicOn, volume } = this.sound;
+    Object.assign(this.audio, { isMuted, volume });
+    this.soundtrack.setVolume(isMusicOn ? volume : 0);
     saveSound(this.sound);
+  }
+
+  /** Browser hanya mengizinkan suara setelah ketukan atau tombol dari pemain. */
+  #wakeSound() {
+    const context = this.audio.start();
+    this.music.connect(context);
+    return context;
+  }
+
+  #tap(event: Event) {
+    const context = this.#wakeSound(), kind = event.isTrusted && event.target instanceof Element ? tapKindOf(event.target) : null;
+    if (context && kind && this.sound.isTapOn && this.sound.volume > 0) playTap(context, kind, this.sound.volume);
   }
 
   #step(dt: number) {
@@ -502,7 +523,8 @@ export class Game {
   #onFinished() {
     this.stats.finished(this.scenario.id);
     this.loop.isPaused = true;
-    const report = finishedReport(this.scenario, this.progress);
+    const { isTriumph, ...report } = finishedReport(this.scenario, this.progress);
+    if (isTriumph) this.soundtrack.celebrate();
     this.setup.progressChanged();
     this.dialog.open({ ...report, buttons: [['Terus terbang', () => this.#resume()], ['Menu utama', () => this.toMenu()]] });
   }
@@ -517,7 +539,8 @@ export class Game {
     this.#finish(report);
   }
 
-  #finish({ title, text, body, canContinue = false, boardDate = null, share = null }: FlightReport) {
+  #finish({ title, text, body, canContinue = false, boardDate = null, share = null, isTriumph = false }: FlightReport) {
+    if (isTriumph) this.soundtrack.celebrate();
     this.loop.isPaused = true;
     this.mode = 'over';
     this.input.isEnabled = false;
@@ -570,6 +593,7 @@ export class Game {
     if (this.replay) this.replay.render(dt, this.audio, this.weather.rain);
     else if (isSceneVisible) this.#renderFlight(dt, blend);
     this.#publish(dt);
+    this.soundtrack.update(dt, { mode: this.mode, isPaused: this.loop.isPaused, isAlerting: this.alert !== null || this.sim.state.instruments.isStallWarning });
     if (isSceneVisible) this.graphics.measure(dt, this.mode === 'flying');
   }
 
@@ -577,7 +601,7 @@ export class Game {
     const { mode, sim, view } = this, isFlying = mode === 'flying' && !this.loop.isPaused;
     view.markerTarget = mode === 'flying' && !sim.state.onGround ? this.#markerTarget() : null;
     if (isFlying) this.input.apply(sim, dt);
-    if (mode === 'menu' && !reducedMotion) view.rig.look.yaw += dt * MENU_SPIN;
+    if (mode === 'menu' && isMotionOn()) view.rig.look.yaw += dt * MENU_SPIN;
     view.render(sim, this.loop.isPaused && mode !== 'menu' ? 0 : dt, blendPose(this.previousPose, sim.state, blend));
     this.audio.update(sim, { isInside: view.rig.view === 'cockpit', isPaused: !isFlying, rain: this.weather.rain });
     if (mode !== 'flying') return;
@@ -610,7 +634,9 @@ export class Game {
     new ResizeObserver(() => this.layout()).observe(document.body);
     addEventListener('pagehide', () => this.#leaveFlight());
     const pauseFlight = () => { if (this.mode === 'flying' && !this.dialog.isOpen) this.#pause(); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseFlight(); });
+    document.addEventListener('visibilitychange', () => { this.audio.sleep(document.hidden); if (document.hidden) pauseFlight(); });
+    addEventListener('click', (event) => this.#tap(event), { capture: true });
+    addEventListener('keydown', () => this.#wakeSound(), { capture: true });
     // HP diputar tegak saat terbang: jeda, supaya setelah diputar kembali pemain melihat menu Jeda.
     matchMedia('(orientation: portrait)').addEventListener('change', (event) => { if (event.matches && isPhone()) pauseFlight(); });
   }
