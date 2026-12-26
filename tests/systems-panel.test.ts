@@ -43,6 +43,15 @@ test('Tombol target autopilot berputar dan dibatasi', () => {
   assert.equal(sim.state.autopilot.targetFpm, -1200);
 });
 
+test('Target 2.000 kaki yang dipilih pemain tidak diganti saat autopilot dinyalakan', () => {
+  const sim = make();
+  sim.step(1 / 120);
+  nudgeAltitude(sim, 500);
+  nudgeAltitude(sim, -500);
+  toggleAutopilot(sim);
+  assert.equal(sim.state.autopilot.targetAltitudeFt, 2000);
+});
+
 test('Tampilan Sistem adalah salinan, bukan objek simulasi', () => {
   const sim = make(), view = systemsView(sim);
   view.switches.master = !view.switches.master;

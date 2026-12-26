@@ -6,7 +6,7 @@ import { add, approach, bodyToWorld, clamp, cross, dot, eulerFromQuat, integrate
 import { DEG, FPM, FT, G, KT, LB } from '../core/units.ts';
 import { computeAerodynamics } from './aerodynamics.ts';
 import { airAt } from './atmosphere.ts';
-import { createAutopilotState, stepAutopilot } from './autopilot.ts';
+import { createAutopilotState, stepAutopilot, trimForAutopilot } from './autopilot.ts';
 import { createControls } from './controls.ts';
 import { createElectricalState, stepElectrical } from './electrical.ts';
 import { drawFuel } from './fuel.ts';
@@ -227,10 +227,14 @@ export class Simulation {
     const spec = aircraft.surfaces;
     let stick: Stick = applyAssists(s.assist, controls.stick, {
       euler, rates: s.rates, beta: s.beta, groundSpeed: s.velocity.x, airspeedKt: s.instruments.airspeedKt, onGround: s.onGround, assists, stallMargin: this.#stallMargin(s.alpha),
+      autopilotPull: s.autopilot.engaged ? s.autopilot.integral : null,
     }, dt);
     if (s.autopilot.engaged) {
       if (!s.electrical.hasAvionics) s.autopilot.engaged = false;
-      else stick = { ...stick, ...stepAutopilot(s.autopilot, s.instruments, s.rates, this.desiredTrackDeg, dt) };
+      else {
+        stick = { ...stick, ...stepAutopilot(s.autopilot, s.instruments, s.rates, this.desiredTrackDeg, dt) };
+        if (!s.onGround) controls.trim = trimForAutopilot(s.autopilot, controls.trim, spec.trimRange / (s.autopilot.integral >= 0 ? spec.elevatorUp : spec.elevatorDown), dt);
+      }
     }
     if (assists.autoTrim) controls.trim = stepAutoTrim(s.autoTrim, { stickPitch: controls.stick.pitch, airspeedKt: s.instruments.airspeedKt, isOff: s.onGround || s.autopilot.engaged, trim: controls.trim }, dt);
     const pull = stick.pitch >= 0 ? -stick.pitch * spec.elevatorUp : -stick.pitch * spec.elevatorDown;
