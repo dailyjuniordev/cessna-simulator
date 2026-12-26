@@ -2,4 +2,4 @@
 export const STATS_CODE: string = 'mengudara';
 
 /** Statistik hanya dikirim dari situs resmi, bukan dari localhost atau salinan lain. */
-export const STATS_HOST = 'dailyjuniordev.github.io';
+export const STATS_HOST = 'mengudara.dailyjunior.dev';
