@@ -2,6 +2,7 @@
 import { REALISM } from '../config/assists.ts';
 import { WEATHER } from '../config/weather.ts';
 import { clock } from '../core/format.ts';
+import { isLeaderboardAvailable } from '../core/leaderboard.ts';
 import { DAILY_ID } from '../game/daily.ts';
 import type { Progress } from '../game/Progress.ts';
 import { MAX_STARS, PATH } from '../game/Progress.ts';
@@ -46,12 +47,15 @@ export function Home({ onDaily, onMissions, onRealism }: HomeProps) {
           <b>Pilih misi</b>
           <small>{`${progress.pathDone}/${PATH.length} misi`}<span><Stars count={1} max={1} className="stars solo" />{` ${progress.starTotal}/${PATH.length * MAX_STARS}`}</span></small>
         </button>
-        <button id="home-daily" type="button" className={isDailyOpen ? undefined : 'locked'} onClick={onDaily}>
-          <Glyph name={isDailyOpen ? 'sun' : 'lock'} />
-          <b>Tantangan hari ini</b>
-          <small>{isDailyOpen ? daily.conditions[0] : 'Terbuka setelah Mendarat di Halim'}</small>
-          {isDailyOpen && <span className="daily-best">{best === null ? 'Belum dimainkan' : `Nilaimu ${best}`}</span>}
-        </button>
+        <div className="home-day">
+          <button id="home-daily" type="button" className={isDailyOpen ? undefined : 'locked'} onClick={onDaily}>
+            <Glyph name={isDailyOpen ? 'sun' : 'lock'} />
+            <b>Tantangan hari ini</b>
+            <small>{isDailyOpen ? daily.conditions[0] : 'Terbuka setelah Mendarat di Halim'}</small>
+            {isDailyOpen && <span className="daily-best">{best === null ? 'Belum dimainkan' : `Nilaimu ${best}`}</span>}
+          </button>
+          {isLeaderboardAvailable() && <button id="home-board" type="button" onClick={() => game.showLeaderboard(daily.date)}><Glyph name="trophy" />Papan peringkat</button>}
+        </div>
       </nav>
     </>
   );
