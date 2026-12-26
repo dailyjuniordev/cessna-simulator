@@ -4,12 +4,31 @@ import { DEG } from '../core/units.ts';
 import type { InstrumentState } from './instruments.ts';
 
 export const createAutopilotState = () => ({
-  engaged: false, lateral: 'HDG' as 'HDG' | 'NAV' | 'ROL', vertical: 'ALT' as 'ALT' | 'VS', headingBug: 0, targetAltitudeFt: 2000, targetFpm: 500, elevator: 0, integral: 0,
+  engaged: false, lateral: 'HDG' as 'HDG' | 'NAV' | 'ROL', vertical: 'ALT' as 'ALT' | 'VS', headingBug: 0, targetAltitudeFt: 2000,
+  /** Ketinggian target sudah dipilih pemain atau diisi saat autopilot pertama kali menyala. */ hasTargetAltitude: false,
+  targetFpm: 500, elevator: 0, integral: 0,
 });
 
 export type AutopilotState = ReturnType<typeof createAutopilotState>;
 
-/** Nyalakan autopilot pada keadaan terbang saat ini. */
+/** Seberapa cepat autopilot memindahkan tarikannya ke trim (per detik), dan laju trim paling cepat. */
+const TRIM_HANDOVER = 0.25, TRIM_MAX_RATE = 0.05;
+
+/**
+ * Pindahkan tarikan autopilot ke trim sedikit demi sedikit, supaya kemudi sudah ringan saat autopilot dilepas.
+ * @param stickPerTrim tarikan stik yang setara dengan satu satuan trim
+ * @returns trim baru
+ */
+export function trimForAutopilot(ap: AutopilotState, trim: number, stickPerTrim: number, dt: number) {
+  const next = clamp(trim + clamp((ap.integral / stickPerTrim) * TRIM_HANDOVER, -TRIM_MAX_RATE, TRIM_MAX_RATE) * dt, -1, 1);
+  ap.integral -= (next - trim) * stickPerTrim;
+  return next;
+}
+
+/**
+ * Nyalakan autopilot pada keadaan terbang saat ini.
+ * @param elevator tarikan stik yang sedang menahan pesawat, di luar trim
+ */
 export function engageAutopilot(ap: AutopilotState, inst: InstrumentState, elevator: number) {
   ap.engaged = true;
   ap.integral = elevator;

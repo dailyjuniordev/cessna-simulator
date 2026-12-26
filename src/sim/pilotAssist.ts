@@ -17,6 +17,8 @@ export interface AssistFlight {
   onGround: boolean;
   assists: Assists;
   stallMargin: number;
+  /** Tarikan stik yang sedang ditahan autopilot, null saat autopilot mati. */
+  autopilotPull: number | null;
 }
 
 /** Mode Santai: kekuatan aileron saat stik ditekan, perkiraan sisa putaran saat dilepas, batas miring, dan miring kecil yang didatarkan sendiri. */
@@ -38,7 +40,7 @@ export function applyAssists(state: AssistState, stick: Stick, flight: AssistFli
   const { assists, euler, rates } = flight;
   let { pitch, roll, yaw } = stick;
 
-  if (assists.attitudeHold && !flight.onGround && flight.airspeedKt > 35) {
+  if (assists.attitudeHold && flight.autopilotPull === null && !flight.onGround && flight.airspeedKt > 35) {
     // Selama stik ditekan sayap diputar langsung; saat dilepas sudut miringnya ditahan. Miring kecil didatarkan pelan supaya terbang lurus mudah.
     const isRolling = Math.abs(stick.roll) > 0.04, isPastLimit = Math.abs(euler.roll) > MAX_BANK && Math.sign(stick.roll) === Math.sign(euler.roll);
     if (isRolling) state.bankHold = clamp(euler.roll + rates.x * BANK_LEAD_SECONDS, -MAX_BANK, MAX_BANK);
@@ -64,7 +66,7 @@ export function applyAssists(state: AssistState, stick: Stick, flight: AssistFli
   } else {
     state.pitchHold = euler.pitch;
     state.bankHold = clamp(euler.roll, -MAX_BANK, MAX_BANK);
-    state.trimIntegral = 0;
+    state.trimIntegral = flight.autopilotPull ?? 0;
     state.airHeading = null;
   }
 
