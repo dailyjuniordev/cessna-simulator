@@ -6,7 +6,7 @@ import type { MiniMap } from '../ui/MiniMap.ts';
 import type { World } from '../world/World.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, openingPoints, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
 import type { Area, MapFit, MapView, Place, Point } from './missionMap.ts';
 
 const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
@@ -79,8 +79,8 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     measure();
     return () => observer.disconnect();
   }, []);
-  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. Awalnya semua misi; kosong berarti semua bandara. */
-  const focused = useRef<Point[] | null>(isFree ? null : places.map((place) => place.at));
+  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. Kosong berarti semua bandara. */
+  const focused = useRef<Point[] | null>(isFree ? null : openingPoints(scenario, places, world));
   const viewFor = useCallback((points: Point[], area: Area, home: MapView) => viewOf(points, area, Math.max(focusScale(area), home.scale)), []);
   useLayoutEffect(() => {
     cancelAnimationFrame(frame.current);

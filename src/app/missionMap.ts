@@ -21,6 +21,8 @@ const TOURS: Record<string, { name: string; pin: string; stops: string[] }> = {
   'wisata-gunung': { name: 'Salak dan Gede', pin: 'G. Gede–Pangrango', stops: ['Bogor', 'G. Salak', 'G. Gede–Pangrango'] },
   'wisata-merapi': { name: 'Merapi dan Merbabu', pin: 'G. Merapi', stops: ['G. Merapi', 'G. Merbabu', 'Rawa Pening'] },
   'wisata-pesisir': { name: 'Pesisir selatan', pin: 'Segara Anakan', stops: ['Pangandaran', 'Segara Anakan', 'Cilacap'] },
+  'wisata-semeru': { name: 'Bromo dan Semeru', pin: 'G. Semeru', stops: ['G. Bromo', 'Ranu Kumbolo', 'G. Semeru'] },
+  'wisata-ijen': { name: 'Kawah Ijen', pin: 'Kawah Ijen', stops: ['G. Raung', 'Kawah Ijen', 'Banyuwangi'] },
 };
 
 /** Tempat di peta beserta misinya. Terbang bebas dan tantangan harian tidak punya pin karena bandaranya berubah-ubah. */
@@ -36,6 +38,13 @@ export function missionPlaces(world: World): Place[] {
 /** Tempat misi terpilih. Tantangan harian memakai pin bandaranya, bila ada. */
 export function pickedPlace(scenario: Scenario, places: Place[]): Place | undefined {
   return places.find((place) => place.missions.some((mission) => mission.id === scenario.id)) ?? places.find((place) => place.airport === scenario.start.airport);
+}
+
+/** Titik untuk pandangan awal peta: misi terpilih dan misi lain di sekitarnya. Semua misi sekaligus akan menumpuk karena tersebar di seluruh Jawa. */
+const NEARBY = 300_000;
+export function openingPoints(scenario: Scenario, places: Place[], world: World): Point[] {
+  const center = pickedPlace(scenario, places)?.at ?? world.airport(scenario.start.airport);
+  return [center, ...places.map((place) => place.at).filter((at) => at !== center && Math.hypot(at.x - center.x, at.y - center.y) < NEARBY)];
 }
 
 /** Rute misi yang berpindah tempat, atau kosong bila misinya berputar di satu bandara. */

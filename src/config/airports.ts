@@ -121,4 +121,10 @@ export const LANDMARKS: Array<{ name: string; lat: number; lon: number; note?: s
   { name: 'Pangandaran', lat: -7.703, lon: 108.656, note: 'Pangandaran, semenanjung kecil dengan pantai di dua sisi' },
   { name: 'Segara Anakan', lat: -7.69, lon: 108.83, note: 'Segara Anakan, laguna dengan hutan bakau di balik Nusakambangan' },
   { name: 'Cilacap', lat: -7.735, lon: 109.01, note: 'Cilacap, kota pelabuhan di pesisir selatan' },
+  { name: 'G. Bromo', lat: -7.942, lon: 112.953, note: 'Gunung Bromo, di dalam kaldera Tengger' },
+  { name: 'Ranu Kumbolo', lat: -8.05, lon: 112.921, note: 'Ranu Kumbolo, danau di jalur pendakian Semeru' },
+  { name: 'G. Semeru', lat: -8.108, lon: 112.922, note: 'Gunung Semeru, gunung tertinggi di Jawa' },
+  { name: 'G. Raung', lat: -8.126, lon: 114.046, note: 'Gunung Raung, dengan kaldera besar di puncaknya' },
+  { name: 'Kawah Ijen', lat: -8.058, lon: 114.242, note: 'Kawah Ijen, danau kawah yang airnya sangat asam' },
+  { name: 'Banyuwangi', lat: -8.212, lon: 114.375, note: 'Banyuwangi, kota di ujung timur Jawa, berseberangan dengan Bali' },
 ];
