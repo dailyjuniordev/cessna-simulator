@@ -1,7 +1,7 @@
 /** Peta pilih misi: setiap misi punya pin, rute sesuai tempatnya, dan semua pin muat di layar. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampView, focusScale, missionPlaces, missionRoute, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt, openingPoints } from '../src/app/missionMap.ts';
+import { clampView, focusScale, missionPlaces, missionRoute, nearestMark, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt, openingPoints } from '../src/app/missionMap.ts';
 import { leadOf, MISSION_TABS, tabOf } from '../src/app/missions.ts';
 import { SCENARIOS } from '../src/config/scenarios.ts';
 import { loadWorld } from './helpers.ts';
@@ -103,4 +103,11 @@ test('Peta dibuka di sekitar misi terpilih, bukan memuat misi di seluruh Jawa', 
   const near = (id: string) => { const points = openingPoints(SCENARIOS.find((scenario) => scenario.id === id)!, places, world); return places.filter(({ at }) => points.includes(at)).map((place) => place.id); };
   assert.ok(near('perdana').includes('bandung') && !near('perdana').includes('wisata-ijen'));
   assert.deepEqual(near('wisata-ijen'), ['wisata-semeru', 'wisata-ijen']);
+});
+
+test('Ketukan di antara bandara yang berdekatan jatuh ke yang terdekat', () => {
+  const marks = [{ code: 'A', x: 100, y: 100 }, { code: 'B', x: 126, y: 100 }];
+  assert.equal(nearestMark(marks, { x: 110, y: 100 })?.code, 'A');
+  assert.equal(nearestMark(marks, { x: 117, y: 100 })?.code, 'B');
+  assert.equal(nearestMark(marks, { x: 200, y: 100 }), undefined);
 });
