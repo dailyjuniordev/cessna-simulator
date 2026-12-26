@@ -9,8 +9,9 @@
 .menu-label, legend { margin: 0 0 -10px; padding: 0 0 4px; font: 700 24px/1 var(--hand); letter-spacing: 0; color: var(--paper-ink); background: var(--squiggle) 0 100% / 60px 7px no-repeat; }
 legend { margin-bottom: 8px; }
 
-.scenarios { display: grid; gap: 8px; }
-.scenarios button { position: relative; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 2px 14px; width: 100%; min-height: 0; padding: 12px 14px; border: 2px solid transparent; border-radius: var(--wobble-sm); background: transparent; box-shadow: none; text-align: left; font-weight: 500; transition: background .15s, transform .15s; }
+.scenarios { display: grid; gap: 4px; }
+.scenarios button { position: relative; display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 2px 14px; width: 100%; min-height: 0; padding: 8px 14px; border: 2px solid transparent; border-radius: var(--wobble-sm); background: transparent; box-shadow: none; text-align: left; font-weight: 500; transition: background .15s, transform .15s; }
+.scenarios .mission-icon { width: 46px; height: 46px; }
 .scenarios button:hover { background: #ffffffb3; }
 .scenarios button[aria-checked="true"] { border-color: var(--paper-ink); background: #fff; color: var(--paper-ink); box-shadow: var(--press); }
 .scenarios button:active { transform: translateY(1px); }
@@ -104,12 +105,25 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .map-thumb { display: block; width: 100%; height: 120px; margin-bottom: 6px; border: 2px solid var(--paper-ink); border-radius: 8px 10px 7px 11px; }
 
 /* Peta pilih misi. Bandara tanpa misi memakai lambang peta penerbangan: lingkaran dengan arah landasannya. */
-.mission-map { position: absolute; inset: 0; overflow: clip; background: var(--graph); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mission-map { position: absolute; inset: 0; overflow: clip; background: #bfe3f7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .mission-map.dragging { cursor: grabbing; }
-.map-zoom { position: absolute; z-index: 3; top: max(20px, var(--safe-top)); right: max(20px, var(--safe-right)); display: grid; gap: 10px; }
-.map-zoom button { box-shadow: var(--sticker); }
+.map-tools-card { position: absolute; z-index: 3; top: max(20px, var(--safe-top)); right: max(20px, var(--safe-right)); display: grid; justify-items: end; gap: 12px; cursor: default; }
+.map-zoom { display: grid; overflow: hidden; border: 2px solid var(--paper-ink); border-radius: 13px 16px 12px 17px; background: #fff; box-shadow: var(--sticker); }
+.map-zoom button { border: 0; border-radius: 0; box-shadow: none; }
+.map-zoom button + button { border-top: 2px solid var(--paper-line); }
+.map-zoom button:active { transform: none; }
+.map-overview { position: relative; width: 176px; border: 2px solid var(--paper-ink); border-radius: 9px 12px 8px 13px; box-shadow: var(--sticker); overflow: hidden; cursor: pointer; }
+.map-overview canvas { display: block; width: 100%; }
+.map-overview i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--paper-ink); }
+.map-overview i.picked { width: 11px; height: 11px; margin: -5.5px; border: 2px solid var(--paper-ink); background: var(--marker); }
+.map-overview b { position: absolute; border: 2px solid var(--paper-ink); border-radius: 4px; box-shadow: 0 0 0 200px #1f2a4438; }
+.map-stop { position: absolute; display: flex; align-items: center; margin: 0; color: var(--paper-ink); pointer-events: none; transform: translate(-22px, -50%); }
+.map-stop.flip { flex-direction: row-reverse; transform: translate(calc(-100% + 22px), -50%); }
+.map-stop i { flex: none; width: 16px; height: 16px; margin: 14px; border: 3px solid var(--paper-ink); border-radius: 50%; background: var(--marker); }
+.map-stop span { margin: 0 -9px; font-size: 14px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; }
 .map-zoom button:disabled { background: #dde4ec; color: #5a647c; }
-.phone .map-zoom { top: 12px; right: max(12px, var(--safe-right)); gap: 8px; }
+.phone .map-tools-card { top: 12px; right: max(12px, var(--safe-right)); gap: 8px; }
+.phone .map-overview { display: none; }
 .mission-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-pin { position: absolute; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none !important; box-shadow: none; text-align: left; transform: translate(-26px, -50%); }
 .map-pin:active { transform: translate(-26px, calc(-50% + 2px)); box-shadow: none; }
@@ -138,6 +152,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 @media (min-width: 941px) and (min-height: 641px) and (orientation: landscape) { .view-settings .menu-box { width: calc(min(400px, 40vw) + 28px); } }
 @media (orientation: portrait), (max-height: 640px), (max-width: 940px) {
   .map-name { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .map-overview { display: none; }
   .map-pin.picked .mission-icon { outline: 4px solid var(--marker); outline-offset: 2px; }
 }
 
@@ -200,6 +215,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .link-button:hover { color: var(--paper-ink) !important; }
 .scenarios small { display: grid; justify-items: end; gap: 3px; }
 .scenarios small .stars { margin: 0; }
+.scenarios button:has(.scribble:not([hidden])) { padding-top: 18px; }
 
 .paper .daily-card { position: relative; display: grid; gap: 8px; width: 100%; min-height: auto; padding: 16px 18px; border: 2px solid var(--paper-ink); border-radius: var(--wobble); overflow: visible; text-align: left; font-weight: 500; color: var(--paper-ink); background: var(--sky); box-shadow: var(--press); transform: rotate(-.8deg); transition: transform .15s; }
 .paper .daily-card:hover { background: #a6dbfd; transform: rotate(0); }
@@ -242,7 +258,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .phone .menu-panel { gap: 16px; }
 .phone .menu-tabs { margin-top: 4px; }
 .phone .scenarios button { grid-template-columns: 40px 1fr auto; gap: 0 10px; padding: 8px 10px; }
-.phone .mission-icon { width: 40px; height: 40px; border-radius: 12px 14px 11px 15px; }
+.phone .mission-icon, .phone .scenarios .mission-icon { width: 40px; height: 40px; border-radius: 12px 14px 11px 15px; }
 .phone .mission-icon svg { width: 22px; height: 22px; }
 .phone .lock-badge svg { width: 12px; height: 12px; }
 .phone .scenarios b { font-size: 15px; }

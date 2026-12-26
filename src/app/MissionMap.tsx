@@ -6,7 +6,7 @@ import type { MiniMap } from '../ui/MiniMap.ts';
 import type { World } from '../world/World.ts';
 import { useGame, useSetup } from './gameContext.ts';
 import { Glyph, MissionIcon } from './icons.tsx';
-import { clampView, focusScale, missionPlaces, missionRoute, openingPoints, otherAirports, pickedPlace, placeAirports, project, roomForNames, spreadPins, viewOf, zoomAt } from './missionMap.ts';
+import { clampView, coverScale, focusScale, missionPlaces, missionRoute, openingPoints, otherAirports, pickedPlace, placeAirports, project, roomForNames, routeStops, spreadPins, viewOf, zoomAt } from './missionMap.ts';
 import type { Area, MapFit, MapView, Place, Point } from './missionMap.ts';
 
 const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
@@ -14,32 +14,33 @@ const PADDING = 60, COMPACT_PADDING = 44, COMPACT_WIDTH = 940;
 const ZOOM_COLUMN = 92;
 const ZOOM_STEP = 1.5;
 /** Skala terbesar (px per m) sebelum gambar relief terlihat buram. */
-const SHARP_SCALE = 0.02;
+const SHARP_SCALE = 0.016;
 const GLIDE_MS = 450;
 /** Geseran jari (px) sebelum ketukan dianggap menggeser peta. */
 const DRAG_START = 6;
-const GRID = 44;
 const PIN_GAP = 52;
+/** Daftar misi bersudut bulat, jadi peta diteruskan sedikit ke baliknya (px). */
+const TUCK = 24;
+/** Nama laut di peta: lintang dan bujur. */
+const SEAS: Array<[string, number, number]> = [['Laut Jawa', -6.2, 109.2], ['Laut Jawa', -6.35, 112], ['Selat Madura', -7.5, 113.75], ['Samudra Hindia', -7.95, 107.3], ['Samudra Hindia', -8.45, 110.6]];
 /** Perkiraan lebar nama pin (px): per huruf, ditambah bingkainya. */
 const LETTER = 8.4, TAG_FRAME = 26;
 /** Sama dengan syarat di menu.css: di layar kecil pin misi tampil tanpa nama. */
 const SMALL_SCREEN = '(orientation: portrait), (max-height: 640px), (max-width: 940px)';
 const AIRPORT_LETTER = 7.4, AIRPORT_FRAME = 6;
 
-/** Gambar relief, petak kertas, lalu rute. */
-function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { scale, toX, toY }: MapFit, route: Point[]) {
+/** Gambar relief, nama laut, lalu rute. */
+function paint(canvas: HTMLCanvasElement, map: MiniMap, { terrain }: World, { scale, toX, toY }: MapFit, route: Point[], hasSeas = false) {
   const width = canvas.clientWidth, height = canvas.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2), g = canvas.getContext('2d')!;
   canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
   g.scale(ratio, ratio);
   g.imageSmoothingQuality = 'high';
   const sheet = [toX(terrain.west), toY(terrain.north), (terrain.east - terrain.west) * scale, (terrain.north - terrain.south) * scale] as const;
   g.drawImage(map.relief, ...sheet);
-  g.strokeStyle = '#1f2a4414'; g.lineWidth = 1;
-  g.beginPath();
-  for (let x = GRID; x < width; x += GRID) { g.moveTo(x, 0); g.lineTo(x, height); }
-  for (let y = GRID; y < height; y += GRID) { g.moveTo(0, y); g.lineTo(width, y); }
-  g.stroke();
-  g.strokeStyle = '#1f2a44'; g.lineWidth = 2; g.strokeRect(...sheet);
+  if (hasSeas) {
+    g.fillStyle = '#275f82'; g.font = `700 24px ${getComputedStyle(canvas).getPropertyValue('--hand')}`; g.textAlign = 'center';
+    for (const [name, lat, lon] of SEAS) { const at = terrain.toLocal(lat, lon); g.fillText(name, toX(at.y), toY(at.x)); }
+  }
   if (!route.length) return;
   g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([1, 9]);
   for (const [color, line] of [['#ffffff', 9], ['#1f2a44', 4.5]] as const) {
@@ -64,31 +65,30 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
   const places = useMemo(() => (isFree ? [] : missionPlaces(world)), [isFree, world]), airports = useMemo(() => otherAirports(world, places), [world, places]);
   const pickedId = pickedPlace(scenario, places)?.id;
   const route = useMemo(() => missionRoute(scenario, world), [scenario, world]);
-  const home = useMemo(() => area && viewOf([...missionPlaces(world).map((place) => place.at), ...world.airports], area), [area, world]);
+  const stops = useMemo(() => routeStops(scenario, world), [scenario, world]);
+  const minScale = area ? coverScale(area, world.terrain) : 0, maxScale = Math.max(minScale, SHARP_SCALE);
 
   useLayoutEffect(() => {
     const measure = () => {
       const { width, height } = root.current!.getBoundingClientRect(), list = root.current!.parentElement!.querySelector('.menu-box')!.getBoundingClientRect();
       const isCompact = height < COMPACT_WIDTH / 2 || width < COMPACT_WIDTH, padding = isCompact ? COMPACT_PADDING : PADDING;
       const inset = { top: padding, right: isCompact ? ZOOM_COLUMN : padding, bottom: padding, left: padding };
-      if (width < height) inset.bottom += height - list.top; else inset.left += list.right;
-      setArea((last) => (last && last.width === width && last.height === height && last.inset.left === inset.left && last.inset.bottom === inset.bottom ? last : { width, height, inset }));
+      const covered = { top: 0, right: 0, bottom: 0, left: 0 };
+      if (width < height) { inset.bottom += height - list.top; covered.bottom = height - list.top - TUCK; } else { inset.left += list.right; covered.left = list.right - TUCK; }
+      setArea((last) => (last && last.width === width && last.height === height && last.inset.left === inset.left && last.inset.bottom === inset.bottom ? last : { width, height, inset, covered }));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(root.current!);
     measure();
     return () => observer.disconnect();
   }, []);
-  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. Kosong berarti semua bandara. */
-  const focused = useRef<Point[] | null>(isFree ? null : openingPoints(scenario, places, world));
-  const viewFor = useCallback((points: Point[], area: Area, home: MapView) => viewOf(points, area, Math.max(focusScale(area), home.scale)), []);
+  /** Titik yang terakhir didekati, supaya peta tetap di sana saat ukuran layar berubah. */
+  const focused = useRef<Point[]>(openingPoints(scenario, places, world));
+  const limit = useCallback((next: MapView) => (area ? clampView(next, world.terrain, area, maxScale) : next), [area, maxScale, world]);
   useLayoutEffect(() => {
     cancelAnimationFrame(frame.current);
-    setView(area && home && focused.current ? viewFor(focused.current, area, home) : home);
-  }, [area, home, viewFor]);
-
-  const maxScale = Math.max(home?.scale ?? 0, SHARP_SCALE);
-  const limit = useCallback((next: MapView) => (home ? clampView(next, world.terrain, home.scale * 0.7, maxScale) : next), [home, maxScale, world]);
+    if (area) setView(limit(viewOf(focused.current, area, focusScale(area))));
+  }, [area, limit]);
   /** Ubah pandangan langsung, menghentikan gerak otomatis yang sedang berjalan. */
   const move = useCallback((change: (view: MapView, area: Area) => MapView) => {
     cancelAnimationFrame(frame.current);
@@ -104,12 +104,12 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     if (!from || reducedMotion) { setView(to); return; }
     const step = () => {
       const t = Math.min((performance.now() - started) / GLIDE_MS, 1), ease = 1 - (1 - t) ** 3;
-      setView({ x: lerp(from.x, to.x, ease), y: lerp(from.y, to.y, ease), scale: from.scale * (to.scale / from.scale) ** ease });
+      setView(limit({ x: lerp(from.x, to.x, ease), y: lerp(from.y, to.y, ease), scale: from.scale * (to.scale / from.scale) ** ease }));
       if (t < 1) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
   }, [limit]);
-  const focusOn = useCallback((points: Point[]) => { focused.current = points; if (area && home) glide(viewFor(points, area, home)); }, [area, glide, home, viewFor]);
+  const focusOn = useCallback((points: Point[]) => { focused.current = points; if (area) glide(viewOf(points, area, focusScale(area))); }, [area, glide]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const lastScenario = useRef(scenario);
@@ -124,7 +124,7 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     const node = root.current!, pointers = new Map<number, { x: number; y: number }>();
     let start = { x: 0, y: 0 }, isDragging = false;
     const down = (event: PointerEvent) => {
-      if (event.button || (event.target as Element).closest('.map-zoom')) return;
+      if (event.button || (event.target as Element).closest('.map-tools-card')) return;
       if (!pointers.size) { start = { x: event.clientX, y: event.clientY }; isDragging = false; }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     };
@@ -163,7 +163,7 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
   }, [limit, move]);
 
   const fit = useMemo(() => area && view && project(view, area), [area, view]);
-  useLayoutEffect(() => { if (fit) paint(canvas.current!, map, world, fit, route); }, [fit, map, route, world]);
+  useLayoutEffect(() => { if (fit) paint(canvas.current!, map, world, fit, route, true); }, [fit, map, route, world]);
 
   /** Misi yang berganti sudah menggeser peta sendiri; pin yang sama atau terkunci didekati di sini. */
   const tap = ({ at, missions }: Place) => {
@@ -186,7 +186,12 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
     const x = fit.toX(airport.y), y = fit.toY(airport.x), width = airport.name.length * AIRPORT_LETTER + AIRPORT_FRAME;
     return { airport, x, y, width, isFlipped: area !== null && x + width > area.width - area.inset.right };
   });
-  const dotRoom = dots && tags && named && placeAirports(dots, tags, named);
+  const stopDots = fit && stops.map(({ name, at }) => {
+    const x = fit.toX(at.y), y = fit.toY(at.x), width = name.length * AIRPORT_LETTER + AIRPORT_FRAME;
+    return { name, x, y, width, isFlipped: area !== null && x + width > area.width - area.inset.right };
+  });
+  const markRoom = dots && stopDots && tags && named && placeAirports([...stopDots, ...dots], tags, named);
+  const stopRoom = markRoom?.slice(0, stops.length), dotRoom = markRoom?.slice(stops.length);
   const pins = spots && named && places.map((place, i) => {
     const { x, y } = spots[i], { missions } = place, isPicked = place.id === pickedId;
     const isLocked = !isPicked && missions.every((mission) => !progress.isUnlocked(mission.id));
@@ -204,7 +209,10 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
   return (
     <div className="mission-map" ref={root}>
       <canvas ref={canvas} aria-hidden="true" />
-      {dotRoom && dots.map(({ airport, x, y, isFlipped }, i) => dotRoom[i].isShown && (
+      {stopRoom && stopDots?.map(({ name, x, y, isFlipped }, i) => stopRoom[i].isShown && (
+        <p key={name} className={`map-stop${isFlipped ? ' flip' : ''}`} style={{ left: x, top: y }}><i />{stopRoom[i].isNamed && <span>{name}</span>}</p>
+      ))}
+      {dotRoom && dots?.map(({ airport, x, y, isFlipped }, i) => dotRoom[i].isShown && (
         <button key={airport.code} id={`airport-${airport.code}`} type="button" aria-label={`Terbang bebas dari ${airport.name}, ${airport.city}`} title={`${airport.name}, ${airport.city}`} style={{ left: x, top: y }}
           className={`map-airport${isFlipped ? ' flip' : ''}`} onClick={() => onAirport(airport.code)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible') && view) glide({ x: airport.x, y: airport.y, scale: view.scale }); }}>
           <i style={{ rotate: `${airport.runways[0].low.headingDeg}deg` }} />
@@ -218,13 +226,42 @@ export function MissionMap({ onPick, onAirport }: { onPick: (id: string) => void
           <span className="map-name"><b>{start.name}</b><small>{scenario.name}</small></span>
         </p>
       )}
-      {home && view && (
-        <div className="map-zoom">
-          <button type="button" className="icon-button" aria-label="Perbesar peta" title="Perbesar" disabled={view.scale >= maxScale * 0.99} onClick={() => zoomBy(ZOOM_STEP)}><Glyph name="plus" /></button>
-          <button type="button" className="icon-button" aria-label="Perkecil peta" title="Perkecil" disabled={view.scale <= home.scale * 0.71} onClick={() => zoomBy(1 / ZOOM_STEP)}><Glyph name="minus" /></button>
-          <button type="button" className="icon-button" aria-label="Lihat semua tempat" title="Lihat semua tempat" onClick={() => { focused.current = null; glide(home); }}><Glyph name="whole" /></button>
+      {area && view && (
+        <div className="map-tools-card">
+          <div className="map-zoom">
+            <button type="button" className="icon-button" aria-label="Perbesar peta" title="Perbesar" disabled={view.scale >= maxScale * 0.99} onClick={() => zoomBy(ZOOM_STEP)}><Glyph name="plus" /></button>
+            <button type="button" className="icon-button" aria-label="Perkecil peta" title="Perkecil" disabled={view.scale <= minScale * 1.01} onClick={() => zoomBy(1 / ZOOM_STEP)}><Glyph name="minus" /></button>
+          </div>
+          <Overview area={area} view={view} points={places.length ? places.map((place) => place.at) : world.airports} picked={places.find((place) => place.id === pickedId)?.at ?? world.airport(scenario.start.airport)} onMove={(at) => glide({ ...at, scale: view.scale })} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** Seluruh Jawa dalam ukuran kecil: bingkai menandai bagian yang sedang terlihat, dan ketukan memindahkannya. */
+function Overview({ area, view, points, picked, onMove }: { area: Area; view: MapView; points: Point[]; picked: Point; onMove: (at: Point) => void }) {
+  const { map, world: { terrain } } = useGame(), relief = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const node = relief.current!, g = node.getContext('2d')!;
+    node.width = 360; node.height = Math.round((360 * (terrain.north - terrain.south)) / (terrain.east - terrain.west));
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(map.relief, 0, 0, node.width, node.height);
+  }, [map, terrain]);
+  const across = (east: number) => ((east - terrain.west) / (terrain.east - terrain.west)) * 100, down = (north: number) => ((terrain.north - north) / (terrain.north - terrain.south)) * 100;
+  const { toX, toY, scale } = project(view, area), { covered, width, height } = area;
+  const west = view.y - (toX(view.y) - covered.left - TUCK * Math.sign(covered.left)) / scale, north = view.x + (toY(view.x) - covered.top) / scale;
+  const wide = (width - covered.left - covered.right) / scale, tall = (height - covered.top - covered.bottom) / scale;
+  const [left, right, top, bottom] = [across(west), across(west + wide), down(north), down(north - tall)].map((value) => Math.min(Math.max(value, 0), 100));
+  return (
+    <div className="map-overview" aria-hidden="true" title="Ketuk untuk pindah" onClick={(event) => {
+      const box = event.currentTarget.getBoundingClientRect(), x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+      onMove({ x: lerp(terrain.north, terrain.south, y), y: lerp(terrain.west, terrain.east, x) });
+    }}>
+      <canvas ref={relief} />
+      {points.map((point, i) => <i key={i} style={{ left: `${across(point.y)}%`, top: `${down(point.x)}%` }} />)}
+      <i className="picked" style={{ left: `${across(picked.y)}%`, top: `${down(picked.x)}%` }} />
+      <b style={{ left: `${left}%`, width: `${right - left}%`, top: `${top}%`, height: `${bottom - top}%` }} />
     </div>
   );
 }
@@ -236,7 +273,7 @@ export function MapThumb() {
     const node = canvas.current!, points = missionPlaces(world).map((place) => place.at);
     const draw = () => {
       if (!node.clientWidth) return;
-      const area = { width: node.clientWidth, height: node.clientHeight, inset: { top: 14, right: 14, bottom: 14, left: 14 } }, fit = project(viewOf(points, area), area);
+      const area = { width: node.clientWidth, height: node.clientHeight, inset: { top: 14, right: 14, bottom: 14, left: 14 }, covered: { top: 0, right: 0, bottom: 0, left: 0 } }, fit = project(viewOf(points, area), area);
       paint(node, map, world, fit, []);
       const g = node.getContext('2d')!;
       for (const [i, point] of points.entries()) {

@@ -22,7 +22,7 @@ test('Rute hanya digambar untuk misi yang berpindah tempat', async () => {
 test('Semua pin berada di dalam ruang yang tersisa, dengan utara di atas', async () => {
   const points = missionPlaces(await loadWorld()).map((place) => place.at), inset = { top: 130, right: 90, bottom: 150, left: 400 };
   for (const [width, height] of [[1414, 778], [1920, 900], [1000, 700]]) {
-    const area = { width, height, inset }, { toX, toY } = project(viewOf(points, area), area);
+    const area = { width, height, inset, covered: { top: 0, right: 0, bottom: 0, left: 360 } }, { toX, toY } = project(viewOf(points, area), area);
     for (const { x, y } of points) {
       assert.ok(toX(y) >= inset.left - 1 && toX(y) <= width - inset.right + 1);
       assert.ok(toY(x) >= inset.top - 1 && toY(x) <= height - inset.bottom + 1);
@@ -76,7 +76,7 @@ test('Misi tanpa pin sendiri memakai pin bandaranya, atau tanpa pin bila bandara
   assert.equal(pickedPlace({ ...free, start: { ...free.start, airport: other.code } }, places), undefined);
 });
 
-const AREA = { width: 1000, height: 600, inset: { top: 40, right: 40, bottom: 40, left: 400 } };
+const AREA = { width: 1000, height: 600, inset: { top: 40, right: 40, bottom: 40, left: 400 }, covered: { top: 0, right: 0, bottom: 0, left: 360 } };
 
 test('Memperbesar menahan titik di bawah kursor', () => {
   const view = { x: 1000, y: 2000, scale: 0.01 }, at = { x: 850, y: 120 }, before = project(view, AREA);
@@ -87,8 +87,15 @@ test('Memperbesar menahan titik di bawah kursor', () => {
 
 test('Satu tempat didekati sampai skala terbesar, dan pandangan tidak keluar wilayah', () => {
   assert.deepEqual(viewOf([{ x: 5, y: 7 }], AREA, 0.02), { x: 5, y: 7, scale: 0.02 });
-  const bounds = { north: 100, south: -100, east: 50, west: -50 };
-  assert.deepEqual(clampView({ x: 900, y: -900, scale: 9 }, bounds, 1, 4), { x: 100, y: -50, scale: 4 });
+});
+
+test('Diperkecil atau digeser sejauh apa pun, peta tetap memenuhi ruang yang terlihat', async () => {
+  const { terrain } = await loadWorld(), portrait = { width: 390, height: 844, inset: { top: 44, right: 92, bottom: 634, left: 44 }, covered: { top: 0, right: 0, bottom: 566, left: 0 } };
+  for (const area of [AREA, portrait]) for (const scale of [1e-9, 0.004, 9]) for (const x of [-1e7, 1e7]) for (const y of [-1e7, 1e7]) {
+    const { toX, toY } = project(clampView({ x, y, scale }, terrain, area, 0.016), area), { covered, width, height } = area;
+    assert.ok(toX(terrain.west) <= covered.left + 0.01 && toX(terrain.east) >= width - covered.right - 0.01);
+    assert.ok(toY(terrain.north) <= covered.top + 0.01 && toY(terrain.south) >= height - covered.bottom - 0.01);
+  }
 });
 
 test('Peta dibuka di sekitar misi terpilih, bukan memuat misi di seluruh Jawa', async () => {
