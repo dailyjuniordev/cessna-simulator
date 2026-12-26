@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { lerp } from '../core/math.ts';
-import { reducedMotion } from '../core/motion.ts';
+import { isMotionOn } from '../core/motion.ts';
 import type { World } from '../world/World.ts';
 import { bindMapGestures } from './mapGestures.ts';
 import { clampView, coverScale, focusScale, viewOf } from './missionMap.ts';
@@ -58,7 +58,7 @@ export function useMapView(root: RefObject<HTMLDivElement | null>, { terrain }: 
   const glide = useCallback((goal: MapView) => {
     cancelAnimationFrame(frame.current);
     const from = latest.current.view, to = limit(goal), started = performance.now();
-    if (!from || reducedMotion) { setView(to); return; }
+    if (!from || !isMotionOn()) { setView(to); return; }
     const step = () => {
       const t = Math.min((performance.now() - started) / GLIDE_MS, 1), ease = 1 - (1 - t) ** 3;
       setView(limit({ x: lerp(from.x, to.x, ease), y: lerp(from.y, to.y, ease), scale: from.scale * (to.scale / from.scale) ** ease }));

@@ -110,7 +110,7 @@ export function Menu() {
               ))}
             </div>
           </header>
-          <div className="scroll-area"><div id="panel-missions" role="tabpanel" aria-labelledby={`tab-${tab}`} className="menu-panel"><MissionList tab={tab} /></div></div>
+          <div className="scroll-area"><div key={tab} id="panel-missions" role="tabpanel" aria-labelledby={`tab-${tab}`} className="menu-panel"><MissionList tab={tab} /></div></div>
           <footer>
             <button id="fly" type="button" className="primary" disabled={!isTabOpen} onClick={() => game.fly()}>
               {isTabOpen ? <><span>Terbang</span><small>{scenario.name}</small></> : <span>Masih terkunci</span>}

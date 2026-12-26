@@ -85,7 +85,7 @@ npx cf d1 query <database id> --sql "DELETE FROM scores WHERE date = '2026-12-25
 | `src/input` | Keyboard, mouse, gamepad; touch control values are set by the React deck | `core` |
 | `src/ui` | Canvas drawing: instrument panel and map | `sim`, `world` |
 | `src/app` | React interface: menu, dialogs, HUD, drawers and touch controls. Reads `game.ui` with `useUi`, sends commands through `game.act` | `game/uiState`, `core` |
-| `src/audio` | Web Audio sound | `core` |
+| `src/audio` | Web Audio sound, button sounds and the theme song, generated in code | `core` |
 | `src/game` | Coordinator: wires everything together, missions, scoring | everything |
 | `leaderboard` | Leaderboard server on Cloudflare Workers, with its own packages and tests | `core/playerName`, `config/leaderboard` |
 | `tests` | Run in Bun (`node:test`) without a browser | |

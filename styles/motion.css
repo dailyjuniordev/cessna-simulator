@@ -1,0 +1,51 @@
+/* Animasi masuk antarmuka. Kelas .still (Pengaturan > Animasi) mematikan semua animasi dan transisi.
+   Memakai translate dan scale, bukan transform, supaya kemiringan dan letak elemen tetap.
+   .menu-cover, #topbar, dan #deck diukur untuk letak kamera dan peta, jadi hanya isinya yang bergerak. */
+@keyframes appear { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes drop { from { opacity: 0; translate: 0 -14px; } }
+@keyframes page-in { from { opacity: 0; translate: -18px 0; } }
+@keyframes drawer-in { from { opacity: 0; translate: 28px 0; } }
+@keyframes pop { from { scale: 0; } 70% { scale: 1.12; } }
+@keyframes hop { 40% { translate: 0 -9px; } 75% { translate: 0 2px; } }
+@keyframes fill { from { background-size: 0 100%; } }
+
+:root { --spring: cubic-bezier(.3, 1.4, .5, 1); }
+
+/* Menu */
+.home-brand, .home-mission, #home-missions, .home-day > *, .menu-actions > * { animation: rise .34s var(--spring) backwards; }
+.home-mission { animation-delay: .05s; }
+#home-missions { animation-delay: .1s; }
+.home-day > * { animation-delay: .15s; }
+.home-day > * + * { animation-delay: .2s; }
+.menu-actions > * { animation-name: drop; }
+.menu-box { animation: appear .16s ease-out; }
+.menu-box > * { animation: page-in .26s ease-out; }
+.menu-panel { animation: rise .22s ease-out; }
+.menu-tabs button { transition: color .18s, box-shadow .18s; }
+:is(#menu, #dialog) .segments button { transition: background .15s, color .15s, transform .18s var(--spring); }
+.scenarios button[aria-checked="true"] .summary, .settings details[open] > p { animation: appear .22s ease-out; }
+
+/* Peta misi */
+.mission-map { animation: appear .25s ease-out; }
+.map-pin .mission-icon { animation: pop .34s var(--spring) backwards; }
+.map-pin.picked .mission-icon { animation: hop .42s ease-out; }
+
+/* Dialog dan hasil terbang */
+#dialog { animation: appear .16s ease-out; }
+.reward { animation: rise .3s var(--spring) .55s backwards; }
+.reward + .reward { animation-delay: .67s; }
+.reward + .reward + .reward { animation-delay: .79s; }
+.grades i { animation: fill .6s ease-out .25s backwards; }
+.stamp.on { animation: pop .32s var(--spring) backwards; }
+
+/* Terbang */
+#readout, #toolbar { animation: drop .3s ease-out; }
+#task { animation: drop .28s var(--spring); }
+/* Label jarak dan angin dibuat ulang tiap angkanya berubah, jadi hanya peringatan yang bergerak. */
+#chips .caution { animation: pop .22s ease-out; }
+.drawer { animation: drawer-in .22s ease-out; }
+#checklist li.ok::before { animation: pop .26s var(--spring); }
+#replay { animation: rise .26s ease-out; }
+
+.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }

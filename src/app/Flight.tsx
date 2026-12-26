@@ -138,7 +138,7 @@ function Task() {
     return () => clearTimeout(timer);
   }, [isTouch, phone, isCollapsed, task]);
   return (
-    <div id="task" hidden={!task} className={isTouch && isCollapsed ? 'collapsed' : undefined} onClick={() => setCollapsed(!isCollapsed)}>
+    <div key={`${task?.count} ${task?.text}`} id="task" hidden={!task} className={isTouch && isCollapsed ? 'collapsed' : undefined} onClick={() => setCollapsed(!isCollapsed)}>
       <span id="task-count">{task?.count}</span>
       <div><p id="task-text">{task?.text}</p><p id="task-keys" hidden={!task?.keys}>{task?.keys}</p></div>
     </div>
@@ -147,7 +147,7 @@ function Task() {
 
 function Alert() {
   const alert = useUi((state) => state.alert);
-  return <div id="alert" role="alert" hidden={!alert}>{alert?.text}</div>;
+  return <div key={alert?.id} id="alert" role="alert" hidden={!alert}>{alert?.text}</div>;
 }
 
 function ChecklistDrawer() {

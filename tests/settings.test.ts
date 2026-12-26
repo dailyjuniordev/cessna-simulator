@@ -12,9 +12,17 @@ test('Suara: isian tersimpan yang rusak atau kosong kembali ke bawaan', () => {
 });
 
 test('Suara: volume dijaga 0–1 dan sakelar mati dipertahankan', () => {
-  assert.deepEqual(normalizeSound({ isMuted: true, volume: 0.35 }), { isMuted: true, volume: 0.35 });
+  assert.deepEqual(normalizeSound({ isMuted: true, isMusicOn: true, isTapOn: false, volume: 0.35 }), { isMuted: true, isMusicOn: true, isTapOn: false, volume: 0.35 });
   assert.equal(normalizeSound({ volume: 4 }).volume, 1);
   assert.equal(normalizeSound({ volume: -1 }).volume, 0);
+});
+
+test('Suara: musik dan bunyi tombol disimpan sendiri, dan mengikuti sakelar suara dari versi lama', () => {
+  assert.equal(normalizeSound({ isMuted: false, isTapOn: false }).isTapOn, false);
+  assert.equal(normalizeSound({ isMuted: true, volume: 1 }).isTapOn, false);
+  assert.equal(normalizeSound({ isMuted: false, isMusicOn: false }).isMusicOn, false);
+  assert.equal(normalizeSound({ isMuted: true, volume: 1 }).isMusicOn, false);
+  assert.equal(normalizeSound({ isMuted: false, volume: 1 }).isMusicOn, true);
 });
 
 test('Tab menu: panah berputar, Home dan End ke ujung, tombol lain diabaikan', () => {
