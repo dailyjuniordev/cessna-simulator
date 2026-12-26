@@ -139,6 +139,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .map-pin:is(:hover, :focus-visible) { z-index: 3; }
 .map-pin.unnamed:not(:hover, :focus-visible) .map-name { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 .map-pin.picked { z-index: 2; }
+p.map-pin { pointer-events: none; }
 .map-pin.picked .map-name { background: var(--marker); }
 .map-pin.picked small { color: var(--paper-ink); }
 .map-airport { position: absolute; display: flex; align-items: center; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none !important; box-shadow: none; transform: translate(-22px, -50%); }
